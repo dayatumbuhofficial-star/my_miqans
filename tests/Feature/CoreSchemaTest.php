@@ -206,8 +206,8 @@ class CoreSchemaTest extends TestCase
 
         $batch = Batch::create([
             'product_id' => $batchProduct->id,
-            'name' => 'Batch 9',
-            'code' => 'MIQA-B9',
+            'name' => 'Batch 10',
+            'code' => 'MIQA-B10',
             'ketua_protokoler_id' => $ketuaProtokoler->id,
             'quota' => 100,
             'start_date' => now()->toDateString(),

@@ -19,14 +19,6 @@ class RoleAndPermissionSeeder extends Seeder
         // Reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        /**
-         * Daftar Role Sesuai 4 Pilar Organisasi MIQA:
-         * - Super Admin: super_admin
-         * - Pilar 1 (Operasional): admin_internal, finance, hrd, general_affair
-         * - Pilar 2 (Program & Produk): mentor, ketua_protokoler, protokoler
-         * - Pilar 3 (Marketing): marketing
-         * - Pilar 4 (Audience): miqans
-         */
         $roles = [
             // System Admin
             'super_admin',
@@ -56,8 +48,16 @@ class RoleAndPermissionSeeder extends Seeder
             ]);
         }
 
-        // Pastikan permission dasar untuk Role & User Resource tersedia
-        $entities = ['Role', 'User'];
+        // Pastikan permission Filament Shield untuk semua Resource di Panel /admin tersedia
+        $entities = [
+            'Role',
+            'User',
+            'Product',
+            'Batch',
+            'PaymentGateway',
+            'Coupon',
+        ];
+
         $actions = [
             'ViewAny',
             'View',
@@ -82,19 +82,48 @@ class RoleAndPermissionSeeder extends Seeder
             }
         }
 
-        // Berikan semua permission ke super_admin & permission manajemen user ke admin_internal
         $allPermissions = Permission::where('guard_name', 'web')->get();
 
+        // 1. super_admin: semua permission
         $superAdminRole = Role::findByName('super_admin', 'web');
         $superAdminRole->syncPermissions($allPermissions);
 
+        // 2. admin_internal: akses semua menu operasional & katalog (User, Product, Batch, PaymentGateway, Coupon)
         $adminInternalRole = Role::findByName('admin_internal', 'web');
-        $userPermissions = $allPermissions->filter(
-            fn (Permission $permission): bool => str_ends_with($permission->name, ':User')
+        $adminInternalPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => ! str_ends_with($p->name, ':Role')
         );
-        $adminInternalRole->syncPermissions($userPermissions);
+        $adminInternalRole->syncPermissions($adminInternalPermissions);
 
-        // 1. Pastikan akun Super Admin (admin@miqa.web.id) mendapat role super_admin
+        // 3. finance: akses PaymentGatewayResource
+        $financeRole = Role::findByName('finance', 'web');
+        $financePermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':PaymentGateway')
+        );
+        $financeRole->syncPermissions($financePermissions);
+
+        // 4. marketing: akses CouponResource & lihat ProductResource
+        $marketingRole = Role::findByName('marketing', 'web');
+        $marketingPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
+                || in_array($p->name, ['ViewAny:Product', 'View:Product'], true)
+        );
+        $marketingRole->syncPermissions($marketingPermissions);
+
+        // 5. ketua_protokoler: melihat & mengelola BatchResource serta melihat ProductResource
+        $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
+        $ketuaProtokolerPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => in_array($p->name, [
+                'ViewAny:Batch',
+                'View:Batch',
+                'Update:Batch',
+                'ViewAny:Product',
+                'View:Product',
+            ], true)
+        );
+        $ketuaProtokolerRole->syncPermissions($ketuaProtokolerPermissions);
+
+        // Pastikan akun Super Admin (admin@miqa.web.id) mendapat role super_admin
         $superAdmin = User::firstOrCreate(
             ['email' => 'admin@miqa.web.id'],
             [
@@ -104,7 +133,7 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $superAdmin->syncRoles(['super_admin']);
 
-        // 2. Buat akun demo murid/peserta (miqans@miqa.web.id) dengan role miqans
+        // Buat akun demo murid/peserta (miqans@miqa.web.id) dengan role miqans
         $miqansUser = User::firstOrCreate(
             ['email' => 'miqans@miqa.web.id'],
             [
