@@ -1,0 +1,194 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* ==========================================================================
+   My MIQANS Portal (/miqans) — Academy Member Portal (Top Navigation)
+   ========================================================================== */
+
+:root {
+    --miqa-navy-deep: #041428;
+    --miqa-navy-primary: #061E3A;
+    --miqa-navy-light: #08264A;
+    --miqa-gold-light: #F4D57B;
+    --miqa-gold-primary: #D4AF37;
+    --miqa-gold-dark: #C89B2B;
+    --miqa-bg-workspace: #F6F8FB;
+}
+
+/* 1. Workspace Background */
+.fi-body:not(:has(.fi-simple-layout)) {
+    background-color: var(--miqa-bg-workspace);
+}
+
+.dark .fi-body:not(:has(.fi-simple-layout)) {
+    background-color: #030d1a;
+}
+
+/* 2. Top Navigation Bar — Deep Royal Navy (#061E3A) with Gold Accent */
+.fi-topbar {
+    background: linear-gradient(90deg, #041428 0%, #061E3A 50%, #08264A 100%) !important;
+    border-bottom: 2px solid rgba(212, 175, 55, 0.45);
+    box-shadow: 0 6px 24px -4px rgba(4, 20, 40, 0.25) !important;
+    min-height: 4.25rem;
+}
+
+.fi-topbar-start .fi-logo {
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
+    transition: transform 0.2s ease;
+}
+
+.fi-topbar-start .fi-logo:hover {
+    transform: scale(1.04);
+}
+
+/* Topbar Menu Item — Default */
+.fi-topbar-item-btn {
+    border-radius: 0.75rem !important;
+    padding: 0.5rem 1rem !important;
+    background: transparent !important;
+    transition: all 0.2s ease !important;
+}
+
+.fi-topbar-item-label {
+    color: rgba(255, 255, 255, 0.85) !important;
+    font-weight: 500 !important;
+}
+
+.fi-topbar-item-btn > .fi-icon {
+    color: rgba(244, 213, 123, 0.8) !important;
+}
+
+/* Topbar Menu Item — Hover */
+.fi-topbar-item:not(.fi-active) .fi-topbar-item-btn:hover,
+.fi-topbar-item:not(.fi-active) .fi-topbar-item-btn:focus-visible {
+    background: rgba(212, 175, 55, 0.14) !important;
+}
+
+.fi-topbar-item:not(.fi-active) .fi-topbar-item-btn:hover .fi-topbar-item-label {
+    color: #FFFFFF !important;
+}
+
+/* Topbar Menu Item — Active Pill & Gold Underline */
+.fi-topbar-item.fi-active .fi-topbar-item-btn {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.24) 0%, rgba(200, 155, 43, 0.14) 100%) !important;
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    box-shadow: inset 0 -2px 0 #D4AF37, 0 4px 12px -2px rgba(212, 175, 55, 0.25) !important;
+}
+
+.fi-topbar-item.fi-active .fi-topbar-item-label {
+    color: var(--miqa-gold-light) !important;
+    font-weight: 700 !important;
+}
+
+.fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
+    color: var(--miqa-gold-primary) !important;
+}
+
+/* Topbar Mobile Trigger & Icons on Navy Header */
+.fi-topbar-open-sidebar-btn,
+.fi-topbar-close-sidebar-btn,
+.fi-topbar-end .fi-icon-btn {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Mobile Drawer Sidebar for MIQANS Panel */
+.fi-sidebar {
+    background: linear-gradient(180deg, #061E3A 0%, #041428 100%) !important;
+}
+
+.fi-sidebar-header {
+    background: #041428 !important;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.fi-sidebar-item-label {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%) !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: #041428 !important;
+    font-weight: 700 !important;
+}
+
+/* 3. Modern Academy Cards, Widgets & Tables */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-wi-account .fi-section {
+    border-radius: 1rem !important;
+    border: 1px solid rgba(6, 30, 58, 0.08);
+    box-shadow: 0 6px 24px -4px rgba(6, 30, 58, 0.05), 0 2px 6px rgba(6, 30, 58, 0.02) !important;
+}
+
+.dark .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #061E3A !important;
+    border-color: rgba(212, 175, 55, 0.2);
+}
+
+/* Primary Buttons — Metallic Gold */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    background: linear-gradient(135deg, #E8C558 0%, #D4AF37 50%, #C89B2B 100%) !important;
+    color: #041428 !important;
+    font-weight: 600 !important;
+    border: 1px solid rgba(200, 155, 43, 0.6);
+    box-shadow: 0 4px 12px -2px rgba(212, 175, 55, 0.35) !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    background: linear-gradient(135deg, #F4D57B 0%, #DFB93E 50%, #D4AF37 100%) !important;
+    box-shadow: 0 6px 16px -2px rgba(212, 175, 55, 0.5) !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined) > .fi-icon {
+    color: #041428 !important;
+}
+
+/* 4. Auth Pages (Login & Register — .fi-simple-layout) */
+.fi-simple-layout {
+    background:
+        radial-gradient(circle at 50% 18%, rgba(212, 175, 55, 0.24) 0%, rgba(212, 175, 55, 0.05) 30%, transparent 60%),
+        radial-gradient(circle at 15% 85%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+        linear-gradient(135deg, #041428 0%, #061E3A 50%, #08264A 100%) !important;
+}
+
+.fi-simple-main {
+    background: #FFFFFF !important;
+    border-radius: 1.25rem !important;
+    border-top: 4px solid #D4AF37 !important;
+    box-shadow:
+        0 25px 50px -12px rgba(2, 10, 22, 0.65),
+        0 0 0 1px rgba(212, 175, 55, 0.22) !important;
+    padding: 2.5rem 2.25rem !important;
+}
+
+.dark .fi-simple-main {
+    background: #061E3A !important;
+    box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(212, 175, 55, 0.3) !important;
+}
+
+.fi-simple-header .fi-logo {
+    height: 4.5rem !important;
+    margin-bottom: 0.5rem;
+    filter: drop-shadow(0 6px 14px rgba(6, 30, 58, 0.22));
+}
+
+.fi-simple-header-heading {
+    color: #061E3A;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+.dark .fi-simple-header-heading {
+    color: #FFFFFF;
+}

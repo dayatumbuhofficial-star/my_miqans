@@ -27,6 +27,12 @@ class MiqansPanelProvider extends PanelProvider
             ->id('miqans')
             ->path('miqans')
             ->brandName('My MIQANS')
+            ->brandLogo(asset('images/logo-miqa.png'))
+            ->brandLogoHeight('2.5rem')
+            ->favicon(asset('images/logo-miqa.png'))
+            ->font('Plus Jakarta Sans')
+            ->viteTheme('resources/css/filament/miqans/theme.css')
+            ->topNavigation()
             ->login()
             ->registration(Register::class)
             ->colors([

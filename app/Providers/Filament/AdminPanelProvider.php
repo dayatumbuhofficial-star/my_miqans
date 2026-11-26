@@ -29,7 +29,13 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName('MIQA Internal ERP')
+            ->brandLogo(asset('images/logo-miqa.png'))
+            ->brandLogoHeight('2.5rem')
+            ->favicon(asset('images/logo-miqa.png'))
+            ->font('Plus Jakarta Sans')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
+            ->sidebarCollapsibleOnDesktop()
             ->colors([
                 'primary' => Color::hex('#D4AF37'),
             ])

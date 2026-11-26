@@ -1,0 +1,218 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../vendor/bezhansalleh/filament-shield/resources/views/**/*';
+
+/* ==========================================================================
+   MIQA Internal ERP (/admin) — Executive Deep Royal Navy & Metallic Gold
+   ========================================================================== */
+
+:root {
+    --miqa-navy-deep: #041428;
+    --miqa-navy-primary: #061E3A;
+    --miqa-navy-light: #08264A;
+    --miqa-gold-light: #F4D57B;
+    --miqa-gold-primary: #D4AF37;
+    --miqa-gold-dark: #C89B2B;
+    --miqa-bg-workspace: #F6F8FB;
+}
+
+/* 1. Workspace Background */
+.fi-body:not(:has(.fi-simple-layout)) {
+    background-color: var(--miqa-bg-workspace);
+}
+
+.dark .fi-body:not(:has(.fi-simple-layout)) {
+    background-color: #030d1a;
+}
+
+/* 2. Topbar — Clean Glass / White Executive Header */
+.fi-topbar {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(6, 30, 58, 0.08);
+    box-shadow: 0 2px 12px -2px rgba(6, 30, 58, 0.05) !important;
+}
+
+.dark .fi-topbar {
+    background: rgba(6, 30, 58, 0.92) !important;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+}
+
+.fi-topbar-start .fi-logo {
+    filter: drop-shadow(0 2px 6px rgba(6, 30, 58, 0.14));
+    transition: transform 0.2s ease;
+}
+
+.fi-topbar-start .fi-logo:hover {
+    transform: scale(1.04);
+}
+
+/* 3. Left Sidebar — Deep Royal Navy (#061E3A) */
+.fi-sidebar {
+    background: linear-gradient(180deg, #061E3A 0%, #08264A 50%, #041428 100%) !important;
+    border-inline-end: 1px solid rgba(212, 175, 55, 0.22);
+    box-shadow: 6px 0 24px -4px rgba(4, 20, 40, 0.18) !important;
+}
+
+.fi-sidebar-header {
+    background: rgba(4, 20, 40, 0.65) !important;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.fi-sidebar-nav {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+}
+
+/* Sidebar Group Label — Soft Metallic Gold */
+.fi-sidebar-group-label {
+    color: var(--miqa-gold-light) !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.92;
+}
+
+.fi-sidebar-group-btn .fi-icon,
+.fi-sidebar-group-collapse-btn {
+    color: var(--miqa-gold-primary) !important;
+}
+
+/* Sidebar Menu Item — Default State */
+.fi-sidebar-item-btn {
+    border-radius: 0.85rem !important;
+    padding: 0.625rem 0.875rem !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.fi-sidebar-item-label {
+    color: rgba(255, 255, 255, 0.85) !important;
+    font-weight: 500 !important;
+}
+
+.fi-sidebar-item-btn > .fi-icon {
+    color: rgba(244, 213, 123, 0.75) !important;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+/* Sidebar Menu Item — Hover State */
+.fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:hover,
+.fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:focus-visible {
+    background: rgba(212, 175, 55, 0.14) !important;
+    transform: translateX(2px);
+}
+
+.fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:hover > .fi-sidebar-item-label {
+    color: #FFFFFF !important;
+}
+
+.fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:hover > .fi-icon {
+    color: var(--miqa-gold-light) !important;
+}
+
+/* Sidebar Menu Item — Active Pill (Metallic Gold Accent with Dark Navy Contrast) */
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%) !important;
+    box-shadow: 0 6px 16px -3px rgba(212, 175, 55, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    color: #041428 !important;
+    font-weight: 700 !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: #041428 !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-grouped-border-part {
+    background-color: #041428 !important;
+}
+
+.fi-sidebar-footer {
+    border-top-color: rgba(212, 175, 55, 0.2) !important;
+}
+
+/* 4. Modern Cards, Sections, Widgets & Tables */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-in-section {
+    border-radius: 1rem !important;
+    border: 1px solid rgba(6, 30, 58, 0.07);
+    box-shadow: 0 4px 20px -2px rgba(6, 30, 58, 0.04), 0 1px 3px rgba(6, 30, 58, 0.02) !important;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.dark .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #061E3A !important;
+    border-color: rgba(212, 175, 55, 0.18);
+}
+
+.fi-ta-row:hover {
+    background-color: rgba(212, 175, 55, 0.04) !important;
+}
+
+/* Primary Buttons — Executive Metallic Gold */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    background: linear-gradient(135deg, #E8C558 0%, #D4AF37 50%, #C89B2B 100%) !important;
+    color: #041428 !important;
+    font-weight: 600 !important;
+    border: 1px solid rgba(200, 155, 43, 0.6);
+    box-shadow: 0 4px 12px -2px rgba(212, 175, 55, 0.35) !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    background: linear-gradient(135deg, #F4D57B 0%, #DFB93E 50%, #D4AF37 100%) !important;
+    box-shadow: 0 6px 16px -2px rgba(212, 175, 55, 0.5) !important;
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined) > .fi-icon {
+    color: #041428 !important;
+}
+
+/* 5. Auth Pages (Login / Register — .fi-simple-layout) */
+.fi-simple-layout {
+    background:
+        radial-gradient(circle at 50% 18%, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0.05) 28%, transparent 60%),
+        radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.12) 0%, transparent 45%),
+        linear-gradient(135deg, #041428 0%, #061E3A 50%, #08264A 100%) !important;
+}
+
+.fi-simple-main {
+    background: #FFFFFF !important;
+    border-radius: 1.25rem !important;
+    border-top: 4px solid #D4AF37 !important;
+    box-shadow:
+        0 25px 50px -12px rgba(2, 10, 22, 0.65),
+        0 0 0 1px rgba(212, 175, 55, 0.22) !important;
+    padding: 2.5rem 2.25rem !important;
+}
+
+.dark .fi-simple-main {
+    background: #061E3A !important;
+    box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(212, 175, 55, 0.3) !important;
+}
+
+.fi-simple-header .fi-logo {
+    height: 4.5rem !important;
+    margin-bottom: 0.5rem;
+    filter: drop-shadow(0 6px 14px rgba(6, 30, 58, 0.22));
+}
+
+.fi-simple-header-heading {
+    color: #061E3A;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+.dark .fi-simple-header-heading {
+    color: #FFFFFF;
+}
