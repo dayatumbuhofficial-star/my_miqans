@@ -19,7 +19,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('month_number');
             $table->decimal('amount', 15, 2);
             $table->date('due_date');
-            $table->enum('status', ['unpaid', 'paid', 'overdue', 'waived'])->default('unpaid');
+            $table->enum('status', ['unpaid', 'waiting_verification', 'paid', 'overdue', 'waived'])->default('unpaid');
             $table->timestamp('reminded_h3_at')->nullable();
             $table->timestamp('reminded_h0_at')->nullable();
             $table->timestamp('reminded_hplus3_at')->nullable();

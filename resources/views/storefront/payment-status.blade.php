@@ -11,7 +11,13 @@
                         Status Pembayaran: {{ strtoupper($transaction->status) }}
                     </span>
                     <h1 class="text-2xl font-extrabold text-[#061E3A] mt-2">
-                        Order #{{ $order?->order_number ?? $transaction->reference_code }}
+                        @if ($order)
+                            Order #{{ $order->order_number }}
+                        @elseif (!empty($billingInvoice))
+                            Invoice SPP #{{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
+                        @else
+                            Transaksi #{{ $transaction->reference_code }}
+                        @endif
                     </h1>
                     <p class="text-xs text-slate-500">Ref Transaksi: {{ $transaction->reference_code }}</p>
                 </div>
@@ -54,6 +60,27 @@
                         @endforeach
                     </div>
                 @endif
+            @elseif (!empty($billingInvoice))
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Program Kelas:</span>
+                        <span class="font-bold text-[#061E3A]">{{ $billingInvoice->enrollment?->product?->name }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Periode SPP:</span>
+                        <span class="font-bold text-[#061E3A]">Bulan ke-{{ $billingInvoice->month_number }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Nominal SPP:</span>
+                        <span class="font-extrabold text-[#061E3A]">Rp {{ number_format((float) $billingInvoice->amount, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Status Tagihan:</span>
+                        <span class="font-extrabold uppercase {{ $billingInvoice->status === 'paid' ? 'text-emerald-700' : 'text-amber-700' }}">
+                            {{ $billingInvoice->status }}
+                        </span>
+                    </div>
+                </div>
             @endif
 
             <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">

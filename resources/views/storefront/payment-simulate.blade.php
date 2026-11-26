@@ -13,7 +13,14 @@
                     <h1 class="text-2xl font-extrabold text-[#061E3A] mt-2">
                         {{ $transaction->paymentChannel?->name ?? $transaction->paymentGateway->name }}
                     </h1>
-                    <p class="text-xs text-slate-500">Ref: {{ $transaction->reference_code }} • Order: {{ $order?->order_number }}</p>
+                    <p class="text-xs text-slate-500">
+                        Ref: {{ $transaction->reference_code }}
+                        @if ($order)
+                            • Order: {{ $order->order_number }}
+                        @elseif (!empty($billingInvoice))
+                            • SPP Invoice: {{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
+                        @endif
+                    </p>
                 </div>
                 <img src="{{ asset('images/logo-miqa.png') }}" alt="MIQA" class="h-14 w-auto">
             </div>
@@ -32,6 +39,11 @@
                         @foreach ($order->items as $item)
                             <p>• {{ $item->product?->name }} ({{ $item->quantity }}x) — Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</p>
                         @endforeach
+                    </div>
+                @elseif (!empty($billingInvoice))
+                    <div class="text-xs text-slate-600 space-y-1">
+                        <p class="font-bold text-[#061E3A]">Rincian Tagihan SPP:</p>
+                        <p>• {{ $billingInvoice->enrollment?->product?->name }} — SPP Bulan ke-{{ $billingInvoice->month_number }} ({{ $billingInvoice->invoice_number }})</p>
                     </div>
                 @endif
             </div>

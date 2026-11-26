@@ -57,6 +57,8 @@ class RoleAndPermissionSeeder extends Seeder
             'PaymentGateway',
             'Coupon',
             'Order',
+            'BillingInvoice',
+            'NotificationLog',
         ];
 
         $actions = [
@@ -89,18 +91,20 @@ class RoleAndPermissionSeeder extends Seeder
         $superAdminRole = Role::findByName('super_admin', 'web');
         $superAdminRole->syncPermissions($allPermissions);
 
-        // 2. admin_internal: akses semua menu operasional & katalog (User, Product, Batch, PaymentGateway, Coupon, Order)
+        // 2. admin_internal: akses semua menu operasional & katalog
         $adminInternalRole = Role::findByName('admin_internal', 'web');
         $adminInternalPermissions = $allPermissions->filter(
             fn (Permission $p): bool => ! str_ends_with($p->name, ':Role')
         );
         $adminInternalRole->syncPermissions($adminInternalPermissions);
 
-        // 3. finance: akses PaymentGatewayResource & OrderResource
+        // 3. finance: akses PaymentGatewayResource, OrderResource, BillingInvoiceResource, NotificationLogResource
         $financeRole = Role::findByName('finance', 'web');
         $financePermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':PaymentGateway')
                 || str_ends_with($p->name, ':Order')
+                || str_ends_with($p->name, ':BillingInvoice')
+                || str_ends_with($p->name, ':NotificationLog')
         );
         $financeRole->syncPermissions($financePermissions);
 

@@ -20,6 +20,10 @@ Route::get('/checkout', [CartAndCheckoutController::class, 'checkout'])->name('c
 Route::post('/checkout/coupon', [CartAndCheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
 Route::post('/checkout', [CartAndCheckoutController::class, 'processCheckout'])->name('checkout.process');
 
+// Monthly SPP Billing Invoice Payment Selection (/billing/{invoice}/pay)
+Route::get('/billing/{invoice}/pay', [PaymentController::class, 'showBillingPay'])->name('billing.pay');
+Route::post('/billing/{invoice}/pay', [PaymentController::class, 'processBillingPay'])->name('billing.pay.process');
+
 // Payment Gateway Simulator, Manual Transfer / Static QRIS, Status & Webhooks
 Route::get('/payment/simulate/{reference_code}', [PaymentController::class, 'showSimulation'])->name('payment.simulate');
 Route::post('/payment/simulate/{reference_code}', [PaymentController::class, 'processSimulation'])->name('payment.simulate.process');

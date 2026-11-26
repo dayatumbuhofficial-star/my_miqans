@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BillingInvoice;
 use App\Models\Order;
+use App\Models\PaymentChannel;
 use App\Models\PaymentGateway;
 use App\Models\PaymentTransaction;
 use App\Services\Orders\OrderFulfillmentService;
@@ -14,6 +16,65 @@ use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
+    /**
+     * Show payment method selection page for a monthly SPP BillingInvoice (/billing/{invoice}/pay).
+     */
+    public function showBillingPay(BillingInvoice $invoice): View|RedirectResponse
+    {
+        $invoice->load(['user', 'enrollment.product', 'enrollment.batch', 'latestPaymentTransaction']);
+
+        if ($invoice->status === 'paid') {
+            $tx = $invoice->latestPaymentTransaction;
+            if ($tx) {
+                return redirect()
+                    ->route('payment.status', ['reference_code' => $tx->reference_code])
+                    ->with('success', 'Tagihan SPP ini sudah lunas.');
+            }
+        }
+
+        $activeChannels = PaymentChannel::with('paymentGateway')
+            ->where('is_active', true)
+            ->whereHas('paymentGateway', fn ($q) => $q->where('is_active', true))
+            ->get();
+
+        return view('storefront.billing-pay', [
+            'invoice' => $invoice,
+            'automaticChannels' => $activeChannels->where('is_manual', false)->values(),
+            'manualChannels' => $activeChannels->where('is_manual', true)->values(),
+        ]);
+    }
+
+    /**
+     * Initiate a PaymentTransaction for a BillingInvoice and redirect to the gateway simulator or manual transfer page.
+     */
+    public function processBillingPay(
+        Request $request,
+        BillingInvoice $invoice,
+        PaymentGatewayManager $gatewayManager
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'payment_channel_id' => ['required', 'integer', 'exists:payment_channels,id'],
+        ]);
+
+        if ($invoice->status === 'paid') {
+            return redirect()->to('/miqans');
+        }
+
+        $channel = PaymentChannel::with('paymentGateway')
+            ->where('id', $validated['payment_channel_id'])
+            ->where('is_active', true)
+            ->whereHas('paymentGateway', fn ($q) => $q->where('is_active', true))
+            ->firstOrFail();
+
+        $transaction = $gatewayManager->createTransaction(
+            payable: $invoice,
+            channel: $channel,
+            amount: (float) $invoice->amount
+        );
+
+        return redirect()->to($transaction->payment_url);
+    }
+
     /**
      * Show internal sandbox payment simulator page for automatic gateways (Midtrans / iPaymu).
      */
@@ -27,9 +88,16 @@ class PaymentController extends Controller
             ->where('reference_code', $referenceCode)
             ->firstOrFail();
 
+        $payable = $transaction->payable;
+
         return view('storefront.payment-simulate', [
             'transaction' => $transaction,
-            'order' => $transaction->payable instanceof Order ? $transaction->payable->load('items.product', 'items.productVariant', 'items.batch') : null,
+            'order' => $payable instanceof Order
+                ? $payable->load('items.product', 'items.productVariant', 'items.batch')
+                : null,
+            'billingInvoice' => $payable instanceof BillingInvoice
+                ? $payable->load('enrollment.product', 'enrollment.batch', 'user')
+                : null,
         ]);
     }
 
@@ -54,7 +122,7 @@ class PaymentController extends Controller
 
             return redirect()
                 ->route('payment.status', ['reference_code' => $transaction->reference_code])
-                ->with('success', 'Pembayaran berhasil disimulasikan LUNAS! Akses kelas, jadwal SPP, dan pesanan Anda telah diproses otomatis.');
+                ->with('success', 'Pembayaran berhasil disimulasikan LUNAS!');
         }
 
         $fulfillmentService->markAsExpired($transaction);
@@ -78,15 +146,22 @@ class PaymentController extends Controller
             ->where('reference_code', $referenceCode)
             ->firstOrFail();
 
+        $payable = $transaction->payable;
+
         return view('storefront.payment-manual', [
             'transaction' => $transaction,
             'channel' => $transaction->paymentChannel,
-            'order' => $transaction->payable instanceof Order ? $transaction->payable->load('items.product', 'items.productVariant', 'items.batch') : null,
+            'order' => $payable instanceof Order
+                ? $payable->load('items.product', 'items.productVariant', 'items.batch')
+                : null,
+            'billingInvoice' => $payable instanceof BillingInvoice
+                ? $payable->load('enrollment.product', 'enrollment.batch', 'user')
+                : null,
         ]);
     }
 
     /**
-     * Upload proof of transfer for manual bank transfer or static QRIS payment.
+     * Upload proof of transfer for manual bank transfer or static QRIS payment (supports Order & BillingInvoice).
      */
     public function uploadManualProof(Request $request, string $referenceCode): RedirectResponse
     {
@@ -116,6 +191,10 @@ class PaymentController extends Controller
             $transaction->payable->update([
                 'payment_status' => 'waiting_verification',
             ]);
+        } elseif ($transaction->payable instanceof BillingInvoice) {
+            $transaction->payable->update([
+                'status' => 'waiting_verification',
+            ]);
         }
 
         return redirect()
@@ -124,7 +203,7 @@ class PaymentController extends Controller
     }
 
     /**
-     * Display final payment & order status summary page.
+     * Display final payment & order/invoice status summary page.
      */
     public function showStatus(string $referenceCode): View
     {
@@ -136,10 +215,15 @@ class PaymentController extends Controller
             ->where('reference_code', $referenceCode)
             ->firstOrFail();
 
+        $payable = $transaction->payable;
+
         return view('storefront.payment-status', [
             'transaction' => $transaction,
-            'order' => $transaction->payable instanceof Order
-                ? $transaction->payable->load(['items.product', 'items.productVariant', 'items.batch', 'enrollments.billingInvoices'])
+            'order' => $payable instanceof Order
+                ? $payable->load(['items.product', 'items.productVariant', 'items.batch', 'enrollments.billingInvoices'])
+                : null,
+            'billingInvoice' => $payable instanceof BillingInvoice
+                ? $payable->load(['enrollment.product', 'enrollment.batch', 'user'])
                 : null,
         ]);
     }

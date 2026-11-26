@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\Notifications\BillingNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,7 +20,11 @@ class OrderFulfillmentService
      */
     public function markAsPaid(PaymentTransaction $transaction, ?User $verifier = null): void
     {
-        DB::transaction(function () use ($transaction, $verifier): void {
+        $shouldSendConfirmation = false;
+        $payableToNotify = null;
+        $txToNotify = null;
+
+        DB::transaction(function () use ($transaction, $verifier, &$shouldSendConfirmation, &$payableToNotify, &$txToNotify): void {
             /** @var PaymentTransaction $tx */
             $tx = PaymentTransaction::lockForUpdate()->findOrFail($transaction->id);
 
@@ -36,14 +41,30 @@ class OrderFulfillmentService
             $payable = $tx->payable;
 
             if ($payable instanceof Order) {
+                $isFirstPaid = ($payable->payment_status !== 'paid');
                 $this->fulfillOrder($payable, $wasAlreadyPaid, $verifier);
+                if ($isFirstPaid || ! $wasAlreadyPaid) {
+                    $shouldSendConfirmation = true;
+                    $payableToNotify = $payable->fresh();
+                    $txToNotify = $tx;
+                }
             } elseif ($payable instanceof BillingInvoice) {
+                $isFirstPaid = ($payable->status !== 'paid');
                 $payable->update([
                     'status' => 'paid',
                     'paid_at' => $payable->paid_at ?? now(),
                 ]);
+                if ($isFirstPaid || ! $wasAlreadyPaid) {
+                    $shouldSendConfirmation = true;
+                    $payableToNotify = $payable->fresh();
+                    $txToNotify = $tx;
+                }
             }
         });
+
+        if ($shouldSendConfirmation && $payableToNotify && $txToNotify) {
+            app(BillingNotificationService::class)->sendPaymentConfirmation($payableToNotify, $txToNotify);
+        }
     }
 
     /**
@@ -174,6 +195,9 @@ class OrderFulfillmentService
             $payable = $transaction->payable;
             if ($payable instanceof Order && $payable->payment_status !== 'paid') {
                 $payable->update(['payment_status' => 'expired']);
+            } elseif ($payable instanceof BillingInvoice && $payable->status !== 'paid') {
+                $isOverdue = $payable->due_date && $payable->due_date->lt(today());
+                $payable->update(['status' => $isOverdue ? 'overdue' : 'unpaid']);
             }
         });
     }
@@ -195,6 +219,11 @@ class OrderFulfillmentService
             if ($payable instanceof Order && $payable->payment_status !== 'paid') {
                 $payable->update([
                     'payment_status' => 'pending',
+                ]);
+            } elseif ($payable instanceof BillingInvoice && $payable->status !== 'paid') {
+                $isOverdue = $payable->due_date && $payable->due_date->lt(today());
+                $payable->update([
+                    'status' => $isOverdue ? 'overdue' : 'unpaid',
                 ]);
             }
         });
