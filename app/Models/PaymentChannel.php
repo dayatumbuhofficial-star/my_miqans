@@ -17,6 +17,11 @@ class PaymentChannel extends Model
         'name',
         'fee_flat',
         'fee_percent',
+        'is_manual',
+        'account_name',
+        'account_number',
+        'qris_image_path',
+        'instructions',
         'is_active',
     ];
 
@@ -25,6 +30,7 @@ class PaymentChannel extends Model
         return [
             'fee_flat' => 'decimal:2',
             'fee_percent' => 'decimal:2',
+            'is_manual' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

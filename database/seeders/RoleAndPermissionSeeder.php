@@ -56,6 +56,7 @@ class RoleAndPermissionSeeder extends Seeder
             'Batch',
             'PaymentGateway',
             'Coupon',
+            'Order',
         ];
 
         $actions = [
@@ -88,29 +89,38 @@ class RoleAndPermissionSeeder extends Seeder
         $superAdminRole = Role::findByName('super_admin', 'web');
         $superAdminRole->syncPermissions($allPermissions);
 
-        // 2. admin_internal: akses semua menu operasional & katalog (User, Product, Batch, PaymentGateway, Coupon)
+        // 2. admin_internal: akses semua menu operasional & katalog (User, Product, Batch, PaymentGateway, Coupon, Order)
         $adminInternalRole = Role::findByName('admin_internal', 'web');
         $adminInternalPermissions = $allPermissions->filter(
             fn (Permission $p): bool => ! str_ends_with($p->name, ':Role')
         );
         $adminInternalRole->syncPermissions($adminInternalPermissions);
 
-        // 3. finance: akses PaymentGatewayResource
+        // 3. finance: akses PaymentGatewayResource & OrderResource
         $financeRole = Role::findByName('finance', 'web');
         $financePermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':PaymentGateway')
+                || str_ends_with($p->name, ':Order')
         );
         $financeRole->syncPermissions($financePermissions);
 
-        // 4. marketing: akses CouponResource & lihat ProductResource
+        // 4. general_affair: akses OrderResource (untuk fulfillment merchandise) & lihat ProductResource
+        $gaRole = Role::findByName('general_affair', 'web');
+        $gaPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':Order')
+                || in_array($p->name, ['ViewAny:Product', 'View:Product'], true)
+        );
+        $gaRole->syncPermissions($gaPermissions);
+
+        // 5. marketing: akses CouponResource & lihat ProductResource + OrderResource (UTM tracking)
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
-                || in_array($p->name, ['ViewAny:Product', 'View:Product'], true)
+                || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
 
-        // 5. ketua_protokoler: melihat & mengelola BatchResource serta melihat ProductResource
+        // 6. ketua_protokoler: melihat & mengelola BatchResource serta melihat ProductResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => in_array($p->name, [

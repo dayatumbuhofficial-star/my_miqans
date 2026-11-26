@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\PaymentChannel;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Cart\HybridCartService;
+use App\Services\Payments\PaymentGatewayManager;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+
+class CartAndCheckoutController extends Controller
+{
+    /**
+     * Available shipping courier rates for physical merchandise.
+     *
+     * @return array<string, array{label: string, cost: float}>
+     */
+    public static function courierOptions(): array
+    {
+        return [
+            'JNE REG' => ['label' => 'JNE Reguler (2-3 Hari)', 'cost' => 15000],
+            'J&T Express' => ['label' => 'J&T Express EZ (2-3 Hari)', 'cost' => 18000],
+            'SiCepat REG' => ['label' => 'SiCepat Reguler (2-3 Hari)', 'cost' => 16000],
+            'Pickup MIQA' => ['label' => 'Ambil di Sekretariat MIQA (Gratis Ongkir)', 'cost' => 0],
+        ];
+    }
+
+    /**
+     * Display the hybrid shopping cart.
+     */
+    public function cart(HybridCartService $cart): View
+    {
+        return view('storefront.cart', [
+            'items' => $cart->items(),
+            'subtotal' => $cart->subtotal(),
+            'hasMerchandise' => $cart->hasMerchandise(),
+            'cartCount' => $cart->count(),
+        ]);
+    }
+
+    /**
+     * Add a product item to the hybrid shopping cart.
+     */
+    public function addToCart(Request $request, HybridCartService $cart): RedirectResponse
+    {
+        $cart->captureUtm($request);
+
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['nullable', 'integer', 'min:1'],
+            'batch_id' => ['nullable', 'integer'],
+            'product_variant_id' => ['nullable', 'integer'],
+            'redirect_to' => ['nullable', 'string'],
+        ]);
+
+        $product = Product::where('id', $validated['product_id'])
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $cart->add(
+            product: $product,
+            quantity: (int) ($validated['quantity'] ?? 1),
+            batchId: isset($validated['batch_id']) ? (int) $validated['batch_id'] : null,
+            variantId: isset($validated['product_variant_id']) ? (int) $validated['product_variant_id'] : null,
+        );
+
+        if (($validated['redirect_to'] ?? '') === 'checkout') {
+            return redirect()->route('checkout.index')->with('success', "{$product->name} berhasil ditambahkan. Silakan selesaikan checkout.");
+        }
+
+        return redirect()->route('cart.index')->with('success', "{$product->name} berhasil ditambahkan ke keranjang.");
+    }
+
+    /**
+     * Update item quantity in cart.
+     */
+    public function updateCart(Request $request, string $rowId, HybridCartService $cart): RedirectResponse
+    {
+        $validated = $request->validate([
+            'quantity' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $cart->updateQuantity($rowId, (int) $validated['quantity']);
+
+        return redirect()->route('cart.index')->with('success', 'Keranjang belanja berhasil diperbarui.');
+    }
+
+    /**
+     * Remove an item from cart.
+     */
+    public function removeFromCart(string $rowId, HybridCartService $cart): RedirectResponse
+    {
+        $cart->remove($rowId);
+
+        return redirect()->route('cart.index')->with('success', 'Item berhasil dihapus dari keranjang.');
+    }
+
+    /**
+     * Display the hybrid checkout page.
+     */
+    public function checkout(Request $request, HybridCartService $cart): View|RedirectResponse
+    {
+        $cart->captureUtm($request);
+
+        $items = $cart->items();
+        if (empty($items)) {
+            return redirect()->route('storefront.index')->with('error', 'Keranjang belanja Anda masih kosong.');
+        }
+
+        $couponCode = $request->query('coupon', session(HybridCartService::SESSION_COUPON_KEY));
+        $appliedCoupon = $cart->findValidCoupon($couponCode);
+
+        $subtotal = $cart->subtotal();
+        $discountAmount = $cart->calculateDiscount($subtotal, $appliedCoupon);
+
+        $activeChannels = PaymentChannel::with('paymentGateway')
+            ->where('is_active', true)
+            ->whereHas('paymentGateway', fn ($q) => $q->where('is_active', true))
+            ->get();
+
+        $automaticChannels = $activeChannels->where('is_manual', false)->values();
+        $manualChannels = $activeChannels->where('is_manual', true)->values();
+
+        return view('storefront.checkout', [
+            'items' => $items,
+            'subtotal' => $subtotal,
+            'appliedCoupon' => $appliedCoupon,
+            'discountAmount' => $discountAmount,
+            'hasMerchandise' => $cart->hasMerchandise(),
+            'courierOptions' => self::courierOptions(),
+            'automaticChannels' => $automaticChannels,
+            'manualChannels' => $manualChannels,
+            'cartCount' => $cart->count(),
+        ]);
+    }
+
+    /**
+     * Apply or remove a promo coupon code on checkout.
+     */
+    public function applyCoupon(Request $request, HybridCartService $cart): RedirectResponse
+    {
+        $code = strtoupper(trim((string) $request->input('coupon_code', '')));
+
+        if (blank($code)) {
+            session()->forget(HybridCartService::SESSION_COUPON_KEY);
+
+            return redirect()->route('checkout.index')->with('success', 'Kupon promo dihapus.');
+        }
+
+        $coupon = $cart->findValidCoupon($code);
+
+        if (! $coupon) {
+            return redirect()->route('checkout.index')->with('error', "Kode kupon '{$code}' tidak valid, sudah kadaluarsa, atau kuota telah habis.");
+        }
+
+        session([HybridCartService::SESSION_COUPON_KEY => $coupon->code]);
+
+        return redirect()->route('checkout.index')->with('success', "Kupon promo '{$coupon->code}' berhasil diterapkan!");
+    }
+
+    /**
+     * Process hybrid checkout: create User (if guest), Order, OrderItems, PaymentTransaction, and redirect to gateway/manual instructions.
+     */
+    public function processCheckout(
+        Request $request,
+        HybridCartService $cart,
+        PaymentGatewayManager $gatewayManager
+    ): RedirectResponse {
+        $items = $cart->items();
+        if (empty($items)) {
+            return redirect()->route('storefront.index')->with('error', 'Keranjang belanja Anda kosong.');
+        }
+
+        $hasMerchandise = $cart->hasMerchandise();
+        $isGuest = ! Auth::check();
+
+        $rules = [
+            'payment_channel_id' => ['required', 'integer', 'exists:payment_channels,id'],
+            'coupon_code' => ['nullable', 'string'],
+        ];
+
+        if ($isGuest) {
+            $rules['name'] = ['required', 'string', 'max:255'];
+            $rules['email'] = ['required', 'email', 'max:255'];
+            $rules['password'] = ['required', 'string', 'min:8'];
+        }
+
+        if ($hasMerchandise) {
+            $rules['shipping_address'] = ['required', 'string', 'min:10'];
+            $rules['courier'] = ['required', 'string'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $channel = PaymentChannel::with('paymentGateway')
+            ->where('id', $validated['payment_channel_id'])
+            ->where('is_active', true)
+            ->whereHas('paymentGateway', fn ($q) => $q->where('is_active', true))
+            ->firstOrFail();
+
+        $couponCode = $validated['coupon_code'] ?? session(HybridCartService::SESSION_COUPON_KEY);
+        $coupon = $cart->findValidCoupon($couponCode);
+
+        $subtotal = $cart->subtotal();
+        $discountAmount = $cart->calculateDiscount($subtotal, $coupon);
+
+        $courierOptions = self::courierOptions();
+        $selectedCourier = $hasMerchandise ? ($validated['courier'] ?? 'JNE REG') : null;
+        $shippingCost = ($hasMerchandise && isset($courierOptions[$selectedCourier]))
+            ? (float) $courierOptions[$selectedCourier]['cost']
+            : 0.0;
+
+        $grandTotal = max(0.0, ($subtotal - $discountAmount) + $shippingCost);
+
+        $transaction = DB::transaction(function () use (
+            $isGuest,
+            $validated,
+            $items,
+            $coupon,
+            $subtotal,
+            $discountAmount,
+            $shippingCost,
+            $grandTotal,
+            $hasMerchandise,
+            $selectedCourier,
+            $channel,
+            $gatewayManager
+        ) {
+            /** @var User $user */
+            if ($isGuest) {
+                $user = User::firstOrCreate(
+                    ['email' => strtolower(trim($validated['email']))],
+                    [
+                        'name' => $validated['name'],
+                        'password' => Hash::make($validated['password']),
+                    ]
+                );
+
+                Role::firstOrCreate(['name' => 'miqans', 'guard_name' => 'web']);
+                if (! $user->hasRole('miqans')) {
+                    $user->assignRole('miqans');
+                }
+
+                Auth::login($user);
+            } else {
+                $user = Auth::user();
+            }
+
+            $order = Order::create([
+                'order_number' => 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
+                'user_id' => $user->id,
+                'coupon_id' => $coupon?->id,
+                'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'shipping_cost' => $shippingCost,
+                'grand_total' => $grandTotal,
+                'payment_status' => 'pending',
+                'fulfillment_status' => $hasMerchandise ? 'unfulfilled' : 'not_required',
+                'shipping_address' => $hasMerchandise ? $validated['shipping_address'] : null,
+                'courier' => $selectedCourier,
+                'utm_source' => session(HybridCartService::SESSION_UTM_SOURCE_KEY),
+                'utm_campaign' => session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
+            ]);
+
+            foreach ($items as $item) {
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item['product_id'],
+                    'product_variant_id' => $item['product_variant_id'],
+                    'batch_id' => $item['batch_id'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                    'subtotal' => $item['subtotal'],
+                ]);
+            }
+
+            return $gatewayManager->createTransaction($order, $channel, $grandTotal);
+        });
+
+        $cart->clear();
+
+        return redirect()->to($transaction->payment_url);
+    }
+}

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'My MIQANS — Official Storefront & Akademi MIQA')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-miqa.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            background-color: #F6F8FB;
+            color: #061E3A;
+        }
+        .bg-miqa-navy {
+            background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #08264A 100%);
+        }
+        .bg-miqa-gold-gradient {
+            background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%);
+        }
+        .text-miqa-gold {
+            color: #D4AF37;
+        }
+        .text-miqa-gold-light {
+            color: #F4D57B;
+        }
+        .border-miqa-gold {
+            border-color: rgba(212, 175, 55, 0.45);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-[#041428]">
+
+    <!-- Executive Top Navbar -->
+    <header class="sticky top-0 z-50 bg-miqa-navy border-b-2 border-[#D4AF37]/40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20 gap-4">
+                <!-- Brand Logo -->
+                <a href="{{ route('storefront.index') }}" class="flex items-center gap-3 group">
+                    <img src="{{ asset('images/logo-miqa.png') }}" alt="MIQA Logo" class="h-12 w-auto drop-shadow-md transition-transform group-hover:scale-105">
+                    <div>
+                        <span class="block text-lg font-extrabold tracking-tight text-white">My <span class="text-[#F4D57B]">MIQANS</span></span>
+                        <span class="block text-[11px] font-medium tracking-wider uppercase text-slate-300">Muslim Qur'anic Academy</span>
+                    </div>
+                </a>
+
+                <!-- Quick Category Filters -->
+                <nav class="hidden md:flex items-center gap-1.5">
+                    @php
+                        $currentType = request()->query('type');
+                        $navItems = [
+                            ['label' => 'Semua Katalog', 'type' => null],
+                            ['label' => 'Kelas Batch', 'type' => 'batch_class'],
+                            ['label' => 'Short Class', 'type' => 'short_class'],
+                            ['label' => 'Merchandise', 'type' => 'merchandise'],
+                        ];
+                    @endphp
+                    @foreach ($navItems as $nav)
+                        @php
+                            $isActive = request()->routeIs('storefront.index') && $currentType === $nav['type'];
+                        @endphp
+                        <a href="{{ route('storefront.index', $nav['type'] ? ['type' => $nav['type']] : []) }}"
+                           class="px-3.5 py-2 rounded-xl text-sm font-semibold transition-all {{ $isActive ? 'bg-[#D4AF37]/25 text-[#F4D57B] border border-[#D4AF37]/60 shadow-sm' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                            {{ $nav['label'] }}
+                        </a>
+                    @endforeach
+                </nav>
+
+                <!-- Right Actions: Cart & Portal MIQANS -->
+                <div class="flex items-center gap-3">
+                    @php
+                        $headerCartCount = $cartCount ?? app(\App\Services\Cart\HybridCartService::class)->count();
+                    @endphp
+                    <a href="{{ route('cart.index') }}"
+                       class="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#F4D57B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span class="hidden sm:inline">Keranjang</span>
+                        <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-extrabold rounded-full bg-miqa-gold-gradient text-[#041428]">
+                            {{ $headerCartCount }}
+                        </span>
+                    </a>
+
+                    <a href="{{ url('/miqans') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
+                        <span>{{ auth()->check() ? 'Portal MIQANS' : 'Masuk / Panel MIQANS' }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Flash Alerts -->
+    @if (session('success') || session('error') || $errors->any())
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-6">
+            @if (session('success'))
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-emerald-900 flex items-center justify-between shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white font-bold">✓</span>
+                        <p class="text-sm font-semibold">{{ session('success') }}</p>
+                    </div>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-rose-900 flex items-center justify-between shadow-sm mt-2">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-white font-bold">!</span>
+                        <p class="text-sm font-semibold">{{ session('error') }}</p>
+                    </div>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-rose-900 shadow-sm mt-2">
+                    <p class="text-sm font-bold mb-1">Mohon periksa kembali input Anda:</p>
+                    <ul class="list-disc list-inside text-xs space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        @yield('content')
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-miqa-navy text-slate-300 border-t-2 border-[#D4AF37]/30 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/logo-miqa.png') }}" alt="MIQA" class="h-10 w-auto">
+                <div>
+                    <p class="text-sm font-bold text-white">Muslim Qur'anic Academy Aqsyanna (MIQA)</p>
+                    <p class="text-xs text-slate-400">Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-slate-400">
+                <a href="{{ route('storefront.index') }}" class="hover:text-[#F4D57B]">Katalog</a>
+                <span>•</span>
+                <a href="{{ url('/miqans') }}" class="hover:text-[#F4D57B]">Portal Peserta (/miqans)</a>
+                <span>•</span>
+                <a href="{{ url('/admin') }}" class="hover:text-[#F4D57B]">Internal ERP (/admin)</a>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

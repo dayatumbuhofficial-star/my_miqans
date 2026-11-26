@@ -1,0 +1,125 @@
+@extends('layouts.storefront')
+
+@section('title', $product->name . ' — My MIQANS')
+
+@section('content')
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="mb-6">
+            <a href="{{ route('storefront.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-[#061E3A] hover:text-[#C89B2B]">
+                <span>← Kembali ke Katalog</span>
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <!-- Left Visual Column -->
+            <div class="lg:col-span-5 bg-miqa-navy p-8 flex flex-col items-center justify-center relative min-h-[320px]">
+                @if ($product->thumbnail)
+                    <img src="{{ asset('storage/' . $product->thumbnail) }}" alt="{{ $product->name }}" class="max-h-72 w-auto rounded-xl shadow-lg object-cover">
+                @else
+                    <img src="{{ asset('images/logo-miqa.png') }}" alt="{{ $product->name }}" class="h-40 w-auto drop-shadow-xl">
+                @endif
+
+                <div class="mt-6 text-center">
+                    @if ($product->type === 'batch_class')
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-miqa-gold-gradient text-[#041428]">Program Kelas Batch Reguler</span>
+                    @elseif ($product->type === 'short_class')
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-sky-500 text-white">Program Short Class</span>
+                    @else
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Official Merchandise MIQANS</span>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Right Form & Details Column -->
+            <div class="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#061E3A]">{{ $product->name }}</h1>
+
+                    <div class="mt-4 flex flex-wrap items-baseline gap-4">
+                        <span class="text-3xl font-extrabold text-[#061E3A]">
+                            Rp {{ number_format((float) $product->price, 0, ',', '.') }}
+                        </span>
+
+                        @if ($product->type === 'batch_class' && $product->has_monthly_billing)
+                            <span class="px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
+                                + SPP Bulanan: Rp {{ number_format((float) $product->monthly_fee, 0, ',', '.') }} × {{ $product->billing_months }} Bulan
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="mt-6 prose prose-sm max-w-none text-slate-600 leading-relaxed">
+                        {!! $product->description !!}
+                    </div>
+                </div>
+
+                <!-- Dynamic Add to Cart Form -->
+                <form action="{{ route('cart.add') }}" method="POST" class="mt-8 pt-6 border-t border-slate-200 space-y-5">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+
+                    @if ($product->type === 'batch_class')
+                        <div>
+                            <label for="batch_id" class="block text-sm font-bold text-[#061E3A] mb-2">
+                                Pilih Angkatan / Batch Kelas yang Tersedia <span class="text-rose-600">*</span>
+                            </label>
+                            @if ($product->batches->isEmpty())
+                                <p class="text-sm text-rose-600 font-semibold">Saat ini belum ada Batch yang membuka pendaftaran untuk kelas ini.</p>
+                            @else
+                                <select name="batch_id" id="batch_id" required
+                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-[#061E3A] focus:border-[#D4AF37] focus:outline-none">
+                                    @foreach ($product->batches as $batch)
+                                        <option value="{{ $batch->id }}">
+                                            {{ $batch->name }} ({{ $batch->code }}) — Mulai {{ $batch->start_date?->format('d M Y') }} (Kuota: {{ $batch->quota }} peserta)
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
+                    @elseif ($product->type === 'merchandise')
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label for="product_variant_id" class="block text-sm font-bold text-[#061E3A] mb-2">
+                                    Pilih Varian Ukuran / Warna <span class="text-rose-600">*</span>
+                                </label>
+                                <select name="product_variant_id" id="product_variant_id" required
+                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-[#061E3A] focus:border-[#D4AF37] focus:outline-none">
+                                    @foreach ($product->variants as $variant)
+                                        <option value="{{ $variant->id }}" {{ $variant->stock <= 0 ? 'disabled' : '' }}>
+                                            {{ $variant->name }}
+                                            @if ((float) $variant->price_adjustment > 0)
+                                                (+Rp {{ number_format((float) $variant->price_adjustment, 0, ',', '.') }})
+                                            @endif
+                                            — Sisa Stok: {{ $variant->stock }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="quantity" class="block text-sm font-bold text-[#061E3A] mb-2">
+                                    Jumlah (Qty)
+                                </label>
+                                <input type="number" name="quantity" id="quantity" value="1" min="1" max="50" required
+                                       class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-[#061E3A] focus:border-[#D4AF37] focus:outline-none">
+                            </div>
+                        </div>
+                    @else
+                        <input type="hidden" name="quantity" value="1">
+                    @endif
+
+                    <div class="flex flex-wrap items-center gap-4 pt-2">
+                        <button type="submit" name="redirect_to" value="cart"
+                                class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#061E3A] hover:bg-[#08264A] text-white font-bold text-sm shadow transition">
+                            <span>+ Tambah ke Keranjang</span>
+                        </button>
+
+                        <button type="submit" name="redirect_to" value="checkout"
+                                class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md hover:brightness-105 transition">
+                            <span>Daftar / Beli Sekarang →</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection

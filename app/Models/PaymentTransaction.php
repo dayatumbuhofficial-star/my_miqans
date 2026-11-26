@@ -22,6 +22,10 @@ class PaymentTransaction extends Model
         'status',
         'payment_url',
         'payload',
+        'proof_image_path',
+        'verified_by',
+        'verified_at',
+        'rejection_reason',
         'paid_at',
     ];
 
@@ -30,6 +34,7 @@ class PaymentTransaction extends Model
         return [
             'amount' => 'decimal:2',
             'payload' => 'array',
+            'verified_at' => 'datetime',
             'paid_at' => 'datetime',
         ];
     }
@@ -47,5 +52,10 @@ class PaymentTransaction extends Model
     public function paymentChannel(): BelongsTo
     {
         return $this->belongsTo(PaymentChannel::class);
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 }

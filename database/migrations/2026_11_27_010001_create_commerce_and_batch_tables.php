@@ -73,7 +73,7 @@ return new class extends Migration
             $table->decimal('discount_amount', 15, 2)->default(0);
             $table->decimal('shipping_cost', 15, 2)->default(0);
             $table->decimal('grand_total', 15, 2)->default(0);
-            $table->enum('payment_status', ['pending', 'paid', 'expired', 'cancelled'])->default('pending');
+            $table->enum('payment_status', ['pending', 'waiting_verification', 'paid', 'expired', 'cancelled'])->default('pending');
             $table->enum('fulfillment_status', ['not_required', 'unfulfilled', 'packing', 'shipped', 'delivered'])->default('not_required');
             $table->text('shipping_address')->nullable();
             $table->string('courier')->nullable();

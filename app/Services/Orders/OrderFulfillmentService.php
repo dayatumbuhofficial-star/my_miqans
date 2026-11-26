@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Services\Orders;
+
+use App\Models\BillingInvoice;
+use App\Models\Coupon;
+use App\Models\Enrollment;
+use App\Models\Order;
+use App\Models\PaymentTransaction;
+use App\Models\StockMovement;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class OrderFulfillmentService
+{
+    /**
+     * Mark a PaymentTransaction as paid and fulfill its associated Order or BillingInvoice idempotently.
+     */
+    public function markAsPaid(PaymentTransaction $transaction, ?User $verifier = null): void
+    {
+        DB::transaction(function () use ($transaction, $verifier): void {
+            /** @var PaymentTransaction $tx */
+            $tx = PaymentTransaction::lockForUpdate()->findOrFail($transaction->id);
+
+            $wasAlreadyPaid = ($tx->status === 'paid');
+
+            $tx->update([
+                'status' => 'paid',
+                'paid_at' => $tx->paid_at ?? now(),
+                'verified_by' => $verifier ? $verifier->id : $tx->verified_by,
+                'verified_at' => $verifier ? now() : $tx->verified_at,
+                'rejection_reason' => null,
+            ]);
+
+            $payable = $tx->payable;
+
+            if ($payable instanceof Order) {
+                $this->fulfillOrder($payable, $wasAlreadyPaid, $verifier);
+            } elseif ($payable instanceof BillingInvoice) {
+                $payable->update([
+                    'status' => 'paid',
+                    'paid_at' => $payable->paid_at ?? now(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Fulfill an Order: update status, increment coupon usage, enroll student + generate SPP schedule, and deduct stock.
+     */
+    protected function fulfillOrder(Order $order, bool $wasTransactionAlreadyPaid, ?User $verifier = null): void
+    {
+        /** @var Order $lockedOrder */
+        $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+
+        if ($lockedOrder->payment_status === 'paid' && $wasTransactionAlreadyPaid) {
+            return;
+        }
+
+        $isFirstTimeOrderPaid = ($lockedOrder->payment_status !== 'paid');
+
+        $lockedOrder->load(['items.product', 'items.productVariant']);
+
+        $hasMerchandise = false;
+
+        foreach ($lockedOrder->items as $item) {
+            $product = $item->product;
+
+            if (! $product) {
+                continue;
+            }
+
+            // 1. Class Enrollment & Monthly Billing (SPP) Schedule
+            if (in_array($product->type, ['batch_class', 'short_class'], true)) {
+                $enrollment = Enrollment::firstOrCreate(
+                    [
+                        'user_id' => $lockedOrder->user_id,
+                        'product_id' => $product->id,
+                        'batch_id' => $item->batch_id,
+                        'order_id' => $lockedOrder->id,
+                    ],
+                    [
+                        'status' => 'active',
+                        'enrolled_at' => now(),
+                    ]
+                );
+
+                if (
+                    $product->type === 'batch_class'
+                    && $product->has_monthly_billing
+                    && (int) $product->billing_months > 0
+                    && (float) $product->monthly_fee > 0
+                ) {
+                    $months = (int) $product->billing_months;
+
+                    for ($month = 1; $month <= $months; $month++) {
+                        BillingInvoice::firstOrCreate(
+                            [
+                                'enrollment_id' => $enrollment->id,
+                                'month_number' => $month,
+                            ],
+                            [
+                                'invoice_number' => sprintf(
+                                    'INV-SPP-%d-M%02d-%s',
+                                    $enrollment->id,
+                                    $month,
+                                    strtoupper(Str::random(4))
+                                ),
+                                'user_id' => $lockedOrder->user_id,
+                                'amount' => $product->monthly_fee,
+                                'due_date' => now()->addMonths($month)->toDateString(),
+                                'status' => 'unpaid',
+                            ]
+                        );
+                    }
+                }
+            }
+
+            // 2. Merchandise Stock Deduction & StockMovement Log
+            if ($product->type === 'merchandise') {
+                $hasMerchandise = true;
+
+                if ($isFirstTimeOrderPaid && $item->productVariant) {
+                    $alreadyRecorded = StockMovement::where('order_id', $lockedOrder->id)
+                        ->where('product_variant_id', $item->product_variant_id)
+                        ->where('type', 'out')
+                        ->exists();
+
+                    if (! $alreadyRecorded) {
+                        $item->productVariant->decrement('stock', $item->quantity);
+
+                        StockMovement::create([
+                            'product_variant_id' => $item->product_variant_id,
+                            'order_id' => $lockedOrder->id,
+                            'type' => 'out',
+                            'quantity' => -abs((int) $item->quantity),
+                            'notes' => "Fulfillment Order #{$lockedOrder->order_number}",
+                            'created_by' => $verifier?->id ?? $lockedOrder->user_id,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        if ($isFirstTimeOrderPaid && $lockedOrder->coupon_id) {
+            Coupon::where('id', $lockedOrder->coupon_id)->increment('used_count');
+        }
+
+        $newFulfillmentStatus = $lockedOrder->fulfillment_status;
+        if ($hasMerchandise && $newFulfillmentStatus === 'not_required') {
+            $newFulfillmentStatus = 'unfulfilled';
+        }
+
+        $lockedOrder->update([
+            'payment_status' => 'paid',
+            'fulfillment_status' => $newFulfillmentStatus,
+            'paid_at' => $lockedOrder->paid_at ?? now(),
+        ]);
+    }
+
+    /**
+     * Mark a PaymentTransaction and its Order as expired.
+     */
+    public function markAsExpired(PaymentTransaction $transaction): void
+    {
+        DB::transaction(function () use ($transaction): void {
+            if ($transaction->status === 'paid') {
+                return;
+            }
+
+            $transaction->update(['status' => 'expired']);
+
+            $payable = $transaction->payable;
+            if ($payable instanceof Order && $payable->payment_status !== 'paid') {
+                $payable->update(['payment_status' => 'expired']);
+            }
+        });
+    }
+
+    /**
+     * Reject a manual transfer proof and allow the customer to re-upload.
+     */
+    public function rejectManualPayment(PaymentTransaction $transaction, User $verifier, string $reason): void
+    {
+        DB::transaction(function () use ($transaction, $verifier, $reason): void {
+            $transaction->update([
+                'status' => 'pending',
+                'verified_by' => $verifier->id,
+                'verified_at' => now(),
+                'rejection_reason' => $reason,
+            ]);
+
+            $payable = $transaction->payable;
+            if ($payable instanceof Order && $payable->payment_status !== 'paid') {
+                $payable->update([
+                    'payment_status' => 'pending',
+                ]);
+            }
+        });
+    }
+}

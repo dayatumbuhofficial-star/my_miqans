@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Services\Cart\HybridCartService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+
+class StorefrontController extends Controller
+{
+    /**
+     * Display the public MIQANS Storefront & Hybrid Catalog.
+     */
+    public function index(Request $request, HybridCartService $cart): View
+    {
+        $cart->captureUtm($request);
+
+        $activeType = $request->query('type');
+
+        $productsQuery = Product::with(['variants' => fn ($q) => $q->where('is_active', true), 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])])
+            ->where('is_active', true)
+            ->latest();
+
+        if (in_array($activeType, ['batch_class', 'short_class', 'merchandise'], true)) {
+            $productsQuery->where('type', $activeType);
+        }
+
+        $products = $productsQuery->get();
+
+        return view('storefront.index', [
+            'products' => $products,
+            'activeType' => $activeType,
+            'cartCount' => $cart->count(),
+        ]);
+    }
+
+    /**
+     * Display a single product's detail page (Batch Class, Short Class, or Merchandise).
+     */
+    public function show(Request $request, string $slug, HybridCartService $cart): View
+    {
+        $cart->captureUtm($request);
+
+        $product = Product::with([
+            'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->orderBy('start_date'),
+            'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id'),
+        ])
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return view('storefront.show', [
+            'product' => $product,
+            'cartCount' => $cart->count(),
+        ]);
+    }
+}

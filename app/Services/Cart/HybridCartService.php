@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Services\Cart;
+
+use App\Models\Batch;
+use App\Models\Coupon;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class HybridCartService
+{
+    public const SESSION_CART_KEY = 'miqa_hybrid_cart';
+
+    public const SESSION_COUPON_KEY = 'miqa_coupon_code';
+
+    public const SESSION_UTM_SOURCE_KEY = 'miqa_utm_source';
+
+    public const SESSION_UTM_CAMPAIGN_KEY = 'miqa_utm_campaign';
+
+    /**
+     * Capture UTM parameters from request query string into session.
+     */
+    public function captureUtm(Request $request): void
+    {
+        if ($request->filled('utm_source')) {
+            session([self::SESSION_UTM_SOURCE_KEY => (string) $request->query('utm_source')]);
+        }
+
+        if ($request->filled('utm_campaign')) {
+            session([self::SESSION_UTM_CAMPAIGN_KEY => (string) $request->query('utm_campaign')]);
+        }
+    }
+
+    /**
+     * Get all cart items keyed by rowId.
+     *
+     * @return array<string, array{
+     *     row_id: string,
+     *     product_id: int,
+     *     product_name: string,
+     *     product_slug: string,
+     *     product_type: string,
+     *     thumbnail: ?string,
+     *     batch_id: ?int,
+     *     batch_name: ?string,
+     *     product_variant_id: ?int,
+     *     variant_name: ?string,
+     *     quantity: int,
+     *     unit_price: float,
+     *     subtotal: float,
+     *     has_monthly_billing: bool,
+     *     monthly_fee: ?float,
+     *     billing_months: ?int
+     * }>
+     */
+    public function items(): array
+    {
+        return session(self::SESSION_CART_KEY, []);
+    }
+
+    /**
+     * Total quantity of items in cart.
+     */
+    public function count(): int
+    {
+        return (int) collect($this->items())->sum('quantity');
+    }
+
+    /**
+     * Total subtotal before discount and shipping.
+     */
+    public function subtotal(): float
+    {
+        return (float) collect($this->items())->sum('subtotal');
+    }
+
+    /**
+     * Determine whether the cart contains any physical merchandise items.
+     */
+    public function hasMerchandise(): bool
+    {
+        return collect($this->items())->contains(
+            fn (array $item): bool => $item['product_type'] === 'merchandise'
+        );
+    }
+
+    /**
+     * Add a product (Batch Class, Short Class, or Merchandise) to the hybrid cart.
+     */
+    public function add(
+        Product $product,
+        int $quantity = 1,
+        ?int $batchId = null,
+        ?int $variantId = null
+    ): string {
+        $quantity = max(1, $quantity);
+        $batch = null;
+        $variant = null;
+        $unitPrice = (float) $product->price;
+
+        if ($product->type === 'batch_class') {
+            if (! $batchId) {
+                throw ValidationException::withMessages([
+                    'batch_id' => 'Silakan pilih Batch kelas yang tersedia.',
+                ]);
+            }
+
+            $batch = Batch::where('id', $batchId)
+                ->where('product_id', $product->id)
+                ->whereIn('status', ['open', 'ongoing'])
+                ->first();
+
+            if (! $batch) {
+                throw ValidationException::withMessages([
+                    'batch_id' => 'Batch yang dipilih tidak tersedia untuk pendaftaran.',
+                ]);
+            }
+
+            $quantity = 1; // Class enrollment is 1 per student order item
+        } elseif ($product->type === 'short_class') {
+            $quantity = 1;
+        } elseif ($product->type === 'merchandise') {
+            if (! $variantId) {
+                throw ValidationException::withMessages([
+                    'product_variant_id' => 'Silakan pilih ukuran / varian merchandise.',
+                ]);
+            }
+
+            $variant = ProductVariant::where('id', $variantId)
+                ->where('product_id', $product->id)
+                ->where('is_active', true)
+                ->first();
+
+            if (! $variant) {
+                throw ValidationException::withMessages([
+                    'product_variant_id' => 'Varian merchandise tidak ditemukan.',
+                ]);
+            }
+
+            if ($variant->stock < $quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => "Stok varian {$variant->name} hanya tersisa {$variant->stock} pcs.",
+                ]);
+            }
+
+            $unitPrice += (float) $variant->price_adjustment;
+        }
+
+        $rowId = sprintf(
+            'p%d_b%d_v%d',
+            $product->id,
+            $batch?->id ?? 0,
+            $variant?->id ?? 0
+        );
+
+        $items = $this->items();
+
+        if (isset($items[$rowId]) && $product->type === 'merchandise') {
+            $newQty = $items[$rowId]['quantity'] + $quantity;
+            if ($variant && $variant->stock < $newQty) {
+                $newQty = $variant->stock;
+            }
+            $items[$rowId]['quantity'] = $newQty;
+            $items[$rowId]['subtotal'] = $newQty * $unitPrice;
+        } else {
+            $items[$rowId] = [
+                'row_id' => $rowId,
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'product_slug' => $product->slug,
+                'product_type' => $product->type,
+                'thumbnail' => $product->thumbnail,
+                'batch_id' => $batch?->id,
+                'batch_name' => $batch?->name,
+                'product_variant_id' => $variant?->id,
+                'variant_name' => $variant?->name,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'subtotal' => $quantity * $unitPrice,
+                'has_monthly_billing' => (bool) $product->has_monthly_billing,
+                'monthly_fee' => $product->monthly_fee ? (float) $product->monthly_fee : null,
+                'billing_months' => $product->billing_months ? (int) $product->billing_months : null,
+            ];
+        }
+
+        session([self::SESSION_CART_KEY => $items]);
+
+        return $rowId;
+    }
+
+    /**
+     * Update quantity of an item in the cart.
+     */
+    public function updateQuantity(string $rowId, int $quantity): void
+    {
+        $items = $this->items();
+
+        if (! isset($items[$rowId])) {
+            return;
+        }
+
+        if ($quantity <= 0) {
+            $this->remove($rowId);
+
+            return;
+        }
+
+        if ($items[$rowId]['product_type'] !== 'merchandise') {
+            $quantity = 1;
+        } elseif ($items[$rowId]['product_variant_id']) {
+            $variant = ProductVariant::find($items[$rowId]['product_variant_id']);
+            if ($variant && $quantity > $variant->stock) {
+                $quantity = max(1, $variant->stock);
+            }
+        }
+
+        $items[$rowId]['quantity'] = $quantity;
+        $items[$rowId]['subtotal'] = $quantity * (float) $items[$rowId]['unit_price'];
+
+        session([self::SESSION_CART_KEY => $items]);
+    }
+
+    /**
+     * Remove a specific item row from the cart.
+     */
+    public function remove(string $rowId): void
+    {
+        $items = $this->items();
+        unset($items[$rowId]);
+        session([self::SESSION_CART_KEY => $items]);
+    }
+
+    /**
+     * Clear cart and applied coupon.
+     */
+    public function clear(): void
+    {
+        session()->forget([
+            self::SESSION_CART_KEY,
+            self::SESSION_COUPON_KEY,
+        ]);
+    }
+
+    /**
+     * Validate and return a Coupon model by code.
+     */
+    public function findValidCoupon(?string $code): ?Coupon
+    {
+        if (blank($code)) {
+            return null;
+        }
+
+        $normalized = strtoupper(trim($code));
+
+        $coupon = Coupon::where('code', $normalized)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $coupon) {
+            return null;
+        }
+
+        if ($coupon->valid_from && now()->lt($coupon->valid_from)) {
+            return null;
+        }
+
+        if ($coupon->valid_until && now()->gt($coupon->valid_until)) {
+            return null;
+        }
+
+        if ($coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses) {
+            return null;
+        }
+
+        return $coupon;
+    }
+
+    /**
+     * Calculate discount amount for a given subtotal and coupon.
+     */
+    public function calculateDiscount(float $subtotal, ?Coupon $coupon): float
+    {
+        if (! $coupon || $subtotal <= 0) {
+            return 0.0;
+        }
+
+        if ($coupon->discount_type === 'percent') {
+            $discount = round($subtotal * ((float) $coupon->discount_value / 100), 2);
+        } else {
+            $discount = (float) $coupon->discount_value;
+        }
+
+        return min($subtotal, max(0.0, $discount));
+    }
+}

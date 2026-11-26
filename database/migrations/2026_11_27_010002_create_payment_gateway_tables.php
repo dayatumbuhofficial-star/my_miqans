@@ -43,7 +43,7 @@ return new class extends Migration
             $table->foreignId('payment_channel_id')->nullable()->constrained('payment_channels')->nullOnDelete();
             $table->string('external_id')->nullable();
             $table->decimal('amount', 15, 2);
-            $table->enum('status', ['pending', 'paid', 'failed', 'expired'])->default('pending');
+            $table->enum('status', ['pending', 'waiting_verification', 'paid', 'failed', 'expired'])->default('pending');
             $table->text('payment_url')->nullable();
             $table->json('payload')->nullable();
             $table->timestamp('paid_at')->nullable();

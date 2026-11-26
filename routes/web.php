@@ -1,7 +1,32 @@
 <?php
 
+use App\Http\Controllers\CartAndCheckoutController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Storefront & Public Hybrid Catalog
+Route::get('/', [StorefrontController::class, 'index'])->name('storefront.index');
+Route::get('/products/{slug}', [StorefrontController::class, 'show'])->name('storefront.show');
+
+// Hybrid Shopping Cart
+Route::get('/cart', [CartAndCheckoutController::class, 'cart'])->name('cart.index');
+Route::post('/cart/add', [CartAndCheckoutController::class, 'addToCart'])->name('cart.add');
+Route::patch('/cart/{rowId}', [CartAndCheckoutController::class, 'updateCart'])->name('cart.update');
+Route::delete('/cart/{rowId}', [CartAndCheckoutController::class, 'removeFromCart'])->name('cart.remove');
+
+// Hybrid Checkout & Promo Coupon
+Route::get('/checkout', [CartAndCheckoutController::class, 'checkout'])->name('checkout.index');
+Route::post('/checkout/coupon', [CartAndCheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
+Route::post('/checkout', [CartAndCheckoutController::class, 'processCheckout'])->name('checkout.process');
+
+// Payment Gateway Simulator, Manual Transfer / Static QRIS, Status & Webhooks
+Route::get('/payment/simulate/{reference_code}', [PaymentController::class, 'showSimulation'])->name('payment.simulate');
+Route::post('/payment/simulate/{reference_code}', [PaymentController::class, 'processSimulation'])->name('payment.simulate.process');
+
+Route::get('/payment/manual/{reference_code}', [PaymentController::class, 'showManual'])->name('payment.manual');
+Route::post('/payment/manual/{reference_code}/proof', [PaymentController::class, 'uploadManualProof'])->name('payment.manual.proof');
+
+Route::get('/payment/status/{reference_code}', [PaymentController::class, 'showStatus'])->name('payment.status');
+
+Route::post('/webhooks/payments/{gateway}', [PaymentController::class, 'webhook'])->name('webhooks.payments');

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Order extends Model
 {
@@ -64,6 +65,11 @@ class Order extends Model
     public function paymentTransactions(): MorphMany
     {
         return $this->morphMany(PaymentTransaction::class, 'payable');
+    }
+
+    public function latestPaymentTransaction(): MorphOne
+    {
+        return $this->morphOne(PaymentTransaction::class, 'payable')->latestOfMany();
     }
 
     public function stockMovements(): HasMany
