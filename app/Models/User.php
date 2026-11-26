@@ -9,6 +9,9 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -70,5 +73,65 @@ class User extends Authenticatable implements FilamentUser
             'miqans' => $this->hasAnyRole(self::MIQANS_ROLES),
             default => false,
         };
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function billingInvoices(): HasMany
+    {
+        return $this->hasMany(BillingInvoice::class);
+    }
+
+    public function notificationLogs(): HasMany
+    {
+        return $this->hasMany(NotificationLog::class);
+    }
+
+    public function staffProfile(): HasOne
+    {
+        return $this->hasOne(StaffProfile::class);
+    }
+
+    public function ledBatches(): HasMany
+    {
+        return $this->hasMany(Batch::class, 'ketua_protokoler_id');
+    }
+
+    public function mentoredBatches(): BelongsToMany
+    {
+        return $this->belongsToMany(Batch::class, 'batch_mentors')->withTimestamps();
+    }
+
+    public function protokolerBatches(): BelongsToMany
+    {
+        return $this->belongsToMany(Batch::class, 'batch_protokolers')->withTimestamps();
+    }
+
+    public function mentoredSessions(): HasMany
+    {
+        return $this->hasMany(LearningSession::class, 'mentor_id');
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function studentGrades(): HasMany
+    {
+        return $this->hasMany(StudentGrade::class);
+    }
+
+    public function contentPlans(): HasMany
+    {
+        return $this->hasMany(ContentPlan::class, 'pic_id');
     }
 }
