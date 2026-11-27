@@ -315,6 +315,50 @@ class OrderResource extends Resource
                         }
                     }),
 
+                Action::make('update_shipping_tracking')
+                    ->label('Input Resi & Pengiriman (GA)')
+                    ->icon(Heroicon::OutlinedTruck)
+                    ->color('info')
+                    ->visible(fn (Order $record): bool => $record->fulfillment_status !== 'not_required')
+                    ->fillForm(fn (Order $record): array => [
+                        'fulfillment_status' => $record->fulfillment_status === 'unfulfilled' ? 'shipped' : $record->fulfillment_status,
+                        'courier' => $record->courier ?? 'JNE REG',
+                        'tracking_number' => $record->tracking_number,
+                    ])
+                    ->schema([
+                        Select::make('fulfillment_status')
+                            ->label('Status Pengiriman Merchandise')
+                            ->options([
+                                'unfulfilled' => 'Unfulfilled (Belum Dikemas)',
+                                'packing' => 'Packing (Sedang Dikemas)',
+                                'shipped' => 'Shipped (Sudah Dikirim)',
+                                'delivered' => 'Delivered (Sudah Diterima)',
+                            ])
+                            ->required(),
+
+                        TextInput::make('courier')
+                            ->label('Kurir / Ekspedisi')
+                            ->required()
+                            ->maxLength(255),
+
+                        TextInput::make('tracking_number')
+                            ->label('Nomor Resi Pengiriman')
+                            ->placeholder('Misal: JNE8899001122')
+                            ->maxLength(255),
+                    ])
+                    ->action(function (Order $record, array $data): void {
+                        $record->update([
+                            'fulfillment_status' => $data['fulfillment_status'],
+                            'courier' => $data['courier'],
+                            'tracking_number' => $data['tracking_number'] ?? null,
+                        ]);
+
+                        Notification::make()
+                            ->title("Status pengiriman & resi Order #{$record->order_number} berhasil diperbarui!")
+                            ->success()
+                            ->send();
+                    }),
+
                 EditAction::make(),
             ])
             ->toolbarActions([

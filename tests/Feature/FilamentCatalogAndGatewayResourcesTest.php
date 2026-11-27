@@ -105,13 +105,22 @@ class FilamentCatalogAndGatewayResourcesTest extends TestCase
 
     public function test_role_specific_permissions_for_finance_marketing_and_ketua_protokoler(): void
     {
-        $finance = User::factory()->create(['email' => 'finance@miqa.web.id']);
+        $finance = User::firstOrCreate(
+            ['email' => 'finance@miqa.web.id'],
+            ['name' => 'Staff Finance', 'password' => bcrypt('password')]
+        );
         $finance->assignRole('finance');
 
-        $marketing = User::factory()->create(['email' => 'marketing@miqa.web.id']);
+        $marketing = User::firstOrCreate(
+            ['email' => 'marketing@miqa.web.id'],
+            ['name' => 'Staff Marketing', 'password' => bcrypt('password')]
+        );
         $marketing->assignRole('marketing');
 
-        $ketuaProtokoler = User::factory()->create(['email' => 'kp@miqa.web.id']);
+        $ketuaProtokoler = User::firstOrCreate(
+            ['email' => 'ketua.protokoler@miqa.web.id'],
+            ['name' => 'Ketua Protokoler', 'password' => bcrypt('password')]
+        );
         $ketuaProtokoler->assignRole('ketua_protokoler');
 
         // Finance can access PaymentGateways, denied on Coupons

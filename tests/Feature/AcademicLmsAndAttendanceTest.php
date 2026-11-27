@@ -191,4 +191,55 @@ class AcademicLmsAndAttendanceTest extends TestCase
             ->assertSee('92.5')
             ->assertSee('MasyaAllah, artikulasi sangat jelas');
     }
+
+    public function test_all_admin_and_miqans_menus_from_step_4_to_8_render_in_sidebar_and_return_200_ok(): void
+    {
+        $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+
+        $this->actingAs($superAdmin);
+
+        // Verify /admin dashboard renders all menu labels in sidebar navigation
+        $dashboard = $this->get('/admin');
+        $dashboard->assertStatus(200);
+        $dashboard->assertSee('Sesi & Materi Belajar');
+        $dashboard->assertSee('Ujian & Penilaian');
+        $dashboard->assertSee('Rekap Murid & Wali Kelas');
+        $dashboard->assertSee('Mutasi Stok (GA)');
+        $dashboard->assertSee('Direktori Staf (HRD)');
+        $dashboard->assertSee('Content Planner');
+
+        $adminMenuUrls = [
+            '/admin',
+            '/admin/products',
+            '/admin/batches',
+            '/admin/learning-sessions',
+            '/admin/exams',
+            '/admin/enrollments',
+            '/admin/payment-gateways',
+            '/admin/orders',
+            '/admin/billing-invoices',
+            '/admin/notification-logs',
+            '/admin/stock-movements',
+            '/admin/staff-profiles',
+            '/admin/coupons',
+            '/admin/content-plans',
+            '/admin/users',
+            '/admin/shield/roles',
+        ];
+
+        foreach ($adminMenuUrls as $url) {
+            $this->get($url)->assertStatus(200);
+        }
+
+        $miqansMenuUrls = [
+            '/miqans',
+            '/miqans/enrollments',
+            '/miqans/billing-invoices',
+            '/miqans/orders',
+        ];
+
+        foreach ($miqansMenuUrls as $url) {
+            $this->get($url)->assertStatus(200);
+        }
+    }
 }

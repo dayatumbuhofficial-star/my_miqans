@@ -62,6 +62,9 @@ class RoleAndPermissionSeeder extends Seeder
             'LearningSession',
             'Exam',
             'Enrollment',
+            'StockMovement',
+            'StaffProfile',
+            'ContentPlan',
         ];
 
         $actions = [
@@ -111,23 +114,33 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $financeRole->syncPermissions($financePermissions);
 
-        // 4. general_affair: akses OrderResource (untuk fulfillment merchandise) & lihat ProductResource
+        // 4. general_affair: akses StockMovementResource, OrderResource (pengiriman/resi), & lihat ProductResource
         $gaRole = Role::findByName('general_affair', 'web');
         $gaPermissions = $allPermissions->filter(
-            fn (Permission $p): bool => str_ends_with($p->name, ':Order')
+            fn (Permission $p): bool => str_ends_with($p->name, ':StockMovement')
+                || str_ends_with($p->name, ':Order')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product'], true)
         );
         $gaRole->syncPermissions($gaPermissions);
 
-        // 5. marketing: akses CouponResource & lihat ProductResource + OrderResource (UTM tracking)
+        // 5. hrd: akses StaffProfileResource & lihat UserResource
+        $hrdRole = Role::findByName('hrd', 'web');
+        $hrdPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':StaffProfile')
+                || in_array($p->name, ['ViewAny:User', 'View:User', 'Create:User', 'Update:User'], true)
+        );
+        $hrdRole->syncPermissions($hrdPermissions);
+
+        // 6. marketing: akses CouponResource, ContentPlanResource, & lihat ProductResource + OrderResource (UTM tracking)
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
+                || str_ends_with($p->name, ':ContentPlan')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
 
-        // 6. mentor: akses LearningSessionResource, ExamResource, dan EnrollmentResource
+        // 7. mentor: akses LearningSessionResource, ExamResource, dan EnrollmentResource
         $mentorRole = Role::findByName('mentor', 'web');
         $mentorPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
@@ -136,7 +149,7 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $mentorRole->syncPermissions($mentorPermissions);
 
-        // 7. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, dan EnrollmentResource
+        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, dan EnrollmentResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
@@ -152,7 +165,7 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $ketuaProtokolerRole->syncPermissions($ketuaProtokolerPermissions);
 
-        // 8. protokoler: akses LearningSessionResource (absensi) dan EnrollmentResource (rekap kehadiran)
+        // 9. protokoler: akses LearningSessionResource (absensi) dan EnrollmentResource (rekap kehadiran)
         $protokolerRole = Role::findByName('protokoler', 'web');
         $protokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
