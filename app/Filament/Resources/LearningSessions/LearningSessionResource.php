@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Filament\Resources\LearningSessions;
+
+use App\Filament\Resources\LearningSessions\Pages\CreateLearningSession;
+use App\Filament\Resources\LearningSessions\Pages\EditLearningSession;
+use App\Filament\Resources\LearningSessions\Pages\ListLearningSessions;
+use App\Filament\Resources\LearningSessions\RelationManagers\AttendancesRelationManager;
+use App\Filament\Resources\LearningSessions\RelationManagers\MaterialsRelationManager;
+use App\Models\Batch;
+use App\Models\LearningSession;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use UnitEnum;
+
+class LearningSessionResource extends Resource
+{
+    protected static ?string $model = LearningSession::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+
+    protected static ?string $navigationLabel = 'Sesi & Materi Belajar';
+
+    protected static ?string $modelLabel = 'Sesi Pembelajaran';
+
+    protected static ?string $pluralModelLabel = 'Sesi & Materi Pembelajaran';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'title';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Informasi Sesi & Update Pembelajaran')
+                    ->description('Kelola pertemuan kelas, jadwal sesi, dan materi pembelajaran untuk peserta.')
+                    ->schema([
+                        Select::make('batch_id')
+                            ->label('Batch Kelas (Jika Kelas Batch)')
+                            ->relationship('batch', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, ?int $state): void {
+                                if ($state) {
+                                    $batch = Batch::find($state);
+                                    if ($batch) {
+                                        $set('product_id', $batch->product_id);
+                                    }
+                                }
+                            }),
+
+                        Select::make('product_id')
+                            ->label('Program Kelas (Batch / Short Class)')
+                            ->relationship(
+                                name: 'product',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereIn('type', ['batch_class', 'short_class']),
+                            )
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+
+                        Select::make('mentor_id')
+                            ->label('Mentor Pengajar')
+                            ->relationship(
+                                name: 'mentor',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->role(['mentor', 'super_admin', 'admin_internal']),
+                            )
+                            ->default(fn (): ?int => Auth::id())
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
+
+                        DateTimePicker::make('scheduled_at')
+                            ->label('Jadwal Pelaksanaan')
+                            ->default(fn () => now())
+                            ->required(),
+
+                        TextInput::make('title')
+                            ->label('Judul Sesi / Update Pembelajaran')
+                            ->placeholder('Misal: Pertemuan 1 — Fondasi Public Speaking Qur\'ani')
+                            ->required()
+                            ->maxLength(255)
+                            ->columnSpanFull(),
+
+                        RichEditor::make('description')
+                            ->label('Deskripsi & Ringkasan Materi')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Pengaturan Absensi Protokoler')
+                    ->description('Buka sesi absensi mandiri dengan kode token 6 karakter agar peserta dapat mengisi kehadiran di portal MIQANS.')
+                    ->schema([
+                        Toggle::make('is_attendance_open')
+                            ->label('Buka Absensi Mandiri')
+                            ->default(false)
+                            ->live(),
+
+                        TextInput::make('attendance_token')
+                            ->label('Kode / Token Absensi (6 Karakter)')
+                            ->default(fn (): string => strtoupper(Str::random(6)))
+                            ->maxLength(16)
+                            ->dehydrateStateUsing(fn (?string $state): string => filled($state) ? strtoupper(trim($state)) : strtoupper(Str::random(6)))
+                            ->helperText('Token otomatis 6 karakter huruf/angka. Bagikan kepada peserta saat sesi berlangsung.'),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->recordTitleAttribute('title')
+            ->defaultSort('scheduled_at', 'desc')
+            ->columns([
+                TextColumn::make('title')
+                    ->label('Judul Sesi')
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (LearningSession $record): string => $record->scheduled_at ? $record->scheduled_at->format('d M Y H:i') . ' WIB' : '-'),
+
+                TextColumn::make('batch.name')
+                    ->label('Batch / Kelas')
+                    ->placeholder('Short Class')
+                    ->description(fn (LearningSession $record): ?string => $record->product?->name),
+
+                TextColumn::make('mentor.name')
+                    ->label('Mentor')
+                    ->placeholder('-')
+                    ->searchable(),
+
+                TextColumn::make('materials_count')
+                    ->label('Materi')
+                    ->counts('materials')
+                    ->badge()
+                    ->color('primary'),
+
+                TextColumn::make('attendances_count')
+                    ->label('Absensi')
+                    ->counts('attendances')
+                    ->badge()
+                    ->color('info'),
+
+                IconColumn::make('is_attendance_open')
+                    ->label('Absen Buka')
+                    ->boolean(),
+
+                TextColumn::make('attendance_token')
+                    ->label('Token Absen')
+                    ->badge()
+                    ->color('warning')
+                    ->copyable()
+                    ->placeholder('-'),
+            ])
+            ->filters([
+                SelectFilter::make('batch_id')
+                    ->label('Filter Batch')
+                    ->relationship('batch', 'name'),
+            ])
+            ->recordActions([
+                Action::make('open_attendance')
+                    ->label('Buka Absensi')
+                    ->icon(Heroicon::OutlinedLockOpen)
+                    ->color('success')
+                    ->visible(fn (LearningSession $record): bool => ! $record->is_attendance_open)
+                    ->action(function (LearningSession $record): void {
+                        $token = filled($record->attendance_token)
+                            ? strtoupper($record->attendance_token)
+                            : strtoupper(Str::random(6));
+
+                        $record->update([
+                            'is_attendance_open' => true,
+                            'attendance_token' => $token,
+                        ]);
+
+                        Notification::make()
+                            ->title("Absensi dibuka! Token: {$token}")
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('close_attendance')
+                    ->label('Tutup Absensi')
+                    ->icon(Heroicon::OutlinedLockClosed)
+                    ->color('warning')
+                    ->visible(fn (LearningSession $record): bool => (bool) $record->is_attendance_open)
+                    ->action(function (LearningSession $record): void {
+                        $record->update([
+                            'is_attendance_open' => false,
+                        ]);
+
+                        Notification::make()
+                            ->title('Sesi absensi telah ditutup.')
+                            ->info()
+                            ->send();
+                    }),
+
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            MaterialsRelationManager::class,
+            AttendancesRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListLearningSessions::route('/'),
+            'create' => CreateLearningSession::route('/create'),
+            'edit' => EditLearningSession::route('/{record}/edit'),
+        ];
+    }
+}

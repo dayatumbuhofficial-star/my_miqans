@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             RoleAndPermissionSeeder::class,
             PaymentGatewaySeeder::class,
             DemoCatalogSeeder::class,
+            DemoAcademicSeeder::class,
         ]);
     }
 }

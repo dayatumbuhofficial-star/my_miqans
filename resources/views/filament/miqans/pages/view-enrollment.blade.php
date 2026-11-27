@@ -1,0 +1,246 @@
+<x-filament-panels::page>
+    <div class="space-y-8">
+        <!-- 1. Executive Header Card & Personal Attendance / Grade Summary -->
+        <div class="rounded-2xl overflow-hidden border border-[#D4AF37]/40 shadow-md"
+             style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #08264A 100%); color: #FFFFFF;">
+            <div class="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider"
+                              style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                            {{ $enrollment->batch ? $enrollment->batch->name . ' (' . $enrollment->batch->code . ')' : 'Program Short Class' }}
+                        </span>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            Status: {{ strtoupper($enrollment->status) }}
+                        </span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
+                        {{ $enrollment->product?->name }}
+                    </h2>
+                    @if ($enrollment->batch?->ketuaProtokoler)
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            Wali Kelas (Ketua Protokoler): <strong class="text-[#F4D57B]">{{ $enrollment->batch->ketuaProtokoler->name }}</strong>
+                        </p>
+                    @endif
+                </div>
+
+                <!-- Summary Metrics -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Hadir</span>
+                        <span class="text-xl font-extrabold text-emerald-400">{{ $attendanceSummary['hadir'] }}</span>
+                    </div>
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Izin</span>
+                        <span class="text-xl font-extrabold text-sky-300">{{ $attendanceSummary['izin'] }}</span>
+                    </div>
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Sakit</span>
+                        <span class="text-xl font-extrabold text-amber-300">{{ $attendanceSummary['sakit'] }}</span>
+                    </div>
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Alpha</span>
+                        <span class="text-xl font-extrabold text-rose-400">{{ $attendanceSummary['alpha'] }}</span>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 px-4 py-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-[#F4D57B]">Nilai Rata2</span>
+                        <span class="text-xl font-extrabold text-[#F4D57B]">
+                            {{ $averageScore !== null ? number_format($averageScore, 1) : '-' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Daftar Sesi Pembelajaran, Materi Mentor & Absensi Mandiri -->
+        <div class="space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Daftar Sesi Pembelajaran & Materi</h3>
+                    <p class="text-sm text-gray-500">Ikuti update materi dari Mentor dan lakukan absensi mandiri saat sesi dibuka oleh Protokoler.</p>
+                </div>
+            </div>
+
+            @if ($sessions->isEmpty())
+                <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-white/10 p-8 text-center">
+                    <p class="text-sm font-semibold text-gray-500">Belum ada sesi pembelajaran yang dijadwalkan untuk kelas ini.</p>
+                </div>
+            @else
+                <div class="space-y-6">
+                    @foreach ($sessions as $session)
+                        @php
+                            $myAttendance = $session->attendances->first();
+                        @endphp
+                        <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 shadow-sm overflow-hidden">
+                            <!-- Session Header -->
+                            <div class="p-6 border-b border-gray-100 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900">
+                                            {{ $session->scheduled_at ? $session->scheduled_at->format('d M Y • H:i') . ' WIB' : 'Jadwal Fleksibel' }}
+                                        </span>
+                                        @if ($session->mentor)
+                                            <span class="text-xs font-semibold text-gray-500 dark:text-gray-300">
+                                                Mentor: <strong>{{ $session->mentor->name }}</strong>
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <h4 class="text-lg font-extrabold text-[#061E3A] dark:text-white">
+                                        {{ $session->title }}
+                                    </h4>
+                                </div>
+
+                                <!-- Attendance Action / Badge -->
+                                <div>
+                                    @if ($myAttendance)
+                                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold">
+                                            <span>✓ Status Kehadiran: {{ strtoupper($myAttendance->status) }}</span>
+                                            @if ($myAttendance->checked_in_at)
+                                                <span class="text-emerald-600 font-normal">({{ $myAttendance->checked_in_at->format('H:i') }})</span>
+                                            @endif
+                                        </div>
+                                    @elseif ($session->is_attendance_open)
+                                        <form action="{{ route('miqans.sessions.checkin', $session) }}" method="POST" class="flex flex-wrap items-center gap-2">
+                                            @csrf
+                                            <input type="text"
+                                                   name="attendance_token"
+                                                   maxlength="16"
+                                                   required
+                                                   placeholder="Kode Token Absen"
+                                                   class="rounded-xl border border-amber-400 bg-amber-50/40 px-3.5 py-2 text-xs font-extrabold uppercase text-[#061E3A] focus:outline-none">
+                                            <button type="submit"
+                                                    class="px-4 py-2 rounded-xl text-xs font-extrabold shadow transition"
+                                                    style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                                Isi Absen Hadir
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-semibold">
+                                            Absensi Ditutup
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <!-- Session Body & Materials -->
+                            <div class="p-6 space-y-4">
+                                @if ($session->description)
+                                    <div class="prose prose-sm max-w-none text-gray-600 dark:text-gray-300">
+                                        {!! $session->description !!}
+                                    </div>
+                                @endif
+
+                                @if ($session->materials->isNotEmpty())
+                                    <div class="pt-3 border-t border-gray-100 dark:border-white/10">
+                                        <p class="text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-3">
+                                            Materi Pembelajaran ({{ $session->materials->count() }})
+                                        </p>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            @foreach ($session->materials as $material)
+                                                <div class="rounded-xl border border-gray-200 dark:border-white/15 p-4 flex flex-col justify-between gap-3 bg-gray-50/60 dark:bg-white/5">
+                                                    <div>
+                                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                                            <span class="px-2.5 py-0.5 rounded text-[11px] font-extrabold uppercase {{ $material->type === 'video' ? 'bg-rose-100 text-rose-800' : ($material->type === 'pdf' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900') }}">
+                                                                {{ strtoupper($material->type) }}
+                                                            </span>
+                                                        </div>
+                                                        <h5 class="text-sm font-extrabold text-[#061E3A] dark:text-white">{{ $material->title }}</h5>
+                                                        @if ($material->body)
+                                                            <div class="mt-2 text-xs text-gray-600 dark:text-gray-300 prose prose-xs max-w-none">
+                                                                {!! $material->body !!}
+                                                            </div>
+                                                        @endif
+                                                    </div>
+
+                                                    @if ($material->content_url)
+                                                        @php
+                                                            $href = ($material->type === 'pdf' && ! str_starts_with($material->content_url, 'http'))
+                                                                ? asset('storage/' . $material->content_url)
+                                                                : $material->content_url;
+                                                        @endphp
+                                                        <div class="pt-2">
+                                                            <a href="{{ $href }}" target="_blank"
+                                                               class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C89B2B] hover:underline">
+                                                                <span>{{ $material->type === 'pdf' ? 'Unduh Modul PDF ↗' : ($material->type === 'video' ? 'Tonton Video Pembelajaran ↗' : 'Buka Tautan Materi ↗') }}</span>
+                                                            </a>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        <!-- 3. Ujian, Tugas, Nilai & Feedback Mentor -->
+        <div class="space-y-4">
+            <div>
+                <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Ujian, Nilai & Feedback Mentor</h3>
+                <p class="text-sm text-gray-500">Hasil evaluasi ujian dan catatan pembinaan personal dari Mentor pengajar.</p>
+            </div>
+
+            @if ($exams->isEmpty())
+                <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-white/10 p-8 text-center">
+                    <p class="text-sm font-semibold text-gray-500">Belum ada ujian atau tugas untuk kelas ini.</p>
+                </div>
+            @else
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    @foreach ($exams as $exam)
+                        @php
+                            $myGrade = $exam->studentGrades->first();
+                        @endphp
+                        <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 p-6 shadow-sm flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <span class="text-xs font-bold text-gray-500">
+                                            Batas Waktu: {{ $exam->due_at ? $exam->due_at->format('d M Y H:i') : 'Fleksibel' }}
+                                        </span>
+                                        <h4 class="text-base font-extrabold text-[#061E3A] dark:text-white mt-0.5">
+                                            {{ $exam->title }}
+                                        </h4>
+                                    </div>
+
+                                    @if ($myGrade)
+                                        <div class="text-right shrink-0">
+                                            <span class="block text-[11px] font-bold uppercase text-gray-400">Nilai Anda</span>
+                                            <span class="inline-block px-3 py-1 rounded-xl text-base font-extrabold bg-emerald-100 text-emerald-900">
+                                                {{ number_format((float) $myGrade->score, 1) }} / {{ number_format((float) $exam->max_score, 0) }}
+                                            </span>
+                                        </div>
+                                    @else
+                                        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">
+                                            Belum Dinilai
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if ($exam->description)
+                                    <div class="mt-3 text-xs text-gray-600 dark:text-gray-300 prose prose-xs max-w-none">
+                                        {!! $exam->description !!}
+                                    </div>
+                                @endif
+                            </div>
+
+                            @if ($myGrade && $myGrade->feedback)
+                                <div class="rounded-xl bg-amber-50/70 dark:bg-white/5 border-l-4 border-[#D4AF37] p-4">
+                                    <p class="text-xs font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
+                                        Feedback Mentor ({{ $myGrade->grader?->name ?? 'Mentor MIQA' }}):
+                                    </p>
+                                    <p class="text-xs text-gray-700 dark:text-gray-200 mt-1 italic">
+                                        "{{ $myGrade->feedback }}"
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </div>
+</x-filament-panels::page>

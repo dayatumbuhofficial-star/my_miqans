@@ -184,13 +184,22 @@ class CoreSchemaTest extends TestCase
     public function test_enrollment_to_monthly_billing_invoice_and_lms_session_attendance_and_grade_relations(): void
     {
         $student = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
-        $mentor = User::factory()->create(['name' => 'Ustadz Mentor', 'email' => 'mentor@miqa.web.id']);
+        $mentor = User::firstOrCreate(
+            ['email' => 'mentor.schema@miqa.web.id'],
+            ['name' => 'Ustadz Mentor', 'password' => bcrypt('password')]
+        );
         $mentor->assignRole('mentor');
 
-        $ketuaProtokoler = User::factory()->create(['name' => 'Ketua Protokoler', 'email' => 'kp@miqa.web.id']);
+        $ketuaProtokoler = User::firstOrCreate(
+            ['email' => 'kp.schema@miqa.web.id'],
+            ['name' => 'Ketua Protokoler', 'password' => bcrypt('password')]
+        );
         $ketuaProtokoler->assignRole('ketua_protokoler');
 
-        $protokoler = User::factory()->create(['name' => 'Staff Protokoler', 'email' => 'protokoler@miqa.web.id']);
+        $protokoler = User::firstOrCreate(
+            ['email' => 'protokoler.schema@miqa.web.id'],
+            ['name' => 'Staff Protokoler', 'password' => bcrypt('password')]
+        );
         $protokoler->assignRole('protokoler');
 
         $batchProduct = Product::create([

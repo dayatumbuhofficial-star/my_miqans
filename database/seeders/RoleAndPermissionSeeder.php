@@ -59,6 +59,9 @@ class RoleAndPermissionSeeder extends Seeder
             'Order',
             'BillingInvoice',
             'NotificationLog',
+            'LearningSession',
+            'Exam',
+            'Enrollment',
         ];
 
         $actions = [
@@ -91,7 +94,7 @@ class RoleAndPermissionSeeder extends Seeder
         $superAdminRole = Role::findByName('super_admin', 'web');
         $superAdminRole->syncPermissions($allPermissions);
 
-        // 2. admin_internal: akses semua menu operasional & katalog
+        // 2. admin_internal: akses semua menu operasional, katalog & akademik (kecuali Role)
         $adminInternalRole = Role::findByName('admin_internal', 'web');
         $adminInternalPermissions = $allPermissions->filter(
             fn (Permission $p): bool => ! str_ends_with($p->name, ':Role')
@@ -124,18 +127,44 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $marketingRole->syncPermissions($marketingPermissions);
 
-        // 6. ketua_protokoler: melihat & mengelola BatchResource serta melihat ProductResource
+        // 6. mentor: akses LearningSessionResource, ExamResource, dan EnrollmentResource
+        $mentorRole = Role::findByName('mentor', 'web');
+        $mentorPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
+                || str_ends_with($p->name, ':Exam')
+                || in_array($p->name, ['ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
+        );
+        $mentorRole->syncPermissions($mentorPermissions);
+
+        // 7. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, dan EnrollmentResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
-            fn (Permission $p): bool => in_array($p->name, [
-                'ViewAny:Batch',
-                'View:Batch',
-                'Update:Batch',
-                'ViewAny:Product',
-                'View:Product',
-            ], true)
+            fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
+                || str_ends_with($p->name, ':Exam')
+                || str_ends_with($p->name, ':Enrollment')
+                || in_array($p->name, [
+                    'ViewAny:Batch',
+                    'View:Batch',
+                    'Update:Batch',
+                    'ViewAny:Product',
+                    'View:Product',
+                ], true)
         );
         $ketuaProtokolerRole->syncPermissions($ketuaProtokolerPermissions);
+
+        // 8. protokoler: akses LearningSessionResource (absensi) dan EnrollmentResource (rekap kehadiran)
+        $protokolerRole = Role::findByName('protokoler', 'web');
+        $protokolerPermissions = $allPermissions->filter(
+            fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
+                || in_array($p->name, [
+                    'ViewAny:Enrollment',
+                    'View:Enrollment',
+                    'Update:Enrollment',
+                    'ViewAny:Batch',
+                    'View:Batch',
+                ], true)
+        );
+        $protokolerRole->syncPermissions($protokolerPermissions);
 
         // Pastikan akun Super Admin (admin@miqa.web.id) mendapat role super_admin
         $superAdmin = User::firstOrCreate(

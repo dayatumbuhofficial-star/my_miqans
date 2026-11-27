@@ -3,6 +3,7 @@
 use App\Http\Controllers\CartAndCheckoutController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\StudentLearningController;
 use Illuminate\Support\Facades\Route;
 
 // Storefront & Public Hybrid Catalog
@@ -34,3 +35,6 @@ Route::post('/payment/manual/{reference_code}/proof', [PaymentController::class,
 Route::get('/payment/status/{reference_code}', [PaymentController::class, 'showStatus'])->name('payment.status');
 
 Route::post('/webhooks/payments/{gateway}', [PaymentController::class, 'webhook'])->name('webhooks.payments');
+
+// Student Self-Attendance Check-In inside MIQANS Learning Portal
+Route::middleware('auth')->post('/miqans/learning-sessions/{session}/check-in', [StudentLearningController::class, 'checkIn'])->name('miqans.sessions.checkin');
