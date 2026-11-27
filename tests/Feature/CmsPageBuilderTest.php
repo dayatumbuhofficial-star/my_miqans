@@ -21,7 +21,7 @@ class CmsPageBuilderTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_pages_resource_and_preview_respond_200_ok_for_authorized_roles(): void
+    public function test_pages_resource_create_and_edit_respond_200_ok_with_two_mode_switcher(): void
     {
         $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
         $marketing = User::where('email', 'marketing@miqa.web.id')->firstOrFail();
@@ -29,7 +29,7 @@ class CmsPageBuilderTest extends TestCase
 
         $page = Page::where('slug', 'beranda')->firstOrFail();
 
-        // 1. Super Admin access
+        // 1. Super Admin access Create & Edit Page
         $this->actingAs($superAdmin)
             ->get('/admin/pages')
             ->assertStatus(200)
@@ -37,9 +37,16 @@ class CmsPageBuilderTest extends TestCase
             ->assertSee('Beranda My MIQANS');
 
         $this->actingAs($superAdmin)
+            ->get('/admin/pages/create')
+            ->assertStatus(200)
+            ->assertSee('Editor CMS')
+            ->assertSee('Live Preview');
+
+        $this->actingAs($superAdmin)
             ->get("/admin/pages/{$page->id}/edit")
             ->assertStatus(200)
-            ->assertSee('Live Preview Backend')
+            ->assertSee('Editor CMS')
+            ->assertSee('Live Preview')
             ->assertSee('Informasi Halaman & SEO');
 
         $this->actingAs($superAdmin)
@@ -47,21 +54,54 @@ class CmsPageBuilderTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Membangun Generasi Dai & Pemimpin Qur\'ani Berintegritas');
 
-        // 2. Marketing access
+        // 2. Draft preview endpoint returns 200 with session state
+        session([
+            'cms_page_draft_state' => [
+                'title' => 'Draft Landing Page Baru',
+                'slug' => 'draft-landing-page',
+                'sections' => [
+                    [
+                        'name' => 'Section Hero Draft',
+                        'background_style' => 'navy',
+                        'padding_size' => 'normal',
+                        'is_visible' => true,
+                        'widgets' => [
+                            [
+                                'type' => 'hero_banner',
+                                'is_visible' => true,
+                                'settings' => [
+                                    'title' => 'Draft Judul Hero Banner',
+                                    'subtitle' => 'Draft Subjudul Eksklusif',
+                                    'cta_primary_text' => 'Klik Disini',
+                                    'cta_primary_url' => '/test',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get('/admin/pages-preview-draft')
+            ->assertStatus(200)
+            ->assertSee('Draft Judul Hero Banner')
+            ->assertSee('Draft Subjudul Eksklusif')
+            ->assertSee('Klik Disini');
+
+        // 3. Marketing access
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/pages')
-            ->assertStatus(200);
+            ->get('/admin/pages/create')
+            ->assertStatus(200)
+            ->assertSee('Editor CMS')
+            ->assertSee('Live Preview');
 
         $this->actingAs($marketing)
             ->get("/admin/pages/{$page->id}/edit")
             ->assertStatus(200);
 
-        $this->actingAs($marketing)
-            ->get("/admin/pages/{$page->id}/preview")
-            ->assertStatus(200);
-
-        // 3. Protokoler forbidden
+        // 4. Protokoler forbidden
         $this->flushSession();
         $this->actingAs($protokoler)
             ->get('/admin/pages')

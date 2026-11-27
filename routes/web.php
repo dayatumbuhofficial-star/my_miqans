@@ -45,6 +45,9 @@ Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuth
 
 // CMS Page Builder Public Landing Pages & Internal Preview
 Route::get('/p/{slug}', [\App\Http\Controllers\CmsPageController::class, 'show'])->name('pages.show');
-Route::middleware(['web', 'auth'])->get('/admin/pages/{page}/preview', [\App\Http\Controllers\CmsPageController::class, 'preview'])->name('admin.pages.preview');
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/admin/pages/{page}/preview', [\App\Http\Controllers\CmsPageController::class, 'preview'])->name('admin.pages.preview');
+    Route::get('/admin/pages-preview-draft', [\App\Http\Controllers\CmsPageController::class, 'previewDraft'])->name('admin.pages.preview.draft');
+});
 
 
