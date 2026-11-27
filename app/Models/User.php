@@ -100,6 +100,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(StaffProfile::class);
     }
 
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
     public function ledBatches(): HasMany
     {
         return $this->hasMany(Batch::class, 'ketua_protokoler_id');

@@ -38,3 +38,8 @@ Route::post('/webhooks/payments/{gateway}', [PaymentController::class, 'webhook'
 
 // Student Self-Attendance Check-In inside MIQANS Learning Portal
 Route::middleware('auth')->post('/miqans/learning-sessions/{session}/check-in', [StudentLearningController::class, 'checkIn'])->name('miqans.sessions.checkin');
+
+// Social Login OAuth Routes (Google, Apple, Facebook)
+Route::get('/auth/social/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])->name('auth.social.redirect');
+Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class, 'callback'])->name('auth.social.callback');
+

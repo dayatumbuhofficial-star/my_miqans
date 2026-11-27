@@ -80,6 +80,17 @@ class SiteSettingService
             'footer_copyright' => '© ' . date('Y') . " Muslim Qur'anic Academy Aqsyanna (MIQA). All rights reserved.",
             'footer_show_socials' => '1',
 
+            // Social Login Group (Default aktif = true / '1')
+            'social_login_google_enabled' => '1',
+            'social_login_google_client_id' => '',
+            'social_login_google_client_secret' => '',
+            'social_login_apple_enabled' => '1',
+            'social_login_apple_client_id' => '',
+            'social_login_apple_client_secret' => '',
+            'social_login_facebook_enabled' => '1',
+            'social_login_facebook_client_id' => '',
+            'social_login_facebook_client_secret' => '',
+
             // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',
             'gtm_container_id' => '',
@@ -276,6 +287,10 @@ class SiteSettingService
 
         if (str_starts_with($key, 'navbar_') || str_starts_with($key, 'footer_')) {
             return 'navigation';
+        }
+
+        if (str_starts_with($key, 'social_login_')) {
+            return 'social_auth';
         }
 
         if (
