@@ -8,6 +8,17 @@
     $faviconUrl = $siteSettings->faviconUrl();
     $primaryColor = (string) $siteSettings->get('primary_color', '#D4AF37');
     $navyColor = (string) $siteSettings->get('navy_color', '#061E3A');
+
+    // Dynamic Navbar & Footer configuration from Web Setup -> Navbar & Footer
+    $navbarItems = $siteSettings->navbarItems();
+    $navbarCtaVisible = $siteSettings->bool('navbar_cta_visible', true);
+    $navbarCtaLabel = (string) $siteSettings->get('navbar_cta_label', 'Masuk / Panel MIQANS');
+    $navbarCtaUrl = (string) $siteSettings->get('navbar_cta_url', '/miqans');
+
+    $footerDescription = (string) $siteSettings->get('footer_description', 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS');
+    $footerLinks = $siteSettings->footerLinks();
+    $footerCopyright = (string) $siteSettings->get('footer_copyright', '© ' . date('Y') . " Muslim Qur'anic Academy Aqsyanna (MIQA). All rights reserved.");
+    $footerShowSocials = $siteSettings->bool('footer_show_socials', true);
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
@@ -66,29 +77,26 @@
                     </div>
                 </a>
 
-                <!-- Quick Category Filters -->
+                <!-- Dynamic Navigation Menu Items from NavigationSettingsPage -->
                 <nav class="hidden md:flex items-center gap-1.5">
                     @php
-                        $currentType = request()->query('type');
-                        $navItems = [
-                            ['label' => 'Semua Katalog', 'type' => null],
-                            ['label' => 'Kelas Batch', 'type' => 'batch_class'],
-                            ['label' => 'Short Class', 'type' => 'short_class'],
-                            ['label' => 'Merchandise', 'type' => 'merchandise'],
-                        ];
+                        $currentRelativeUrl = request()->getRequestUri();
                     @endphp
-                    @foreach ($navItems as $nav)
+                    @foreach ($navbarItems as $nav)
                         @php
-                            $isActive = request()->routeIs('storefront.index') && $currentType === $nav['type'];
+                            $navUrl = (string) ($nav['url'] ?? '/');
+                            $isActive = $currentRelativeUrl === $navUrl;
+                            $openNewTab = ! empty($nav['open_in_new_tab']);
                         @endphp
-                        <a href="{{ route('storefront.index', $nav['type'] ? ['type' => $nav['type']] : []) }}"
+                        <a href="{{ $navUrl }}"
+                           @if ($openNewTab) target="_blank" rel="noopener noreferrer" @endif
                            class="px-3.5 py-2 rounded-xl text-sm font-semibold transition-all {{ $isActive ? 'bg-[#D4AF37]/25 text-[#F4D57B] border border-[#D4AF37]/60 shadow-sm' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
-                            {{ $nav['label'] }}
+                            {{ $nav['label'] ?? 'Menu' }}
                         </a>
                     @endforeach
                 </nav>
 
-                <!-- Right Actions: Cart & Portal MIQANS -->
+                <!-- Right Actions: Cart & Configurable CTA Button -->
                 <div class="flex items-center gap-3">
                     @php
                         $headerCartCount = $cartCount ?? app(\App\Services\Cart\HybridCartService::class)->count();
@@ -104,10 +112,12 @@
                         </span>
                     </a>
 
-                    <a href="{{ url('/miqans') }}"
-                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
-                        <span>{{ auth()->check() ? 'Portal MIQANS' : 'Masuk / Panel MIQANS' }}</span>
-                    </a>
+                    @if ($navbarCtaVisible)
+                        <a href="{{ url($navbarCtaUrl) }}"
+                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
+                            <span>{{ auth()->check() ? 'Portal MIQANS' : $navbarCtaLabel }}</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -152,7 +162,7 @@
         @yield('content')
     </main>
 
-    <!-- Dynamic Footer from CMS SiteSettingService -->
+    <!-- Dynamic Footer from Web Setup -> Brand & Navbar/Footer -->
     <footer class="bg-miqa-navy text-slate-300 border-t-2 border-[#D4AF37]/30 mt-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -160,46 +170,54 @@
                     <img src="{{ $siteSettings->logoWhiteUrl() }}" alt="{{ $brandName }}" class="h-11 w-auto">
                     <div>
                         <p class="text-sm font-bold text-white">{{ $brandName }} — {{ $brandTagline }}</p>
+                        @if (filled($footerDescription))
+                            <p class="text-xs text-slate-300 mt-0.5">{{ $footerDescription }}</p>
+                        @endif
                         <p class="text-xs text-slate-400">{{ $siteSettings->get('contact_address') }}</p>
                     </div>
                 </div>
 
                 <!-- Dynamic Contact & Social Links -->
-                <div class="flex flex-wrap items-center gap-3 text-xs">
-                    @if ($siteSettings->get('website_url'))
-                        <a href="{{ $siteSettings->get('website_url') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Website</a>
-                    @endif
-                    @if ($siteSettings->get('social_instagram'))
-                        <a href="{{ $siteSettings->get('social_instagram') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Instagram</a>
-                    @endif
-                    @if ($siteSettings->get('social_tiktok'))
-                        <a href="{{ $siteSettings->get('social_tiktok') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">TikTok</a>
-                    @endif
-                    @if ($siteSettings->get('social_youtube'))
-                        <a href="{{ $siteSettings->get('social_youtube') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">YouTube</a>
-                    @endif
-                    @if ($siteSettings->get('social_facebook'))
-                        <a href="{{ $siteSettings->get('social_facebook') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Facebook</a>
-                    @endif
-                </div>
+                @if ($footerShowSocials)
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        @if ($siteSettings->get('website_url'))
+                            <a href="{{ $siteSettings->get('website_url') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Website</a>
+                        @endif
+                        @if ($siteSettings->get('social_instagram'))
+                            <a href="{{ $siteSettings->get('social_instagram') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Instagram</a>
+                        @endif
+                        @if ($siteSettings->get('social_tiktok'))
+                            <a href="{{ $siteSettings->get('social_tiktok') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">TikTok</a>
+                        @endif
+                        @if ($siteSettings->get('social_youtube'))
+                            <a href="{{ $siteSettings->get('social_youtube') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">YouTube</a>
+                        @endif
+                        @if ($siteSettings->get('social_facebook'))
+                            <a href="{{ $siteSettings->get('social_facebook') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Facebook</a>
+                        @endif
+                    </div>
+                @endif
             </div>
 
             <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-                <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if (filled($footerCopyright))
+                        <span>{{ $footerCopyright }}</span>
+                    @endif
                     @if ($siteSettings->get('contact_whatsapp'))
-                        <span>WhatsApp: {{ $siteSettings->get('contact_whatsapp') }}</span>
+                        <span>• WhatsApp: {{ $siteSettings->get('contact_whatsapp') }}</span>
                     @endif
                     @if ($siteSettings->get('contact_email'))
-                        <span class="mx-2">•</span>
-                        <span>Email: {{ $siteSettings->get('contact_email') }}</span>
+                        <span>• Email: {{ $siteSettings->get('contact_email') }}</span>
                     @endif
                 </div>
-                <div class="flex items-center gap-4">
-                    <a href="{{ route('storefront.index') }}" class="hover:text-[#F4D57B]">Katalog</a>
-                    <span>•</span>
-                    <a href="{{ url('/miqans') }}" class="hover:text-[#F4D57B]">Portal Peserta (/miqans)</a>
-                    <span>•</span>
-                    <a href="{{ url('/admin') }}" class="hover:text-[#F4D57B]">Internal ERP (/admin)</a>
+                <div class="flex flex-wrap items-center gap-3">
+                    @foreach ($footerLinks as $idx => $link)
+                        @if ($idx > 0)
+                            <span>•</span>
+                        @endif
+                        <a href="{{ url($link['url'] ?? '/') }}" class="hover:text-[#F4D57B]">{{ $link['label'] ?? 'Link' }}</a>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -216,5 +234,6 @@
     @endif
 
     @stack('scripts')
+    <x-tracking-footer />
 </body>
 </html>

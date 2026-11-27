@@ -4,7 +4,7 @@
 
         <div class="flex items-center justify-end gap-4 pt-2">
             <x-filament::button type="submit" color="primary" size="lg">
-                Simpan Pengaturan Brand & Pixel
+                Simpan Pengaturan Brand
             </x-filament::button>
         </div>
     </form>

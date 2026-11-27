@@ -19,27 +19,26 @@ class SiteSettingsAndTrackingTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_site_settings_page_responds_200_ok_for_super_admin_and_marketing(): void
+    public function test_brand_settings_page_responds_200_ok_for_super_admin_and_marketing(): void
     {
         $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
         $marketing = User::where('email', 'marketing@miqa.web.id')->firstOrFail();
         $protokoler = User::where('email', 'protokoler@miqa.web.id')->firstOrFail();
 
         $this->actingAs($superAdmin)
-            ->get('/admin/site-settings')
+            ->get('/admin/brand-settings')
             ->assertStatus(200)
             ->assertSee('Identitas Brand')
-            ->assertSee('Kontak & Sosial Media')
-            ->assertSee('Tracking Pixel & Tag Manager');
+            ->assertSee('Kontak & Sosial Media');
 
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/site-settings')
+            ->get('/admin/brand-settings')
             ->assertStatus(200);
 
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/site-settings')
+            ->get('/admin/brand-settings')
             ->assertStatus(403);
     }
 

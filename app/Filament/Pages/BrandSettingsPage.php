@@ -8,7 +8,6 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -22,21 +21,21 @@ use UnitEnum;
 /**
  * @property-read Schema $form
  */
-class SiteSettingsPage extends Page
+class BrandSettingsPage extends Page
 {
-    protected static ?string $slug = 'site-settings';
+    protected static ?string $slug = 'brand-settings';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
-    protected static string|UnitEnum|null $navigationGroup = 'CMS & Pengaturan';
+    protected static string|UnitEnum|null $navigationGroup = 'Web Setup';
 
-    protected static ?string $navigationLabel = 'Pengaturan Brand & Pixel';
+    protected static ?string $navigationLabel = 'Pengaturan Brand';
 
-    protected static ?string $title = 'CMS Pengaturan Brand & Tracking Pixel';
+    protected static ?string $title = 'Pengaturan Identitas Brand & Kontak MIQA';
 
     protected static ?int $navigationSort = 1;
 
-    protected string $view = 'filament.pages.site-settings-page';
+    protected string $view = 'filament.pages.brand-settings-page';
 
     /**
      * @var array<string, mixed> | null
@@ -54,10 +53,6 @@ class SiteSettingsPage extends Page
     {
         $all = $settingService->all();
 
-        foreach (['gtm_enabled', 'meta_pixel_enabled', 'tiktok_pixel_enabled', 'snackvideo_pixel_enabled'] as $boolKey) {
-            $all[$boolKey] = $settingService->bool($boolKey);
-        }
-
         $this->form->fill($all);
     }
 
@@ -66,7 +61,7 @@ class SiteSettingsPage extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Tabs::make('Pengaturan CMS & Tracking')
+                Tabs::make('Pengaturan Brand & Kontak')
                     ->tabs([
                         Tab::make('Identitas Brand')
                             ->icon(Heroicon::OutlinedSparkles)
@@ -182,64 +177,6 @@ class SiteSettingsPage extends Page
                                     ])
                                     ->columns(2),
                             ]),
-
-                        Tab::make('Tracking Pixel & Tag Manager')
-                            ->icon(Heroicon::OutlinedChartBarSquare)
-                            ->schema([
-                                Section::make('Google Tag Manager & Advertising Pixels')
-                                    ->description('Aktifkan dan masukkan ID Pixel untuk melacak event PageView, ViewContent, AddToCart, InitiateCheckout, dan Purchase secara otomatis.')
-                                    ->schema([
-                                        Toggle::make('gtm_enabled')
-                                            ->label('Aktifkan Google Tag Manager (GTM)')
-                                            ->default(false),
-
-                                        TextInput::make('gtm_container_id')
-                                            ->label('GTM Container ID')
-                                            ->placeholder('GTM-XXXXXXX')
-                                            ->maxLength(64),
-
-                                        Toggle::make('meta_pixel_enabled')
-                                            ->label('Aktifkan Meta Pixel (Facebook / Instagram)')
-                                            ->default(false),
-
-                                        TextInput::make('meta_pixel_id')
-                                            ->label('Meta Pixel ID')
-                                            ->placeholder('123456789012345')
-                                            ->maxLength(64),
-
-                                        Toggle::make('tiktok_pixel_enabled')
-                                            ->label('Aktifkan TikTok Pixel')
-                                            ->default(false),
-
-                                        TextInput::make('tiktok_pixel_id')
-                                            ->label('TikTok Pixel ID')
-                                            ->placeholder('CXXXXXXXXXXXXXXX')
-                                            ->maxLength(64),
-
-                                        Toggle::make('snackvideo_pixel_enabled')
-                                            ->label('Aktifkan SnackVideo Pixel')
-                                            ->default(false),
-
-                                        TextInput::make('snackvideo_pixel_id')
-                                            ->label('SnackVideo Pixel ID')
-                                            ->placeholder('SV-XXXXXXXXXXXX')
-                                            ->maxLength(64),
-                                    ])
-                                    ->columns(2),
-
-                                Section::make('Custom Scripts (Opsional)')
-                                    ->description('Script HTML/JS tambahan untuk verifikasi domain atau analytics kustom.')
-                                    ->schema([
-                                        Textarea::make('custom_head_script')
-                                            ->label('Custom Head Script (Di dalam <head>)')
-                                            ->rows(4),
-
-                                        Textarea::make('custom_body_script')
-                                            ->label('Custom Body Script (Setelah <body>)')
-                                            ->rows(4),
-                                    ])
-                                    ->columns(2),
-                            ]),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -251,7 +188,7 @@ class SiteSettingsPage extends Page
         $settingService->setMany($state);
 
         Notification::make()
-            ->title('Pengaturan Brand & Tracking Pixel berhasil disimpan dan cache telah diperbarui!')
+            ->title('Pengaturan Identitas Brand & Kontak berhasil disimpan!')
             ->success()
             ->send();
     }

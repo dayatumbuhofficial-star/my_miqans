@@ -65,6 +65,7 @@ class RoleAndPermissionSeeder extends Seeder
             'StockMovement',
             'StaffProfile',
             'ContentPlan',
+            'TrackingPixel',
         ];
 
         $actions = [
@@ -131,11 +132,12 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $hrdRole->syncPermissions($hrdPermissions);
 
-        // 6. marketing: akses CouponResource, ContentPlanResource, & lihat ProductResource + OrderResource (UTM tracking)
+        // 6. marketing: akses CouponResource, ContentPlanResource, TrackingPixelResource, & lihat ProductResource + OrderResource (UTM tracking)
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
                 || str_ends_with($p->name, ':ContentPlan')
+                || str_ends_with($p->name, ':TrackingPixel')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);

@@ -13,6 +13,35 @@ class SiteSettingService
     public const CACHE_KEY = 'miqa_site_settings_cache_v1';
 
     /**
+     * Default navigation items for the Storefront header navbar.
+     *
+     * @return array<int, array{label: string, url: string, open_in_new_tab: bool, is_active: bool}>
+     */
+    public static function defaultNavbarItems(): array
+    {
+        return [
+            ['label' => 'Semua Katalog', 'url' => '/', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Kelas Batch', 'url' => '/?type=batch_class', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Short Class', 'url' => '/?type=short_class', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Merchandise', 'url' => '/?type=merchandise', 'open_in_new_tab' => false, 'is_active' => true],
+        ];
+    }
+
+    /**
+     * Default quick links for the Storefront footer.
+     *
+     * @return array<int, array{label: string, url: string}>
+     */
+    public static function defaultFooterLinks(): array
+    {
+        return [
+            ['label' => 'Katalog', 'url' => '/'],
+            ['label' => 'Portal Peserta (/miqans)', 'url' => '/miqans'],
+            ['label' => 'Internal ERP (/admin)', 'url' => '/admin'],
+        ];
+    }
+
+    /**
      * Default settings fallback when database table is not yet migrated or key is unset.
      *
      * @return array<string, mixed>
@@ -41,7 +70,17 @@ class SiteSettingService
             'social_youtube' => 'https://youtube.com/@miqaofficial',
             'social_facebook' => 'https://facebook.com/miqaofficial',
 
-            // Tracking Pixel & Tag Manager Group
+            // Navigation (Navbar & Footer) Group
+            'navbar_items' => json_encode(static::defaultNavbarItems()),
+            'navbar_cta_label' => 'Masuk / Panel MIQANS',
+            'navbar_cta_url' => '/miqans',
+            'navbar_cta_visible' => '1',
+            'footer_description' => 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS',
+            'footer_links' => json_encode(static::defaultFooterLinks()),
+            'footer_copyright' => '© ' . date('Y') . " Muslim Qur'anic Academy Aqsyanna (MIQA). All rights reserved.",
+            'footer_show_socials' => '1',
+
+            // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',
             'gtm_container_id' => '',
             'meta_pixel_enabled' => '0',
@@ -79,7 +118,7 @@ class SiteSettingService
                         try {
                             $val = Crypt::decryptString($val);
                         } catch (Throwable) {
-                            // fallback to raw value if not encrypted string
+                            // fallback to raw value
                         }
                     }
                     $mapped[$row->key] = $val;
@@ -125,6 +164,52 @@ class SiteSettingService
     }
 
     /**
+     * Get decoded array for JSON settings (such as navbar_items or footer_links).
+     *
+     * @param  array<int, mixed>  $default
+     * @return array<int, mixed>
+     */
+    public function array(string $key, array $default = []): array
+    {
+        $raw = $this->get($key);
+
+        if (is_array($raw)) {
+            return $raw;
+        }
+
+        if (is_string($raw) && filled($raw)) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return $default;
+    }
+
+    /**
+     * Get active navbar items for the public Storefront header.
+     *
+     * @return array<int, array{label: string, url: string, open_in_new_tab: bool, is_active: bool}>
+     */
+    public function navbarItems(): array
+    {
+        $items = $this->array('navbar_items', static::defaultNavbarItems());
+
+        return array_values(array_filter($items, fn (array $item): bool => (bool) ($item['is_active'] ?? true)));
+    }
+
+    /**
+     * Get footer quick links for the public Storefront footer.
+     *
+     * @return array<int, array{label: string, url: string}>
+     */
+    public function footerLinks(): array
+    {
+        return $this->array('footer_links', static::defaultFooterLinks());
+    }
+
+    /**
      * Create or update a single setting and flush the cache.
      */
     public function set(string $key, mixed $value, string $group = 'brand', bool $isEncrypted = false): ?SiteSetting
@@ -137,7 +222,7 @@ class SiteSettingService
             if (is_bool($value)) {
                 $normalized = $value ? '1' : '0';
             } elseif (is_array($value)) {
-                $normalized = json_encode($value);
+                $normalized = json_encode(array_values($value));
             } elseif ($value === null) {
                 $normalized = null;
             } else {
@@ -187,6 +272,10 @@ class SiteSettingService
     {
         if (str_starts_with($key, 'contact_') || str_starts_with($key, 'social_') || $key === 'website_url') {
             return 'contact';
+        }
+
+        if (str_starts_with($key, 'navbar_') || str_starts_with($key, 'footer_')) {
+            return 'navigation';
         }
 
         if (
