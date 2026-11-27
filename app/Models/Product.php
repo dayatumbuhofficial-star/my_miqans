@@ -44,6 +44,11 @@ class Product extends Model
         return $this->hasMany(Batch::class);
     }
 
+    public function activeBatches(): HasMany
+    {
+        return $this->batches()->whereIn('status', ['open', 'ongoing']);
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);

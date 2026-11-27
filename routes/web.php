@@ -43,3 +43,8 @@ Route::middleware('auth')->post('/miqans/learning-sessions/{session}/check-in', 
 Route::get('/auth/social/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])->name('auth.social.redirect');
 Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class, 'callback'])->name('auth.social.callback');
 
+// CMS Page Builder Public Landing Pages & Internal Preview
+Route::get('/p/{slug}', [\App\Http\Controllers\CmsPageController::class, 'show'])->name('pages.show');
+Route::middleware(['web', 'auth'])->get('/admin/pages/{page}/preview', [\App\Http\Controllers\CmsPageController::class, 'preview'])->name('admin.pages.preview');
+
+

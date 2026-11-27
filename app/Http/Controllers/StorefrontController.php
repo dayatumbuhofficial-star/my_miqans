@@ -18,6 +18,21 @@ class StorefrontController extends Controller
 
         $activeType = $request->query('type');
 
+        // If there is an active homepage created via CMS Page Builder and no specific category filter, render CMS Homepage!
+        if (! $activeType && ! $request->has('search')) {
+            $homePage = \App\Models\Page::where('is_homepage', true)
+                ->where('is_published', true)
+                ->with(['visibleSections.visibleWidgets'])
+                ->first();
+
+            if ($homePage) {
+                return view('pages.show', [
+                    'page' => $homePage,
+                    'cartCount' => $cart->count(),
+                ]);
+            }
+        }
+
         $productsQuery = Product::with(['variants' => fn ($q) => $q->where('is_active', true), 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])])
             ->where('is_active', true)
             ->latest();
