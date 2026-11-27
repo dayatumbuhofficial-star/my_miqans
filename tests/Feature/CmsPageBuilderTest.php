@@ -54,19 +54,19 @@ class CmsPageBuilderTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Membangun Generasi Dai & Pemimpin Qur\'ani Berintegritas');
 
-        // 2. Draft preview endpoint returns 200 with session state
+        // 2. Draft preview endpoint returns 200 with session state (including Filament string UUID repeater keys)
         session([
             'cms_page_draft_state' => [
                 'title' => 'Draft Landing Page Baru',
                 'slug' => 'draft-landing-page',
                 'sections' => [
-                    [
+                    'c8a5a411-9f93-4a1c-8c38-51786e0c65be' => [
                         'name' => 'Section Hero Draft',
                         'background_style' => 'navy',
                         'padding_size' => 'normal',
                         'is_visible' => true,
                         'widgets' => [
-                            [
+                            'b4f6c123-1a2b-4c5d-9e8f-776655443322' => [
                                 'type' => 'hero_banner',
                                 'is_visible' => true,
                                 'settings' => [
@@ -88,6 +88,14 @@ class CmsPageBuilderTest extends TestCase
             ->assertSee('Draft Judul Hero Banner')
             ->assertSee('Draft Subjudul Eksklusif')
             ->assertSee('Klik Disini');
+
+        // Test empty draft state (when user opens create page and clicks Live Preview before adding sections)
+        session(['cms_page_draft_state' => []]);
+        $this->actingAs($superAdmin)
+            ->get('/admin/pages-preview-draft')
+            ->assertStatus(200)
+            ->assertSee('Pratinjau Halaman Baru')
+            ->assertSee('Halaman ini belum memiliki section aktif.');
 
         // 3. Marketing access
         $this->flushSession();

@@ -50,46 +50,59 @@ class CmsPageController extends Controller
      */
     public function previewDraft(Request $request): View
     {
-        $draft = session('cms_page_draft_state', []);
+        $draft = session('cms_page_draft_state');
+        if (! is_array($draft)) {
+            $draft = [];
+        }
 
         $page = new Page();
-        $page->title = $draft['title'] ?? 'Pratinjau Halaman Baru';
-        $page->slug = $draft['slug'] ?? 'draft-preview';
+        $page->title = ! empty($draft['title']) ? (string) $draft['title'] : 'Pratinjau Halaman Baru';
+        $page->slug = ! empty($draft['slug']) ? (string) $draft['slug'] : 'draft-preview';
         $page->meta_title = $draft['meta_title'] ?? null;
         $page->meta_description = $draft['meta_description'] ?? null;
         $page->is_published = true;
         $page->is_homepage = (bool) ($draft['is_homepage'] ?? false);
 
         $sectionsCollection = collect();
-        $sectionsData = $draft['sections'] ?? [];
+        $sectionsData = isset($draft['sections']) && is_array($draft['sections']) ? array_values($draft['sections']) : [];
 
         foreach ($sectionsData as $sIndex => $sData) {
+            if (! is_array($sData)) {
+                continue;
+            }
+
             if (isset($sData['is_visible']) && ! $sData['is_visible']) {
                 continue;
             }
 
+            $sectionNumber = $sIndex + 1;
             $section = new PageSection();
-            $section->id = (int) ($sData['id'] ?? ($sIndex + 1));
-            $section->name = $sData['name'] ?? 'Section ' . ($sIndex + 1);
-            $section->background_style = $sData['background_style'] ?? 'white';
-            $section->padding_size = $sData['padding_size'] ?? 'normal';
-            $section->sort_order = (int) ($sData['sort_order'] ?? $sIndex);
+            $section->id = is_numeric($sData['id'] ?? null) ? (int) $sData['id'] : $sectionNumber;
+            $section->name = ! empty($sData['name']) ? (string) $sData['name'] : 'Section ' . $sectionNumber;
+            $section->background_style = ! empty($sData['background_style']) ? (string) $sData['background_style'] : 'white';
+            $section->padding_size = ! empty($sData['padding_size']) ? (string) $sData['padding_size'] : 'normal';
+            $section->sort_order = is_numeric($sData['sort_order'] ?? null) ? (int) $sData['sort_order'] : $sIndex;
             $section->is_visible = true;
 
             $widgetsCollection = collect();
-            $widgetsData = $sData['widgets'] ?? [];
+            $widgetsData = isset($sData['widgets']) && is_array($sData['widgets']) ? array_values($sData['widgets']) : [];
 
             foreach ($widgetsData as $wIndex => $wData) {
+                if (! is_array($wData)) {
+                    continue;
+                }
+
                 if (isset($wData['is_visible']) && ! $wData['is_visible']) {
                     continue;
                 }
 
+                $widgetNumber = $wIndex + 1;
                 $widget = new PageWidget();
-                $widget->id = (int) ($wData['id'] ?? ($wIndex + 1));
-                $widget->type = $wData['type'] ?? 'rich_text';
-                $widget->sort_order = (int) ($wData['sort_order'] ?? $wIndex);
+                $widget->id = is_numeric($wData['id'] ?? null) ? (int) $wData['id'] : $widgetNumber;
+                $widget->type = ! empty($wData['type']) ? (string) $wData['type'] : 'rich_text';
+                $widget->sort_order = is_numeric($wData['sort_order'] ?? null) ? (int) $wData['sort_order'] : $wIndex;
                 $widget->is_visible = true;
-                $widget->settings = $wData['settings'] ?? [];
+                $widget->settings = isset($wData['settings']) && is_array($wData['settings']) ? $wData['settings'] : [];
 
                 $widgetsCollection->push($widget);
             }
