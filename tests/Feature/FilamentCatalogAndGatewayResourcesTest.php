@@ -124,14 +124,17 @@ class FilamentCatalogAndGatewayResourcesTest extends TestCase
         $ketuaProtokoler->assignRole('ketua_protokoler');
 
         // Finance can access PaymentGateways, denied on Coupons
+        $this->flushSession();
         $this->actingAs($finance)->get('/admin/payment-gateways')->assertStatus(200);
         $this->actingAs($finance)->get('/admin/coupons')->assertStatus(403);
 
         // Marketing can access Coupons, denied on PaymentGateways
+        $this->flushSession();
         $this->actingAs($marketing)->get('/admin/coupons')->assertStatus(200);
         $this->actingAs($marketing)->get('/admin/payment-gateways')->assertStatus(403);
 
         // Ketua Protokoler can access Batches, denied on PaymentGateways
+        $this->flushSession();
         $this->actingAs($ketuaProtokoler)->get('/admin/batches')->assertStatus(200);
         $this->actingAs($ketuaProtokoler)->get('/admin/payment-gateways')->assertStatus(403);
     }
