@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Widgets\FinancialOverviewWidget;
+use App\Services\SiteSettingService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,10 +30,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('MIQA Internal ERP')
-            ->brandLogo(asset('images/logo-miqa.png'))
+            ->brandName(fn (): string => (string) app(SiteSettingService::class)->get('admin_brand_name', 'MIQA Internal ERP'))
+            ->brandLogo(fn (): string => app(SiteSettingService::class)->logoUrl())
             ->brandLogoHeight('2.5rem')
-            ->favicon(asset('images/logo-miqa.png'))
+            ->favicon(fn (): string => app(SiteSettingService::class)->faviconUrl())
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()

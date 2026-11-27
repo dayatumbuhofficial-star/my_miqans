@@ -1,29 +1,45 @@
+@php
+    /** @var \App\Services\SiteSettingService $siteSettings */
+    $siteSettings = app(\App\Services\SiteSettingService::class);
+    $brandName = (string) $siteSettings->get('brand_name', 'My MIQANS');
+    $brandTagline = (string) $siteSettings->get('brand_tagline', "Muslim Qur'anic Academy Aqsyanna");
+    $metaDescription = (string) $siteSettings->get('meta_description', "Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQA.");
+    $logoUrl = $siteSettings->logoUrl();
+    $faviconUrl = $siteSettings->faviconUrl();
+    $primaryColor = (string) $siteSettings->get('primary_color', '#D4AF37');
+    $navyColor = (string) $siteSettings->get('navy_color', '#061E3A');
+@endphp
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'My MIQANS — Official Storefront & Akademi MIQA')</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/logo-miqa.png') }}">
+    <meta name="description" content="{{ $metaDescription }}">
+    <title>@yield('title', $brandName . ' — ' . $brandTagline)</title>
+    <link rel="icon" type="image/png" href="{{ $faviconUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
+        :root {
+            --miqa-primary: {{ $primaryColor }};
+            --miqa-navy: {{ $navyColor }};
+        }
         body {
             font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
             background-color: #F6F8FB;
             color: #061E3A;
         }
         .bg-miqa-navy {
-            background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #08264A 100%);
+            background: linear-gradient(135deg, #041428 0%, var(--miqa-navy, #061E3A) 55%, #08264A 100%);
         }
         .bg-miqa-gold-gradient {
-            background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%);
+            background: linear-gradient(135deg, #F4D57B 0%, var(--miqa-primary, #D4AF37) 55%, #C89B2B 100%);
         }
         .text-miqa-gold {
-            color: #D4AF37;
+            color: var(--miqa-primary, #D4AF37);
         }
         .text-miqa-gold-light {
             color: #F4D57B;
@@ -32,19 +48,21 @@
             border-color: rgba(212, 175, 55, 0.45);
         }
     </style>
+    <x-tracking-head />
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-[#041428]">
+    <x-tracking-body />
 
     <!-- Executive Top Navbar -->
     <header class="sticky top-0 z-50 bg-miqa-navy border-b-2 border-[#D4AF37]/40 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20 gap-4">
-                <!-- Brand Logo -->
+                <!-- Brand Logo & Dynamic Brand Name -->
                 <a href="{{ route('storefront.index') }}" class="flex items-center gap-3 group">
-                    <img src="{{ asset('images/logo-miqa.png') }}" alt="MIQA Logo" class="h-12 w-auto drop-shadow-md transition-transform group-hover:scale-105">
+                    <img src="{{ $logoUrl }}" alt="{{ $brandName }} Logo" class="h-12 w-auto drop-shadow-md transition-transform group-hover:scale-105">
                     <div>
-                        <span class="block text-lg font-extrabold tracking-tight text-white">My <span class="text-[#F4D57B]">MIQANS</span></span>
-                        <span class="block text-[11px] font-medium tracking-wider uppercase text-slate-300">Muslim Qur'anic Academy</span>
+                        <span class="block text-lg font-extrabold tracking-tight text-white">{{ $brandName }}</span>
+                        <span class="block text-[11px] font-medium tracking-wider uppercase text-slate-300">{{ $brandTagline }}</span>
                     </div>
                 </a>
 
@@ -134,25 +152,69 @@
         @yield('content')
     </main>
 
-    <!-- Footer -->
+    <!-- Dynamic Footer from CMS SiteSettingService -->
     <footer class="bg-miqa-navy text-slate-300 border-t-2 border-[#D4AF37]/30 mt-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <img src="{{ asset('images/logo-miqa.png') }}" alt="MIQA" class="h-10 w-auto">
-                <div>
-                    <p class="text-sm font-bold text-white">Muslim Qur'anic Academy Aqsyanna (MIQA)</p>
-                    <p class="text-xs text-slate-400">Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS</p>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div class="flex items-center gap-3">
+                    <img src="{{ $siteSettings->logoWhiteUrl() }}" alt="{{ $brandName }}" class="h-11 w-auto">
+                    <div>
+                        <p class="text-sm font-bold text-white">{{ $brandName }} — {{ $brandTagline }}</p>
+                        <p class="text-xs text-slate-400">{{ $siteSettings->get('contact_address') }}</p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Contact & Social Links -->
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    @if ($siteSettings->get('website_url'))
+                        <a href="{{ $siteSettings->get('website_url') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Website</a>
+                    @endif
+                    @if ($siteSettings->get('social_instagram'))
+                        <a href="{{ $siteSettings->get('social_instagram') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Instagram</a>
+                    @endif
+                    @if ($siteSettings->get('social_tiktok'))
+                        <a href="{{ $siteSettings->get('social_tiktok') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">TikTok</a>
+                    @endif
+                    @if ($siteSettings->get('social_youtube'))
+                        <a href="{{ $siteSettings->get('social_youtube') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">YouTube</a>
+                    @endif
+                    @if ($siteSettings->get('social_facebook'))
+                        <a href="{{ $siteSettings->get('social_facebook') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:text-[#F4D57B] transition">Facebook</a>
+                    @endif
                 </div>
             </div>
-            <div class="flex items-center gap-4 text-xs text-slate-400">
-                <a href="{{ route('storefront.index') }}" class="hover:text-[#F4D57B]">Katalog</a>
-                <span>•</span>
-                <a href="{{ url('/miqans') }}" class="hover:text-[#F4D57B]">Portal Peserta (/miqans)</a>
-                <span>•</span>
-                <a href="{{ url('/admin') }}" class="hover:text-[#F4D57B]">Internal ERP (/admin)</a>
+
+            <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+                <div>
+                    @if ($siteSettings->get('contact_whatsapp'))
+                        <span>WhatsApp: {{ $siteSettings->get('contact_whatsapp') }}</span>
+                    @endif
+                    @if ($siteSettings->get('contact_email'))
+                        <span class="mx-2">•</span>
+                        <span>Email: {{ $siteSettings->get('contact_email') }}</span>
+                    @endif
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('storefront.index') }}" class="hover:text-[#F4D57B]">Katalog</a>
+                    <span>•</span>
+                    <a href="{{ url('/miqans') }}" class="hover:text-[#F4D57B]">Portal Peserta (/miqans)</a>
+                    <span>•</span>
+                    <a href="{{ url('/admin') }}" class="hover:text-[#F4D57B]">Internal ERP (/admin)</a>
+                </div>
             </div>
         </div>
     </footer>
 
+    @if (session('tracked_add_to_cart'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof window.miqaTrackEvent === 'function') {
+                    window.miqaTrackEvent('AddToCart', @json(session('tracked_add_to_cart')));
+                }
+            });
+        </script>
+    @endif
+
+    @stack('scripts')
 </body>
 </html>

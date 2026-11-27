@@ -74,6 +74,14 @@ class CartAndCheckoutController extends Controller
             variantId: isset($validated['product_variant_id']) ? (int) $validated['product_variant_id'] : null,
         );
 
+        session()->flash('tracked_add_to_cart', [
+            'content_id' => $product->id,
+            'content_name' => $product->name,
+            'content_type' => $product->type,
+            'value' => (float) $product->price,
+            'currency' => 'IDR',
+        ]);
+
         if (($validated['redirect_to'] ?? '') === 'checkout') {
             return redirect()->route('checkout.index')->with('success', "{$product->name} berhasil ditambahkan. Silakan selesaikan checkout.");
         }

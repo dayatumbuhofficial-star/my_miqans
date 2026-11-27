@@ -96,4 +96,18 @@
             </div>
         </div>
     </div>
+
+    @if ($transaction->status === 'paid')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof window.miqaTrackEvent === 'function') {
+                    window.miqaTrackEvent('Purchase', {
+                        transaction_id: @json($order?->order_number ?? $transaction->reference_code),
+                        value: {{ (float) $transaction->amount }},
+                        currency: 'IDR'
+                    });
+                }
+            });
+        </script>
+    @endif
 @endsection

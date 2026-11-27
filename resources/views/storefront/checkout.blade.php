@@ -269,4 +269,16 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof window.miqaTrackEvent === 'function') {
+                window.miqaTrackEvent('InitiateCheckout', {
+                    value: {{ (float) max(0, $subtotal - $discountAmount) }},
+                    currency: 'IDR',
+                    num_items: {{ count($items) }}
+                });
+            }
+        });
+    </script>
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Miqans\Pages\Auth\Register;
+use App\Services\SiteSettingService;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -26,10 +27,10 @@ class MiqansPanelProvider extends PanelProvider
         return $panel
             ->id('miqans')
             ->path('miqans')
-            ->brandName('My MIQANS')
-            ->brandLogo(asset('images/logo-miqa.png'))
+            ->brandName(fn (): string => (string) app(SiteSettingService::class)->get('brand_name', 'My MIQANS'))
+            ->brandLogo(fn (): string => app(SiteSettingService::class)->logoUrl())
             ->brandLogoHeight('2.5rem')
-            ->favicon(asset('images/logo-miqa.png'))
+            ->favicon(fn (): string => app(SiteSettingService::class)->faviconUrl())
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/miqans/theme.css')
             ->topNavigation()

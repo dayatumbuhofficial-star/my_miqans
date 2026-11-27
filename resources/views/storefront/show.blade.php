@@ -122,4 +122,18 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof window.miqaTrackEvent === 'function') {
+                window.miqaTrackEvent('ViewContent', {
+                    content_id: {{ $product->id }},
+                    content_name: @json($product->name),
+                    content_type: @json($product->type),
+                    value: {{ (float) $product->price }},
+                    currency: 'IDR'
+                });
+            }
+        });
+    </script>
 @endsection
