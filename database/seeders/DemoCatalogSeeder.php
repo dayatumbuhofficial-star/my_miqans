@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Batch;
+use App\Models\BillingInvoice;
 use App\Models\Coupon;
+use App\Models\Enrollment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -12,7 +14,7 @@ use Illuminate\Database\Seeder;
 class DemoCatalogSeeder extends Seeder
 {
     /**
-     * Seed realistic MIQA hybrid catalog data (Batch Class, Short Class, Merchandise + Variants, Batch 9, Coupon).
+     * Seed realistic MIQA hybrid catalog data (Batch Class, Short Class, Merchandise + Variants, Batch 9, Coupon, and Demo SPP Invoices).
      */
     public function run(): void
     {
@@ -33,7 +35,7 @@ class DemoCatalogSeeder extends Seeder
 
         $superAdmin = User::where('email', 'admin@miqa.web.id')->first();
 
-        Batch::firstOrCreate(
+        $batch9 = Batch::firstOrCreate(
             ['code' => 'MIQA-B9'],
             [
                 'product_id' => $batchProduct->id,
@@ -113,5 +115,45 @@ class DemoCatalogSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        // 5. Contoh Enrollment & Jadwal Tagihan SPP Bulanan untuk akun demo miqans@miqa.web.id
+        $demoStudent = User::where('email', 'miqans@miqa.web.id')->first();
+        if ($demoStudent) {
+            $demoEnrollment = Enrollment::firstOrCreate(
+                [
+                    'user_id' => $demoStudent->id,
+                    'product_id' => $batchProduct->id,
+                    'batch_id' => $batch9->id,
+                ],
+                [
+                    'status' => 'active',
+                    'enrolled_at' => now()->subDays(15),
+                ]
+            );
+
+            $demoInvoices = [
+                1 => ['status' => 'paid', 'due_date' => today()->subDays(5)->toDateString(), 'paid_at' => now()->subDays(6)],
+                2 => ['status' => 'unpaid', 'due_date' => today()->addDays(10)->toDateString(), 'paid_at' => null],
+                3 => ['status' => 'unpaid', 'due_date' => today()->addDays(40)->toDateString(), 'paid_at' => null],
+                4 => ['status' => 'unpaid', 'due_date' => today()->addDays(70)->toDateString(), 'paid_at' => null],
+            ];
+
+            foreach ($demoInvoices as $month => $meta) {
+                BillingInvoice::firstOrCreate(
+                    [
+                        'enrollment_id' => $demoEnrollment->id,
+                        'month_number' => $month,
+                    ],
+                    [
+                        'invoice_number' => sprintf('INV-SPP-DEMO-M0%d', $month),
+                        'user_id' => $demoStudent->id,
+                        'amount' => 250000,
+                        'due_date' => $meta['due_date'],
+                        'status' => $meta['status'],
+                        'paid_at' => $meta['paid_at'],
+                    ]
+                );
+            }
+        }
     }
 }
