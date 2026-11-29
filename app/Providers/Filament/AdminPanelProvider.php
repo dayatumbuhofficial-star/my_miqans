@@ -49,6 +49,8 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 FinancialOverviewWidget::class,
+                \App\Filament\Widgets\AcademicOverviewStatsWidget::class,
+                \App\Filament\Widgets\PendingActionsWidget::class,
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])

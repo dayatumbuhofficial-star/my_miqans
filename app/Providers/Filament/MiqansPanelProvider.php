@@ -47,8 +47,11 @@ class MiqansPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Miqans/Widgets'), for: 'App\Filament\Miqans\Widgets')
             ->widgets([
-                \App\Filament\Miqans\Widgets\StudentIdCardWidget::class,
-                AccountWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansWelcomeBannerWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansStatsOverviewWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansAnnouncementsWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansUpcomingSessionsWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansActiveExamsWidget::class,
             ])
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,

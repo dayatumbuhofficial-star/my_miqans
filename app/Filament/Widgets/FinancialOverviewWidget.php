@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 
 class FinancialOverviewWidget extends StatsOverviewWidget
 {
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 1;
 
     public static function canView(): bool

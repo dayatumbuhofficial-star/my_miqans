@@ -67,6 +67,7 @@ class RoleAndPermissionSeeder extends Seeder
             'ContentPlan',
             'TrackingPixel',
             'Page',
+            'Announcement',
         ];
 
         $actions = [
@@ -133,32 +134,35 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $hrdRole->syncPermissions($hrdPermissions);
 
-        // 6. marketing: akses CouponResource, ContentPlanResource, TrackingPixelResource, PageResource, & lihat ProductResource + OrderResource (UTM tracking)
+        // 6. marketing: akses CouponResource, ContentPlanResource, TrackingPixelResource, PageResource, AnnouncementResource, & lihat ProductResource + OrderResource (UTM tracking)
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
                 || str_ends_with($p->name, ':ContentPlan')
                 || str_ends_with($p->name, ':TrackingPixel')
                 || str_ends_with($p->name, ':Page')
+                || str_ends_with($p->name, ':Announcement')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
 
-        // 7. mentor: akses LearningSessionResource, ExamResource, dan EnrollmentResource
+        // 7. mentor: akses LearningSessionResource, ExamResource, AnnouncementResource, dan EnrollmentResource
         $mentorRole = Role::findByName('mentor', 'web');
         $mentorPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':Exam')
+                || str_ends_with($p->name, ':Announcement')
                 || in_array($p->name, ['ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
         );
         $mentorRole->syncPermissions($mentorPermissions);
 
-        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, dan EnrollmentResource
+        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, AnnouncementResource, dan EnrollmentResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':Exam')
                 || str_ends_with($p->name, ':Enrollment')
+                || str_ends_with($p->name, ':Announcement')
                 || in_array($p->name, [
                     'ViewAny:Batch',
                     'View:Batch',
