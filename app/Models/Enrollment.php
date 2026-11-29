@@ -57,6 +57,11 @@ class Enrollment extends Model
         return $this->hasMany(StudentGrade::class);
     }
 
+    public function examSubmissions(): HasMany
+    {
+        return $this->hasMany(ExamSubmission::class);
+    }
+
     /**
      * Get attendance statistics for this enrollment's student across the batch/product learning sessions.
      *

@@ -116,8 +116,11 @@ class ViewEnrollment extends ViewRecord
 
         $exams = Exam::with([
             'creator',
+            'questions',
+            'submissions' => fn ($q) => $q->where('user_id', $enrollment->user_id),
             'studentGrades' => fn ($q) => $q->where('user_id', $enrollment->user_id)->with('grader'),
         ])
+            ->where('is_published', true)
             ->when(
                 $enrollment->batch_id,
                 fn ($q) => $q->where('batch_id', $enrollment->batch_id),

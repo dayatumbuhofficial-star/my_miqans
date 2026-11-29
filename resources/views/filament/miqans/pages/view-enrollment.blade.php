@@ -177,31 +177,38 @@
             @endif
         </div>
 
-        <!-- 3. Ujian, Tugas, Nilai & Feedback Mentor -->
+        <!-- 3. Ujian, Tugas Online (Assignment), Kuis Pilihan Ganda & Feedback Mentor -->
         <div class="space-y-4">
             <div>
-                <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Ujian, Nilai & Feedback Mentor</h3>
-                <p class="text-sm text-gray-500">Hasil evaluasi ujian dan catatan pembinaan personal dari Mentor pengajar.</p>
+                <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Ujian, Tugas Online, Kuis & Penilaian Mentor</h3>
+                <p class="text-sm text-gray-500">Kumpulkan tugas praktik, kerjakan kuis pilihan ganda interaktif, dan simak catatan evaluasi dari Mentor pengajar.</p>
             </div>
 
             @if ($exams->isEmpty())
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-white/10 p-8 text-center">
-                    <p class="text-sm font-semibold text-gray-500">Belum ada ujian atau tugas untuk kelas ini.</p>
+                    <p class="text-sm font-semibold text-gray-500">Belum ada ujian, kuis, atau tugas untuk kelas ini.</p>
                 </div>
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     @foreach ($exams as $exam)
                         @php
                             $myGrade = $exam->studentGrades->first();
+                            $mySubmission = $exam->submissions->first();
+                            $examType = $exam->type ?? 'offline';
                         @endphp
                         <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 p-6 shadow-sm flex flex-col justify-between gap-4">
-                            <div>
+                            <div class="space-y-3">
                                 <div class="flex items-start justify-between gap-4">
                                     <div>
-                                        <span class="text-xs font-bold text-gray-500">
-                                            Batas Waktu: {{ $exam->due_at ? $exam->due_at->format('d M Y H:i') : 'Fleksibel' }}
-                                        </span>
-                                        <h4 class="text-base font-extrabold text-[#061E3A] dark:text-white mt-0.5">
+                                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider {{ $examType === 'quiz' ? 'bg-indigo-100 text-indigo-900' : ($examType === 'assignment' ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-900') }}">
+                                                {{ $examType === 'quiz' ? 'Kuis Pilihan Ganda' : ($examType === 'assignment' ? 'Tugas Online' : 'Ujian Tatap Muka') }}
+                                            </span>
+                                            <span class="text-xs font-bold text-gray-500">
+                                                Batas Waktu: {{ $exam->due_at ? $exam->due_at->format('d M Y H:i') : 'Fleksibel' }}
+                                            </span>
+                                        </div>
+                                        <h4 class="text-base font-extrabold text-[#061E3A] dark:text-white">
                                             {{ $exam->title }}
                                         </h4>
                                     </div>
@@ -209,20 +216,111 @@
                                     @if ($myGrade)
                                         <div class="text-right shrink-0">
                                             <span class="block text-[11px] font-bold uppercase text-gray-400">Nilai Anda</span>
-                                            <span class="inline-block px-3 py-1 rounded-xl text-base font-extrabold bg-emerald-100 text-emerald-900">
+                                            <span class="inline-block px-3 py-1 rounded-xl text-base font-extrabold {{ (float) $myGrade->score >= (float) ($exam->passing_score ?? 70) ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
                                                 {{ number_format((float) $myGrade->score, 1) }} / {{ number_format((float) $exam->max_score, 0) }}
                                             </span>
                                         </div>
+                                    @elseif ($mySubmission)
+                                        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 shrink-0">
+                                            Menunggu Penilaian
+                                        </span>
                                     @else
-                                        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">
-                                            Belum Dinilai
+                                        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-gray-100 text-gray-600 shrink-0">
+                                            Belum Dikerjakan
                                         </span>
                                     @endif
                                 </div>
 
                                 @if ($exam->description)
-                                    <div class="mt-3 text-xs text-gray-600 dark:text-gray-300 prose prose-xs max-w-none">
+                                    <div class="text-xs text-gray-600 dark:text-gray-300 prose prose-xs max-w-none">
                                         {!! $exam->description !!}
+                                    </div>
+                                @endif
+
+                                {{-- Action Area Based on Exam Type --}}
+                                @if ($examType === 'quiz')
+                                    <div class="pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-3">
+                                        <div class="text-xs text-gray-500 dark:text-gray-300">
+                                            <span>{{ $exam->questions->count() }} Soal Pilihan Ganda</span>
+                                            @if ($exam->duration_minutes)
+                                                <span>• Durasi {{ $exam->duration_minutes }} Menit</span>
+                                            @endif
+                                            <span>• KKM {{ number_format((float) ($exam->passing_score ?? 70), 0) }}</span>
+                                        </div>
+
+                                        <a href="{{ route('miqans.exams.quiz.show', $exam) }}"
+                                           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                                           style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                            <span>{{ $mySubmission ? 'Lihat Hasil Kuis' : 'Mulai Kuis →' }}</span>
+                                        </a>
+                                    </div>
+                                @elseif ($examType === 'assignment')
+                                    <div class="pt-3 border-t border-gray-100 dark:border-white/10 space-y-3">
+                                        @if ($mySubmission)
+                                            <div class="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 p-3.5 text-xs space-y-1.5">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
+                                                        Status Kiriman: {{ $mySubmission->status === 'graded' ? 'Sudah Dinilai Mentor' : 'Menunggu Penilaian Mentor' }}
+                                                    </span>
+                                                    <span class="text-[11px] text-gray-500">{{ $mySubmission->submitted_at?->format('d M Y H:i') }}</span>
+                                                </div>
+                                                @if ($mySubmission->submission_text)
+                                                    <p class="text-gray-700 dark:text-gray-200">{{ $mySubmission->submission_text }}</p>
+                                                @endif
+                                                <div class="flex flex-wrap items-center gap-3 pt-1">
+                                                    @if ($mySubmission->submission_url)
+                                                        <a href="{{ $mySubmission->submission_url }}" target="_blank" class="font-bold text-[#C89B2B] hover:underline">
+                                                            Buka Link Tugas ↗
+                                                        </a>
+                                                    @endif
+                                                    @if ($mySubmission->attachment_path)
+                                                        <a href="{{ asset('storage/' . ltrim($mySubmission->attachment_path, '/')) }}" target="_blank" class="font-bold text-sky-600 hover:underline">
+                                                            Unduh Lampiran File ↗
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        @endif
+
+                                        @if (! $mySubmission || $mySubmission->status !== 'graded')
+                                            <form action="{{ route('miqans.exams.assignment.submit', $exam) }}"
+                                                  method="POST"
+                                                  enctype="multipart/form-data"
+                                                  class="rounded-xl bg-gray-50/80 dark:bg-white/5 border border-gray-200 dark:border-white/15 p-4 space-y-3">
+                                                @csrf
+                                                <div class="text-xs font-extrabold text-[#061E3A] dark:text-white">
+                                                    {{ $mySubmission ? 'Perbarui Kiriman Tugas' : 'Form Kumpulkan Tugas Online' }}
+                                                </div>
+
+                                                <div>
+                                                    <textarea name="submission_text"
+                                                              rows="2"
+                                                              placeholder="Tuliskan jawaban atau catatan tugas Anda di sini..."
+                                                              class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">{{ old('submission_text', $mySubmission?->submission_text) }}</textarea>
+                                                </div>
+
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                    <input type="url"
+                                                           name="submission_url"
+                                                           value="{{ old('submission_url', $mySubmission?->submission_url) }}"
+                                                           placeholder="Link Video / Google Drive (Opsional)"
+                                                           class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">
+
+                                                    <input type="file"
+                                                           name="attachment"
+                                                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip"
+                                                           class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
+                                                </div>
+
+                                                <div class="flex justify-end">
+                                                    <button type="submit"
+                                                            class="px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                                                            style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                                        Kumpulkan Tugas
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        @endif
                                     </div>
                                 @endif
                             </div>

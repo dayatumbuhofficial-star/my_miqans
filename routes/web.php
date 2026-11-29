@@ -44,6 +44,11 @@ Route::middleware('auth')->group(function () {
     // Protokoler QR Scanner UI & Scan Check-In Endpoint (Mode 1)
     Route::get('/admin/learning-sessions/{session}/scan', [StudentLearningController::class, 'showScanner'])->name('admin.learning-sessions.scan');
     Route::post('/admin/learning-sessions/{session}/scan-checkin', [StudentLearningController::class, 'scanCheckIn'])->name('admin.learning-sessions.scan.checkin');
+
+    // Online Assignment Submission & Auto-Graded Interactive Quiz in MIQANS Portal
+    Route::post('/miqans/exams/{exam}/submit-assignment', [StudentLearningController::class, 'submitAssignment'])->name('miqans.exams.assignment.submit');
+    Route::get('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'showQuiz'])->name('miqans.exams.quiz.show');
+    Route::post('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'submitQuiz'])->name('miqans.exams.quiz.submit');
 });
 
 // Social Login OAuth Routes (Google, Apple, Facebook)

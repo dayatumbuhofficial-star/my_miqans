@@ -16,16 +16,23 @@ class Exam extends Model
         'product_id',
         'created_by',
         'title',
+        'type',
         'description',
         'max_score',
+        'duration_minutes',
+        'passing_score',
         'due_at',
+        'is_published',
     ];
 
     protected function casts(): array
     {
         return [
             'max_score' => 'decimal:2',
+            'duration_minutes' => 'integer',
+            'passing_score' => 'decimal:2',
             'due_at' => 'datetime',
+            'is_published' => 'boolean',
         ];
     }
 
@@ -42,6 +49,16 @@ class Exam extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(ExamQuestion::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(ExamSubmission::class);
     }
 
     public function studentGrades(): HasMany

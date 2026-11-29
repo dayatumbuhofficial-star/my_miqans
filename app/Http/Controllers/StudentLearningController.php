@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Enrollment;
+use App\Models\Exam;
+use App\Models\ExamSubmission;
 use App\Models\LearningSession;
+use App\Models\StudentGrade;
 use App\Models\User;
 use App\Services\NimGeneratorService;
 use Illuminate\Contracts\View\View;
@@ -297,6 +300,217 @@ class StudentLearningController extends Controller
                 fn ($q) => $q->where('product_id', $session->product_id)
             )
             ->first();
+    }
+
+    /**
+     * Find an active/graduated enrollment matching an exam's batch or product.
+     */
+    protected function findActiveEnrollmentForExam(User $user, Exam $exam): ?Enrollment
+    {
+        return Enrollment::where('user_id', $user->id)
+            ->whereIn('status', ['active', 'graduated'])
+            ->when(
+                $exam->batch_id,
+                fn ($q) => $q->where('batch_id', $exam->batch_id),
+                fn ($q) => $q->where('product_id', $exam->product_id)
+            )
+            ->first();
+    }
+
+    /**
+     * Handle online assignment submission (text, URL, or file upload) by a student.
+     */
+    public function submitAssignment(Request $request, Exam $exam): RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user !== null, 403);
+        abort_unless($exam->type === 'assignment', 422);
+
+        $enrollment = $this->findActiveEnrollmentForExam($user, $exam);
+        abort_unless($enrollment !== null, 403);
+
+        $validated = $request->validate([
+            'submission_text' => ['nullable', 'string', 'max:20000'],
+            'submission_url' => ['nullable', 'string', 'max:1000'],
+            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp,zip'],
+        ]);
+
+        if (
+            blank($validated['submission_text'] ?? null)
+            && blank($validated['submission_url'] ?? null)
+            && ! $request->hasFile('attachment')
+        ) {
+            throw ValidationException::withMessages([
+                'submission_text' => 'Harap isi jawaban teks, link video/drive, atau unggah file lampiran tugas.',
+            ]);
+        }
+
+        $existing = ExamSubmission::where('exam_id', $exam->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        $attachmentPath = $existing?->attachment_path;
+        if ($request->hasFile('attachment')) {
+            $attachmentPath = $request->file('attachment')->store('exam-submissions', 'public');
+        }
+
+        ExamSubmission::updateOrCreate(
+            [
+                'exam_id' => $exam->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'enrollment_id' => $enrollment->id,
+                'submission_text' => $validated['submission_text'] ?? null,
+                'submission_url' => $validated['submission_url'] ?? null,
+                'attachment_path' => $attachmentPath,
+                'status' => $existing && $existing->status === 'graded' ? 'graded' : 'submitted',
+                'submitted_at' => now(),
+            ]
+        );
+
+        return redirect()
+            ->back()
+            ->with('success', "Tugas '{$exam->title}' berhasil dikumpulkan! Menunggu penilaian dari Mentor.");
+    }
+
+    /**
+     * Show interactive multiple-choice quiz page (or quiz result if already submitted).
+     */
+    public function showQuiz(Exam $exam): View
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user !== null, 403);
+        abort_unless($exam->type === 'quiz', 404);
+
+        $enrollment = $this->findActiveEnrollmentForExam($user, $exam);
+        abort_unless($enrollment !== null, 403);
+
+        $exam->load(['questions', 'batch', 'product', 'creator']);
+
+        $submission = ExamSubmission::where('exam_id', $exam->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        $grade = StudentGrade::where('exam_id', $exam->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        return view('miqans.quiz', [
+            'exam' => $exam,
+            'enrollment' => $enrollment,
+            'questions' => $exam->questions,
+            'submission' => $submission,
+            'grade' => $grade,
+            'user' => $user,
+        ]);
+    }
+
+    /**
+     * Submit interactive quiz answers, auto-grade against correct_option, and sync to student_grades.
+     */
+    public function submitQuiz(Request $request, Exam $exam): RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user !== null, 403);
+        abort_unless($exam->type === 'quiz', 422);
+
+        $enrollment = $this->findActiveEnrollmentForExam($user, $exam);
+        abort_unless($enrollment !== null, 403);
+
+        // Prevent duplicate quiz submission
+        $existing = ExamSubmission::where('exam_id', $exam->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($existing) {
+            return redirect()
+                ->route('miqans.exams.quiz.show', $exam)
+                ->with('error', 'Anda sudah pernah mengumpulkan kuis ini.');
+        }
+
+        $exam->load('questions');
+        $answersInput = $request->input('answers', []);
+        if (! is_array($answersInput)) {
+            $answersInput = [];
+        }
+
+        $totalPoints = 0;
+        $earnedPoints = 0;
+        $correctCount = 0;
+        $wrongCount = 0;
+        $normalizedAnswers = [];
+
+        foreach ($exam->questions as $question) {
+            $points = max(1, (int) $question->points);
+            $totalPoints += $points;
+
+            $selected = strtolower(trim((string) ($answersInput[$question->id] ?? '')));
+            $correct = strtolower(trim((string) $question->correct_option));
+
+            $isCorrect = ($selected !== '' && $selected === $correct);
+            if ($isCorrect) {
+                $earnedPoints += $points;
+                $correctCount++;
+            } else {
+                $wrongCount++;
+            }
+
+            $normalizedAnswers[$question->id] = [
+                'selected' => $selected,
+                'correct' => $correct,
+                'is_correct' => $isCorrect,
+                'points' => $points,
+            ];
+        }
+
+        $maxScore = (float) ($exam->max_score > 0 ? $exam->max_score : 100);
+        $autoScore = $totalPoints > 0
+            ? round(($earnedPoints / $totalPoints) * $maxScore, 2)
+            : 0.0;
+
+        $passingScore = (float) ($exam->passing_score ?? 70);
+        $passed = $autoScore >= $passingScore;
+
+        ExamSubmission::create([
+            'exam_id' => $exam->id,
+            'enrollment_id' => $enrollment->id,
+            'user_id' => $user->id,
+            'answers_json' => [
+                'items' => $normalizedAnswers,
+                'correct_count' => $correctCount,
+                'wrong_count' => $wrongCount,
+                'earned_points' => $earnedPoints,
+                'total_points' => $totalPoints,
+                'passed' => $passed,
+            ],
+            'auto_score' => $autoScore,
+            'status' => 'graded',
+            'submitted_at' => now(),
+        ]);
+
+        StudentGrade::updateOrCreate(
+            [
+                'exam_id' => $exam->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'enrollment_id' => $enrollment->id,
+                'graded_by' => $exam->created_by ?? $user->id,
+                'score' => $autoScore,
+                'feedback' => $passed
+                    ? "Auto-Grading Kuis: LULUS KKM ({$correctCount}/" . ($correctCount + $wrongCount) . " soal benar)."
+                    : "Auto-Grading Kuis: Belum mencapai KKM ({$correctCount}/" . ($correctCount + $wrongCount) . " soal benar).",
+                'graded_at' => now(),
+            ]
+        );
+
+        return redirect()
+            ->route('miqans.exams.quiz.show', $exam)
+            ->with('success', "Kuis berhasil diselesaikan! Skor Anda: {$autoScore} / {$maxScore}.");
     }
 
     /**

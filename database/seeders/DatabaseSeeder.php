@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             PaymentGatewaySeeder::class,
             DemoCatalogSeeder::class,
             DemoAcademicSeeder::class,
+            DemoExamUpgradeSeeder::class,
             DemoCmsPageSeeder::class,
         ]);
     }

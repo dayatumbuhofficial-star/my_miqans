@@ -201,6 +201,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(StudentGrade::class);
     }
 
+    public function examSubmissions(): HasMany
+    {
+        return $this->hasMany(ExamSubmission::class);
+    }
+
     public function contentPlans(): HasMany
     {
         return $this->hasMany(ContentPlan::class, 'pic_id');

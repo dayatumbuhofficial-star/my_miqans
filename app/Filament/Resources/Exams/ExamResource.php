@@ -6,6 +6,8 @@ use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\Pages\ListExams;
 use App\Filament\Resources\Exams\RelationManagers\GradesRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\QuestionsRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\SubmissionsRelationManager;
 use App\Models\Batch;
 use App\Models\Exam;
 use BackedEnum;
@@ -18,11 +20,14 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -48,12 +53,21 @@ class ExamResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    public static function typeOptions(): array
+    {
+        return [
+            'assignment' => 'Tugas Online / Assignment (Upload File / Teks / Link)',
+            'quiz' => 'Kuis Pilihan Ganda (Auto-Grading)',
+            'offline' => 'Ujian Tatap Muka / Manual',
+        ];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Informasi Ujian / Tugas Evaluasi')
-                    ->description('Buat evaluasi ujian atau tugas praktik untuk peserta Batch maupun Short Class.')
+                Section::make('Informasi Ujian, Kuis & Tugas Evaluasi')
+                    ->description('Buat evaluasi ujian manual, tugas online (assignment), atau kuis pilihan ganda interaktif (auto-grading) untuk peserta Batch maupun Short Class.')
                     ->schema([
                         Hidden::make('created_by')
                             ->default(fn (): ?int => Auth::id()),
@@ -86,10 +100,17 @@ class ExamResource extends Resource
                             ->required(),
 
                         TextInput::make('title')
-                            ->label('Judul Ujian / Tugas')
-                            ->placeholder('Misal: Ujian Praktik Retorika Dakwah Batch 9')
+                            ->label('Judul Ujian / Tugas / Kuis')
+                            ->placeholder('Misal: Kuis Evaluasi Dasar Public Speaking Qur\'ani')
                             ->required()
                             ->maxLength(255),
+
+                        Select::make('type')
+                            ->label('Tipe Evaluasi')
+                            ->options(static::typeOptions())
+                            ->default('offline')
+                            ->required()
+                            ->live(),
 
                         TextInput::make('max_score')
                             ->label('Nilai Maksimal')
@@ -99,9 +120,30 @@ class ExamResource extends Resource
                             ->maxValue(1000)
                             ->required(),
 
+                        TextInput::make('passing_score')
+                            ->label('Nilai KKM (Batas Lulus)')
+                            ->numeric()
+                            ->default(70)
+                            ->minValue(0)
+                            ->maxValue(1000)
+                            ->required(),
+
+                        TextInput::make('duration_minutes')
+                            ->label('Durasi Timer Kuis (Menit)')
+                            ->numeric()
+                            ->default(15)
+                            ->minValue(1)
+                            ->maxValue(300)
+                            ->visible(fn (Get $get): bool => $get('type') === 'quiz')
+                            ->helperText('Timer hitung mundur saat peserta mengerjakan kuis pilihan ganda.'),
+
                         DateTimePicker::make('due_at')
                             ->label('Batas Waktu (Deadline)')
                             ->nullable(),
+
+                        Toggle::make('is_published')
+                            ->label('Terbitkan ke Portal MIQANS')
+                            ->default(true),
 
                         RichEditor::make('description')
                             ->label('Instruksi & Kriteria Penilaian')
@@ -123,31 +165,55 @@ class ExamResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('type')
+                    ->label('Tipe')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'assignment' => 'Tugas Online',
+                        'quiz' => 'Kuis Pilihan Ganda',
+                        default => 'Tatap Muka / Manual',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'assignment' => 'info',
+                        'quiz' => 'primary',
+                        default => 'gray',
+                    }),
+
                 TextColumn::make('batch.name')
                     ->label('Batch / Kelas')
                     ->placeholder('Short Class')
                     ->description(fn (Exam $record): ?string => $record->product?->name),
 
-                TextColumn::make('max_score')
-                    ->label('Nilai Maks')
-                    ->numeric(),
+                TextColumn::make('passing_score')
+                    ->label('KKM / Maks')
+                    ->formatStateUsing(fn (Exam $record): string => number_format((float) $record->passing_score, 0) . ' / ' . number_format((float) $record->max_score, 0)),
+
+                TextColumn::make('submissions_count')
+                    ->label('Kiriman')
+                    ->counts('submissions')
+                    ->badge()
+                    ->color('warning'),
 
                 TextColumn::make('student_grades_count')
                     ->label('Murid Dinilai')
                     ->counts('studentGrades')
                     ->badge()
-                    ->color('primary'),
+                    ->color('success'),
+
+                IconColumn::make('is_published')
+                    ->label('Terbit')
+                    ->boolean(),
 
                 TextColumn::make('due_at')
                     ->label('Batas Waktu')
                     ->dateTime('d M Y H:i')
                     ->placeholder('-'),
-
-                TextColumn::make('creator.name')
-                    ->label('Pembuat')
-                    ->placeholder('-'),
             ])
             ->filters([
+                SelectFilter::make('type')
+                    ->label('Filter Tipe')
+                    ->options(static::typeOptions()),
+
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),
@@ -166,6 +232,8 @@ class ExamResource extends Resource
     public static function getRelations(): array
     {
         return [
+            QuestionsRelationManager::class,
+            SubmissionsRelationManager::class,
             GradesRelationManager::class,
         ];
     }
