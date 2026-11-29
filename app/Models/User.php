@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\NimGeneratorService;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -16,12 +17,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'avatar_path', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable {
+        assignRole as protected spatieAssignRole;
+        syncRoles as protected spatieSyncRoles;
+    }
 
     /**
      * Roles allowed to access the Internal ERP Panel (/admin).
@@ -61,6 +65,68 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Assign role(s) and automatically generate NIM + member_qr_token when 'miqans' role is assigned.
+     *
+     * @param  mixed  ...$roles
+     * @return $this
+     */
+    public function assignRole(...$roles)
+    {
+        $this->spatieAssignRole(...$roles);
+
+        if ($this->hasRole('miqans')) {
+            $this->ensureNimAndQrToken();
+        }
+
+        return $this;
+    }
+
+    /**
+     * Sync role(s) and automatically generate NIM + member_qr_token when 'miqans' role is synced.
+     *
+     * @param  mixed  ...$roles
+     * @return $this
+     */
+    public function syncRoles(...$roles)
+    {
+        $this->spatieSyncRoles(...$roles);
+
+        if ($this->hasRole('miqans')) {
+            $this->ensureNimAndQrToken();
+        }
+
+        return $this;
+    }
+
+    /**
+     * Ensure this user has a NIM and member_qr_token generated.
+     */
+    public function ensureNimAndQrToken(): self
+    {
+        if (blank($this->nim) || blank($this->member_qr_token)) {
+            app(NimGeneratorService::class)->ensureAssigned($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Public URL for the user's profile photo if uploaded.
+     */
+    public function avatarUrl(): ?string
+    {
+        if (filled($this->avatar_path)) {
+            if (str_starts_with($this->avatar_path, 'http://') || str_starts_with($this->avatar_path, 'https://')) {
+                return $this->avatar_path;
+            }
+
+            return asset('storage/' . ltrim($this->avatar_path, '/'));
+        }
+
+        return null;
     }
 
     /**

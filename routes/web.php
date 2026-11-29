@@ -36,8 +36,15 @@ Route::get('/payment/status/{reference_code}', [PaymentController::class, 'showS
 
 Route::post('/webhooks/payments/{gateway}', [PaymentController::class, 'webhook'])->name('webhooks.payments');
 
-// Student Self-Attendance Check-In inside MIQANS Learning Portal
-Route::middleware('auth')->post('/miqans/learning-sessions/{session}/check-in', [StudentLearningController::class, 'checkIn'])->name('miqans.sessions.checkin');
+// Student Self-Attendance Check-In inside MIQANS Learning Portal & 2-Way Digital QR Attendance
+Route::middleware('auth')->group(function () {
+    Route::post('/miqans/learning-sessions/{session}/check-in', [StudentLearningController::class, 'checkIn'])->name('miqans.sessions.checkin');
+    Route::get('/miqans/attendance/checkin/{token}', [StudentLearningController::class, 'checkInByQrToken'])->name('miqans.attendance.qr-checkin');
+
+    // Protokoler QR Scanner UI & Scan Check-In Endpoint (Mode 1)
+    Route::get('/admin/learning-sessions/{session}/scan', [StudentLearningController::class, 'showScanner'])->name('admin.learning-sessions.scan');
+    Route::post('/admin/learning-sessions/{session}/scan-checkin', [StudentLearningController::class, 'scanCheckIn'])->name('admin.learning-sessions.scan.checkin');
+});
 
 // Social Login OAuth Routes (Google, Apple, Facebook)
 Route::get('/auth/social/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])->name('auth.social.redirect');

@@ -47,6 +47,7 @@ class MiqansPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Miqans/Widgets'), for: 'App\Filament\Miqans\Widgets')
             ->widgets([
+                \App\Filament\Miqans\Widgets\StudentIdCardWidget::class,
                 AccountWidget::class,
             ])
             ->renderHook(

@@ -202,5 +202,8 @@ class RoleAndPermissionSeeder extends Seeder
             ]
         );
         $miqansUser->syncRoles(['miqans']);
+
+        // Backfill NIM & member_qr_token untuk semua user miqans yang sudah ada
+        app(\App\Services\NimGeneratorService::class)->backfillMiqansUsers();
     }
 }

@@ -189,6 +189,22 @@ class LearningSessionResource extends Resource
                     ->relationship('batch', 'name'),
             ])
             ->recordActions([
+                Action::make('scan_qr_attendance')
+                    ->label('Buka Scanner Absensi QR')
+                    ->icon(Heroicon::OutlinedQrCode)
+                    ->color('primary')
+                    ->url(fn (LearningSession $record): string => route('admin.learning-sessions.scan', $record)),
+
+                Action::make('show_session_qr')
+                    ->label('Tampilkan QR Sesi')
+                    ->icon(Heroicon::OutlinedViewfinderCircle)
+                    ->color('info')
+                    ->visible(fn (LearningSession $record): bool => (bool) $record->is_attendance_open)
+                    ->modalHeading(fn (LearningSession $record): string => 'QR Code Absensi Sesi — ' . $record->title)
+                    ->modalContent(fn (LearningSession $record) => view('filament.resources.learning-sessions.session-qr-modal', ['session' => $record]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup Layar QR'),
+
                 Action::make('open_attendance')
                     ->label('Buka Absensi')
                     ->icon(Heroicon::OutlinedLockOpen)
