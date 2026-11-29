@@ -6,6 +6,7 @@ use App\Filament\Resources\Enrollments\Pages\CreateEnrollment;
 use App\Filament\Resources\Enrollments\Pages\EditEnrollment;
 use App\Filament\Resources\Enrollments\Pages\ListEnrollments;
 use App\Models\Enrollment;
+use App\Services\CertificateIssuanceService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -13,6 +14,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -183,20 +185,41 @@ class EnrollmentResource extends Resource
                     ]),
             ])
             ->recordActions([
-                Action::make('mark_graduated')
-                    ->label('Luluskan')
+                Action::make('issue_certificate')
+                    ->label('Luluskan & Terbitkan Sertifikat')
                     ->icon(Heroicon::OutlinedCheckBadge)
                     ->color('success')
-                    ->requiresConfirmation()
-                    ->visible(fn (Enrollment $record): bool => $record->status === 'active')
-                    ->action(function (Enrollment $record): void {
-                        $record->update(['status' => 'graduated']);
+                    ->modalHeading(fn (Enrollment $record): string => 'Luluskan & Terbitkan E-Sertifikat — ' . ($record->user?->name ?? 'Murid'))
+                    ->modalDescription('Sistem akan menghitung otomatis persentase kehadiran, rata-rata nilai akhir, menentukan predikat kelulusan (Mumtaz / Jayyid Jiddan / Jayyid / Lulus), dan menerbitkan E-Sertifikat resmi ber-QR Code.')
+                    ->visible(fn (): bool => auth()->user()?->hasAnyRole(['super_admin', 'admin_internal', 'ketua_protokoler']) ?? false)
+                    ->fillForm(fn (Enrollment $record): array => [
+                        'notes' => $record->certificate?->notes ?? 'Selamat atas kelulusan Anda. Teruslah mengamalkan ilmu dan berdakwah dengan adab Qur\'ani.',
+                    ])
+                    ->schema([
+                        Textarea::make('notes')
+                            ->label('Catatan Wali Kelas / Ketua Protokoler (Tampil di Rapor PDF)')
+                            ->rows(3)
+                            ->placeholder('Tuliskan pesan & evaluasi akhir untuk murid ini...'),
+                    ])
+                    ->action(function (Enrollment $record, array $data, CertificateIssuanceService $service): void {
+                        $cert = $service->issueForEnrollment(
+                            enrollment: $record,
+                            notes: $data['notes'] ?? null,
+                            issuedBy: auth()->user(),
+                        );
 
                         Notification::make()
-                            ->title("{$record->user?->name} telah dinyatakan LULUS (Graduated)!")
+                            ->title("E-Sertifikat {$cert->certificate_number} ({$cert->predicate}) untuk {$record->user?->name} berhasil diterbitkan!")
                             ->success()
                             ->send();
                     }),
+
+                Action::make('download_transcript')
+                    ->label('Rapor PDF')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('info')
+                    ->url(fn (Enrollment $record): string => route('miqans.enrollments.transcript', $record))
+                    ->openUrlInNewTab(),
 
                 EditAction::make(),
             ])

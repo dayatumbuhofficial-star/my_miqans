@@ -68,6 +68,7 @@ class RoleAndPermissionSeeder extends Seeder
             'TrackingPixel',
             'Page',
             'Announcement',
+            'Certificate',
         ];
 
         $actions = [
@@ -146,23 +147,24 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $marketingRole->syncPermissions($marketingPermissions);
 
-        // 7. mentor: akses LearningSessionResource, ExamResource, AnnouncementResource, dan EnrollmentResource
+        // 7. mentor: akses LearningSessionResource, ExamResource, AnnouncementResource, CertificateResource, dan EnrollmentResource
         $mentorRole = Role::findByName('mentor', 'web');
         $mentorPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':Exam')
                 || str_ends_with($p->name, ':Announcement')
-                || in_array($p->name, ['ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
+                || in_array($p->name, ['ViewAny:Certificate', 'View:Certificate', 'ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
         );
         $mentorRole->syncPermissions($mentorPermissions);
 
-        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, AnnouncementResource, dan EnrollmentResource
+        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, AnnouncementResource, CertificateResource, dan EnrollmentResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':Exam')
                 || str_ends_with($p->name, ':Enrollment')
                 || str_ends_with($p->name, ':Announcement')
+                || str_ends_with($p->name, ':Certificate')
                 || in_array($p->name, [
                     'ViewAny:Batch',
                     'View:Batch',

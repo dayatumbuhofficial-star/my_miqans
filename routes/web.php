@@ -49,7 +49,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/miqans/exams/{exam}/submit-assignment', [StudentLearningController::class, 'submitAssignment'])->name('miqans.exams.assignment.submit');
     Route::get('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'showQuiz'])->name('miqans.exams.quiz.show');
     Route::post('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'submitQuiz'])->name('miqans.exams.quiz.submit');
+
+    // Authorized E-Certificate PDF & Batch Transcript PDF Downloads
+    Route::get('/miqans/certificates/{certificate}/download', [\App\Http\Controllers\CertificateController::class, 'downloadCertificate'])->name('miqans.certificates.download');
+    Route::get('/miqans/enrollments/{enrollment}/transcript', [\App\Http\Controllers\CertificateController::class, 'downloadTranscript'])->name('miqans.enrollments.transcript');
 });
+
+// Public E-Certificate QR Verification Page
+Route::get('/verify/{certificate_number}', [\App\Http\Controllers\CertificateController::class, 'verify'])->name('certificates.verify');
 
 // Social Login OAuth Routes (Google, Apple, Facebook)
 Route::get('/auth/social/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])->name('auth.social.redirect');

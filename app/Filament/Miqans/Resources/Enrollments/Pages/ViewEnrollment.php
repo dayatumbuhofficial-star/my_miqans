@@ -99,7 +99,7 @@ class ViewEnrollment extends ViewRecord
     {
         /** @var Enrollment $enrollment */
         $enrollment = $this->getRecord();
-        $enrollment->loadMissing(['product', 'batch.ketuaProtokoler', 'batch.mentors', 'studentGrades.exam', 'studentGrades.grader']);
+        $enrollment->loadMissing(['product', 'batch.ketuaProtokoler', 'batch.mentors', 'certificate', 'studentGrades.exam', 'studentGrades.grader']);
 
         $sessions = LearningSession::with([
             'mentor',

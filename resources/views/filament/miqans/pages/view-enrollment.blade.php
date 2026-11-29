@@ -22,6 +22,20 @@
                             Wali Kelas (Ketua Protokoler): <strong class="text-[#F4D57B]">{{ $enrollment->batch->ketuaProtokoler->name }}</strong>
                         </p>
                     @endif
+
+                    <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                        @if ($enrollment->certificate)
+                            <a href="{{ route('miqans.certificates.download', $enrollment->certificate) }}"
+                               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                               style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                <span>🏆 Unduh E-Sertifikat (PDF)</span>
+                            </a>
+                        @endif
+                        <a href="{{ route('miqans.enrollments.transcript', $enrollment) }}"
+                           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+                            <span>📄 Unduh Rapor / Transkrip (PDF)</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Summary Metrics -->
