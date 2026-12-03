@@ -54,6 +54,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/miqans/certificates/{certificate}/download', [\App\Http\Controllers\CertificateController::class, 'downloadCertificate'])->name('miqans.certificates.download');
     Route::get('/miqans/enrollments/{enrollment}/transcript', [\App\Http\Controllers\CertificateController::class, 'downloadTranscript'])->name('miqans.enrollments.transcript');
     Route::get('/miqans/enrollments/{enrollment}/digital-download', [StudentLearningController::class, 'downloadDigitalProduct'])->name('miqans.enrollments.digital-download');
+
+    // Authorized Finance & Accounting Exports (Profit & Loss PDF/CSV + Cash Ledger CSV)
+    Route::get('/admin/finance/profit-loss/pdf', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossPdf'])->name('admin.finance.profit-loss.pdf');
+    Route::get('/admin/finance/profit-loss/csv', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossCsv'])->name('admin.finance.profit-loss.csv');
+    Route::get('/admin/finance/cash-ledger/csv', [\App\Http\Controllers\FinanceExportController::class, 'cashLedgerCsv'])->name('admin.finance.cash-ledger.csv');
 });
 
 // Public E-Certificate QR Verification Page

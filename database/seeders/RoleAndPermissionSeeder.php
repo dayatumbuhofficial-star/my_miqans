@@ -72,6 +72,8 @@ class RoleAndPermissionSeeder extends Seeder
             'Certificate',
             'AlumniProfile',
             'MiqansCrm',
+            'CashAccount',
+            'CashTransaction',
         ];
 
         $actions = [
@@ -103,6 +105,11 @@ class RoleAndPermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        Permission::firstOrCreate([
+            'name' => 'View:FinancialReportPage',
+            'guard_name' => 'web',
+        ]);
+
         $allPermissions = Permission::where('guard_name', 'web')->get();
 
         // 1. super_admin: semua permission
@@ -124,7 +131,10 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':BillingInvoice')
                 || str_ends_with($p->name, ':NotificationLog')
                 || str_ends_with($p->name, ':MiqansCrm')
+                || str_ends_with($p->name, ':CashAccount')
+                || str_ends_with($p->name, ':CashTransaction')
                 || $p->name === 'View:BillingCountdownPage'
+                || $p->name === 'View:FinancialReportPage'
         );
         $financeRole->syncPermissions($financePermissions);
 

@@ -28,7 +28,7 @@ class NotificationLogResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Riwayat Log Notifikasi (Email & WA)';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'type';
 

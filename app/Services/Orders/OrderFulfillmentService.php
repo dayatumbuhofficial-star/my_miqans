@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\FinanceLedgerService;
 use App\Services\Notifications\BillingNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -43,6 +44,7 @@ class OrderFulfillmentService
             if ($payable instanceof Order) {
                 $isFirstPaid = ($payable->payment_status !== 'paid');
                 $this->fulfillOrder($payable, $wasAlreadyPaid, $verifier);
+                app(FinanceLedgerService::class)->recordOrderIncome($payable->fresh());
                 if ($isFirstPaid || ! $wasAlreadyPaid) {
                     $shouldSendConfirmation = true;
                     $payableToNotify = $payable->fresh();
@@ -54,6 +56,7 @@ class OrderFulfillmentService
                     'status' => 'paid',
                     'paid_at' => $payable->paid_at ?? now(),
                 ]);
+                app(FinanceLedgerService::class)->recordBillingIncome($payable->fresh());
                 if ($isFirstPaid || ! $wasAlreadyPaid) {
                     $shouldSendConfirmation = true;
                     $payableToNotify = $payable->fresh();
