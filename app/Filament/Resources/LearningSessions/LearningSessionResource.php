@@ -9,6 +9,7 @@ use App\Filament\Resources\LearningSessions\RelationManagers\AttendancesRelation
 use App\Filament\Resources\LearningSessions\RelationManagers\MaterialsRelationManager;
 use App\Models\Batch;
 use App\Models\LearningSession;
+use App\Models\Product;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -23,6 +24,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -60,13 +62,28 @@ class LearningSessionResource extends Resource
                 Section::make('Informasi Sesi & Update Pembelajaran')
                     ->description('Kelola pertemuan kelas, jadwal sesi, dan materi pembelajaran untuk peserta.')
                     ->schema([
+                        Select::make('product_id')
+                            ->label('Program / Produk Belajar (Full Stack / Short Class / E-Learning)')
+                            ->options(fn (): array => Product::learningProductOptions())
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                if (Product::isDigitalProductId($state)) {
+                                    $set('batch_id', null);
+                                    $set('is_attendance_open', false);
+                                }
+                            }),
+
                         Select::make('batch_id')
-                            ->label('Batch Kelas (Jika Kelas Batch)')
+                            ->label('Batch Kelas (Khusus Kelas Batch / Short Class)')
                             ->relationship('batch', 'name')
                             ->searchable()
                             ->preload()
                             ->nullable()
                             ->live()
+                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                             ->afterStateUpdated(function (Set $set, ?int $state): void {
                                 if ($state) {
                                     $batch = Batch::find($state);
@@ -75,17 +92,6 @@ class LearningSessionResource extends Resource
                                     }
                                 }
                             }),
-
-                        Select::make('product_id')
-                            ->label('Program Kelas (Batch / Short Class)')
-                            ->relationship(
-                                name: 'product',
-                                titleAttribute: 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereIn('type', ['batch_class', 'short_class']),
-                            )
-                            ->searchable()
-                            ->preload()
-                            ->required(),
 
                         Select::make('mentor_id')
                             ->label('Mentor Pengajar')
@@ -100,9 +106,9 @@ class LearningSessionResource extends Resource
                             ->nullable(),
 
                         DateTimePicker::make('scheduled_at')
-                            ->label('Jadwal Pelaksanaan')
-                            ->default(fn () => now())
-                            ->required(),
+                            ->label('Jadwal Pelaksanaan (Opsional untuk E-Learning)')
+                            ->default(fn (Get $get) => Product::isDigitalProductId($get('product_id')) ? null : now())
+                            ->required(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id'))),
 
                         TextInput::make('title')
                             ->label('Judul Sesi / Update Pembelajaran')
@@ -120,6 +126,7 @@ class LearningSessionResource extends Resource
 
                 Section::make('Pengaturan Absensi Protokoler')
                     ->description('Buka sesi absensi mandiri dengan kode token 6 karakter agar peserta dapat mengisi kehadiran di portal MIQANS.')
+                    ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                     ->schema([
                         Toggle::make('is_attendance_open')
                             ->label('Buka Absensi Mandiri')

@@ -31,7 +31,7 @@ class SocialAuthSettingsPage extends Page
 
     protected static ?string $title = 'Pengaturan Social Login Google, Apple, & Facebook';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.social-auth-settings-page';
 

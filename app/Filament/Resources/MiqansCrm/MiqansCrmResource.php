@@ -37,7 +37,7 @@ class MiqansCrmResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static string|UnitEnum|null $navigationGroup = 'CRM & Penjualan';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing & CRM';
 
     protected static ?string $navigationLabel = 'CRM Database MIQANS';
 

@@ -23,13 +23,13 @@ class ShippingSettingsPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Operasional & Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Web Setup & Akses';
 
     protected static ?string $navigationLabel = 'Ekspedisi & Ongkir';
 
     protected static ?string $title = 'Pengaturan Ekspedisi & Integrasi Ongkir (Produk Fisik)';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 7;
 
     protected string $view = 'filament.pages.shipping-settings-page';
 

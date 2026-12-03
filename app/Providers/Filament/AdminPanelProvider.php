@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsibleNavigationGroups()
             ->navigationGroups([
-                NavigationGroup::make('CRM & Penjualan')
+                NavigationGroup::make('Marketing & CRM')
                     ->collapsible(),
                 NavigationGroup::make('Produk & Program')
                     ->collapsible(),
@@ -55,7 +55,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Keuangan')
                     ->collapsible()
                     ->collapsed(),
-                NavigationGroup::make('Operasional & Marketing')
+                NavigationGroup::make('Operasional (GA & HRD)')
                     ->collapsible()
                     ->collapsed(),
                 NavigationGroup::make('Web Setup & Akses')
@@ -82,7 +82,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 FilamentShieldPlugin::make()
                     ->navigationGroup('Web Setup & Akses')
-                    ->navigationSort(7),
+                    ->navigationSort(10),
             ])
             ->middleware([
                 EncryptCookies::class,

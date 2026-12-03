@@ -10,6 +10,7 @@ use App\Filament\Resources\Exams\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubmissionsRelationManager;
 use App\Models\Batch;
 use App\Models\Exam;
+use App\Models\Product;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -72,13 +73,27 @@ class ExamResource extends Resource
                         Hidden::make('created_by')
                             ->default(fn (): ?int => Auth::id()),
 
+                        Select::make('product_id')
+                            ->label('Program / Produk Belajar (Full Stack / Short Class / E-Learning)')
+                            ->options(fn (): array => Product::learningProductOptions())
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                if (Product::isDigitalProductId($state)) {
+                                    $set('batch_id', null);
+                                }
+                            }),
+
                         Select::make('batch_id')
-                            ->label('Batch Kelas (Jika Kelas Batch)')
+                            ->label('Batch Kelas (Khusus Kelas Batch / Short Class)')
                             ->relationship('batch', 'name')
                             ->searchable()
                             ->preload()
                             ->nullable()
                             ->live()
+                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                             ->afterStateUpdated(function (Set $set, ?int $state): void {
                                 if ($state) {
                                     $batch = Batch::find($state);
@@ -87,17 +102,6 @@ class ExamResource extends Resource
                                     }
                                 }
                             }),
-
-                        Select::make('product_id')
-                            ->label('Program Kelas (Batch / Short Class)')
-                            ->relationship(
-                                name: 'product',
-                                titleAttribute: 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereIn('type', ['batch_class', 'short_class']),
-                            )
-                            ->searchable()
-                            ->preload()
-                            ->required(),
 
                         TextInput::make('title')
                             ->label('Judul Ujian / Tugas / Kuis')

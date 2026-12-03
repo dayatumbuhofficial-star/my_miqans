@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Products;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Filament\Resources\Products\RelationManagers\BatchesRelationManager;
+use App\Filament\Resources\Products\RelationManagers\ExamsRelationManager;
+use App\Filament\Resources\Products\RelationManagers\LearningSessionsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\VariantsRelationManager;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -310,6 +313,9 @@ class ProductResource extends Resource
     public static function getRelations(): array
     {
         return [
+            BatchesRelationManager::class,
+            LearningSessionsRelationManager::class,
+            ExamsRelationManager::class,
             VariantsRelationManager::class,
         ];
     }

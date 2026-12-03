@@ -31,7 +31,7 @@ class PaymentGatewayResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
+    protected static string|UnitEnum|null $navigationGroup = 'Web Setup & Akses';
 
     protected static ?string $navigationLabel = 'Payment Gateways';
 
@@ -39,7 +39,7 @@ class PaymentGatewayResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Payment Gateways';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'name';
 

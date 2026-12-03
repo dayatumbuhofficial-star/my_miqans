@@ -50,11 +50,11 @@ class SidebarAnalyticsAndSmartLinkTest extends TestCase
         );
 
         $this->assertSame([
-            'CRM & Penjualan',
+            'Marketing & CRM',
             'Produk & Program',
             'Akademik & LMS',
             'Keuangan',
-            'Operasional & Marketing',
+            'Operasional (GA & HRD)',
             'Web Setup & Akses',
         ], $groupLabels);
 
@@ -141,7 +141,7 @@ class SidebarAnalyticsAndSmartLinkTest extends TestCase
             ->assertSee('Rp 3.300.000')
             ->assertSee('2 Orang')
             ->assertSee('1 Aktif')
-            ->assertSee('CRM & Penjualan')
+            ->assertSee('Marketing & CRM')
             ->assertSee('Web Setup & Akses');
 
         // Livewire filter test: filtering by short_class excludes batch_class topProduct

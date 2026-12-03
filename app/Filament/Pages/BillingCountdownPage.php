@@ -23,13 +23,13 @@ class BillingCountdownPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static string|UnitEnum|null $navigationGroup = 'CRM & Penjualan';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing & CRM';
 
     protected static ?string $navigationLabel = 'Countdown Tagihan H-7';
 
     protected static ?string $title = 'Papan Hitung Mundur Pengingat Tagihan SPP (H-7)';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.billing-countdown-page';
 

@@ -112,6 +112,7 @@ class ViewEnrollment extends ViewRecord
                 fn ($q) => $q->where('product_id', $enrollment->product_id)
             )
             ->orderBy('scheduled_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         $exams = Exam::with([

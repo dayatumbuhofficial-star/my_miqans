@@ -67,6 +67,41 @@ class Product extends Model
         return self::PARENT_TYPES[$type] ?? Str::headline((string) $type);
     }
 
+    /**
+     * Labeled options for all learning-capable products (Full Stack, Short Class, E-Learning / Digital).
+     *
+     * @return array<int, string>
+     */
+    public static function learningProductOptions(): array
+    {
+        return static::whereIn('type', ['batch_class', 'short_class', 'digital_product'])
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get(['id', 'name', 'type'])
+            ->mapWithKeys(function (Product $product): array {
+                $prefix = match ($product->type) {
+                    'batch_class' => '[Full Stack]',
+                    'short_class' => '[Short Class]',
+                    'digital_product' => '[E-Learning]',
+                    default => '[Program]',
+                };
+
+                return [$product->id => "{$prefix} {$product->name}"];
+            })
+            ->all();
+    }
+
+    public static function isDigitalProductId(mixed $productId): bool
+    {
+        if (blank($productId)) {
+            return false;
+        }
+
+        return static::where('id', (int) $productId)
+            ->where('type', 'digital_product')
+            ->exists();
+    }
+
     public function getParentTypeLabelAttribute(): string
     {
         return static::parentTypeLabel($this->type);
