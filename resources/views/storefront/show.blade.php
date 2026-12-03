@@ -21,11 +21,25 @@
 
                 <div class="mt-6 text-center flex flex-wrap items-center justify-center gap-2">
                     @if ($product->type === 'batch_class')
-                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-miqa-gold-gradient text-[#041428]">Program Kelas Batch Reguler</span>
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-miqa-gold-gradient text-[#041428]">Kelas Full Stack</span>
                     @elseif ($product->type === 'short_class')
-                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-sky-500 text-white">Program Short Class</span>
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-500 text-white">Short Class</span>
+                    @elseif ($product->type === 'digital_product')
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-sky-500 text-white">Produk Digital</span>
                     @else
-                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Official Merchandise MIQANS</span>
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Produk Fisik</span>
+                    @endif
+
+                    @if ($product->category)
+                        <span class="px-3.5 py-1 rounded-full text-xs font-bold bg-white/15 text-white border border-white/25">
+                            {{ $product->category->name }}
+                        </span>
+                    @endif
+
+                    @if ($product->duration_months)
+                        <span class="px-3.5 py-1 rounded-full text-xs font-bold bg-white/10 text-[#F4D57B] border border-[#D4AF37]/40">
+                            ⏱ Durasi {{ $product->duration_months }} Bulan
+                        </span>
                     @endif
 
                     @if ($product->is_alumni_only)
@@ -46,9 +60,15 @@
                             Rp {{ number_format((float) $product->price, 0, ',', '.') }}
                         </span>
 
-                        @if ($product->type === 'batch_class' && $product->has_monthly_billing)
+                        @if ($product->supportsInstallment())
                             <span class="px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
-                                + SPP Bulanan: Rp {{ number_format((float) $product->monthly_fee, 0, ',', '.') }} × {{ $product->billing_months }} Bulan
+                                Opsi Cicilan / SPP: Rp {{ number_format((float) $product->monthly_fee, 0, ',', '.') }} × {{ $product->effectiveBillingMonths() }} Bulan
+                            </span>
+                        @endif
+
+                        @if ($product->type === 'digital_product')
+                            <span class="px-3 py-1 rounded-xl text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200">
+                                ⚡ Akses Instan di Panel MIQANS Setelah Lunas
                             </span>
                         @endif
                     </div>
@@ -130,6 +150,37 @@
                         </div>
                     @else
                         <input type="hidden" name="quantity" value="1">
+                    @endif
+
+                    @if (in_array($product->type, ['batch_class', 'short_class'], true) && $product->allow_full_payment && $product->supportsInstallment())
+                        <div class="space-y-2.5">
+                            <label class="block text-sm font-bold text-[#061E3A]">
+                                Pilih Skema Pembayaran <span class="text-rose-600">*</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-[#D4AF37] cursor-pointer transition bg-slate-50/50">
+                                    <input type="radio" name="payment_scheme" value="full" checked class="mt-1 text-[#061E3A] focus:ring-[#D4AF37]">
+                                    <div>
+                                        <span class="block text-sm font-extrabold text-[#061E3A]">Bayar Lunas Sekaligus</span>
+                                        <span class="block text-xs text-slate-600 mt-0.5">
+                                            Rp {{ number_format((float) $product->price, 0, ',', '.') }} — Tanpa tagihan bulanan.
+                                        </span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-start gap-3 p-4 rounded-xl border border-amber-200 hover:border-[#D4AF37] cursor-pointer transition bg-amber-50/40">
+                                    <input type="radio" name="payment_scheme" value="installment" class="mt-1 text-[#061E3A] focus:ring-[#D4AF37]">
+                                    <div>
+                                        <span class="block text-sm font-extrabold text-[#061E3A]">Cicilan / SPP Bulanan</span>
+                                        <span class="block text-xs text-amber-900 mt-0.5">
+                                            Rp {{ number_format((float) $product->monthly_fee, 0, ',', '.') }} × {{ $product->effectiveBillingMonths() }} Bulan
+                                        </span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    @elseif (in_array($product->type, ['batch_class', 'short_class'], true) && $product->supportsInstallment() && ! $product->allow_full_payment)
+                        <input type="hidden" name="payment_scheme" value="installment">
                     @endif
 
                     <div class="flex flex-wrap items-center gap-4 pt-2">

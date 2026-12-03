@@ -92,7 +92,7 @@ class OrderFulfillmentService
                 continue;
             }
 
-            // 1. Class Enrollment & Monthly Billing (SPP) Schedule
+            // 1. Class Enrollment (Kelas Full Stack & Short Class) & Flexible Installment / SPP Schedule
             if (in_array($product->type, ['batch_class', 'short_class'], true)) {
                 $enrollment = Enrollment::firstOrCreate(
                     [
@@ -107,14 +107,15 @@ class OrderFulfillmentService
                     ]
                 );
 
+                $isInstallment = ($item->payment_scheme === 'installment');
+                $months = $product->effectiveBillingMonths();
+
                 if (
-                    $product->type === 'batch_class'
-                    && $product->has_monthly_billing
-                    && (int) $product->billing_months > 0
+                    $isInstallment
+                    && $product->supportsInstallment()
+                    && $months > 0
                     && (float) $product->monthly_fee > 0
                 ) {
-                    $months = (int) $product->billing_months;
-
                     for ($month = 1; $month <= $months; $month++) {
                         BillingInvoice::firstOrCreate(
                             [
@@ -136,6 +137,22 @@ class OrderFulfillmentService
                         );
                     }
                 }
+            }
+
+            // 1b. Digital Product Instant Auto-Fulfillment (Active Enrollment in /miqans)
+            if ($product->type === 'digital_product') {
+                Enrollment::firstOrCreate(
+                    [
+                        'user_id' => $lockedOrder->user_id,
+                        'product_id' => $product->id,
+                        'batch_id' => null,
+                        'order_id' => $lockedOrder->id,
+                    ],
+                    [
+                        'status' => 'active',
+                        'enrolled_at' => now(),
+                    ]
+                );
             }
 
             // 2. Merchandise Stock Deduction & StockMovement Log

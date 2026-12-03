@@ -94,6 +94,13 @@ class SiteSettingService
             'social_login_facebook_client_id' => '',
             'social_login_facebook_client_secret' => '',
 
+            // Shipping Group
+            'shipping_provider' => 'fallback',
+            'shipping_api_key' => '',
+            'shipping_origin_city' => 'Bandung',
+            'shipping_origin_city_id' => '23',
+            'shipping_origin_postal_code' => '40111',
+
             // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',
             'gtm_container_id' => '',
@@ -308,6 +315,10 @@ class SiteSettingService
 
         if (str_starts_with($key, 'navbar_') || str_starts_with($key, 'footer_')) {
             return 'navigation';
+        }
+
+        if (str_starts_with($key, 'shipping_')) {
+            return 'shipping';
         }
 
         if (str_starts_with($key, 'social_login_')) {

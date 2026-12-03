@@ -38,9 +38,10 @@ class InternalLinkOptionsService
     {
         return [
             '/' => 'Halaman Sistem: Beranda (/)',
-            '/?type=batch_class' => 'Halaman Sistem: Katalog Kelas Batch (/?type=batch_class)',
+            '/?type=batch_class' => 'Halaman Sistem: Katalog Kelas Full Stack (/?type=batch_class)',
             '/?type=short_class' => 'Halaman Sistem: Katalog Short Class (/?type=short_class)',
-            '/?type=merchandise' => 'Halaman Sistem: Katalog Merchandise (/?type=merchandise)',
+            '/?type=digital_product' => 'Halaman Sistem: Katalog Produk Digital (/?type=digital_product)',
+            '/?type=merchandise' => 'Halaman Sistem: Katalog Produk Fisik (/?type=merchandise)',
             '/cart' => 'Halaman Sistem: Keranjang Belanja (/cart)',
             '/miqans' => 'Halaman Sistem: Panel MIQANS (/miqans)',
             '/miqans/login' => 'Halaman Sistem: Login MIQANS (/miqans/login)',

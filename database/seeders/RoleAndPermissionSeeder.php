@@ -53,6 +53,7 @@ class RoleAndPermissionSeeder extends Seeder
             'Role',
             'User',
             'Product',
+            'ProductCategory',
             'Batch',
             'PaymentGateway',
             'Coupon',
@@ -140,6 +141,7 @@ class RoleAndPermissionSeeder extends Seeder
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
+                || str_ends_with($p->name, ':ProductCategory')
                 || str_ends_with($p->name, ':ContentPlan')
                 || str_ends_with($p->name, ':TrackingPixel')
                 || str_ends_with($p->name, ':Page')

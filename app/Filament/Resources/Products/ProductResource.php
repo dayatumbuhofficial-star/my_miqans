@@ -7,6 +7,7 @@ use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\RelationManagers\VariantsRelationManager;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -54,7 +55,7 @@ class ProductResource extends Resource
         return $schema
             ->components([
                 Section::make('Informasi Utama Produk')
-                    ->description('Kelola katalog hybrid MIQA: Kelas Batch Reguler, Short Class, maupun Merchandise.')
+                    ->description('Kelola 4 Induk Produk MIQANS: Kelas Full Stack, Short Class, Produk Digital, dan Produk Fisik.')
                     ->schema([
                         TextInput::make('name')
                             ->label('Nama Produk')
@@ -70,18 +71,35 @@ class ProductResource extends Resource
                             ->unique(ignoreRecord: true),
 
                         Select::make('type')
-                            ->label('Tipe Produk')
-                            ->options([
-                                'batch_class' => 'Kelas Batch (Reguler)',
-                                'short_class' => 'Short Class',
-                                'merchandise' => 'Merchandise Fisik',
-                            ])
+                            ->label('Induk Produk')
+                            ->options(Product::parentTypeOptions())
                             ->default('batch_class')
                             ->required()
-                            ->live(),
+                            ->live()
+                            ->afterStateUpdated(fn (Set $set): mixed => $set('product_category_id', null)),
+
+                        Select::make('product_category_id')
+                            ->label('Sub-Kategori')
+                            ->options(function (Get $get): array {
+                                $parentType = $get('type');
+                                if (blank($parentType)) {
+                                    return [];
+                                }
+
+                                return ProductCategory::active()
+                                    ->where('parent_type', $parentType)
+                                    ->orderBy('sort_order')
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all();
+                            })
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->helperText('Otomatis memfilter sub-kategori sesuai Induk Produk yang dipilih.'),
 
                         TextInput::make('price')
-                            ->label('Harga Dasar / Pendaftaran (Rp)')
+                            ->label('Harga Dasar / Pendaftaran / Lunas (Rp)')
                             ->numeric()
                             ->prefix('Rp')
                             ->default(0)
@@ -111,31 +129,76 @@ class ProductResource extends Resource
                     ->columns(2)
                     ->columnSpanFull(),
 
-                Section::make('Pengaturan Tagihan Bulanan (SPP)')
-                    ->description('Khusus Kelas Batch: atur skema tagihan SPP bulanan otomatis untuk peserta.')
-                    ->visible(fn (Get $get): bool => $get('type') === 'batch_class')
+                Section::make('Durasi Program & Opsi Pembayaran (Lunas / Cicilan SPP)')
+                    ->description('Atur durasi program (bulan) serta fleksibilitas pembayaran Lunas Sekaligus dan/atau Cicilan SPP Bulanan untuk Kelas Full Stack maupun Short Class.')
+                    ->visible(fn (Get $get): bool => in_array($get('type'), ['batch_class', 'short_class'], true))
                     ->schema([
-                        Toggle::make('has_monthly_billing')
-                            ->label('Aktifkan Tagihan SPP Bulanan')
-                            ->default(false)
-                            ->live()
-                            ->columnSpanFull(),
-
-                        TextInput::make('monthly_fee')
-                            ->label('Nominal SPP per Bulan (Rp)')
-                            ->numeric()
-                            ->prefix('Rp')
-                            ->visible(fn (Get $get): bool => (bool) $get('has_monthly_billing'))
-                            ->required(fn (Get $get): bool => (bool) $get('has_monthly_billing')),
-
-                        TextInput::make('billing_months')
-                            ->label('Durasi Tagihan (Jumlah Bulan)')
+                        TextInput::make('duration_months')
+                            ->label('Durasi Program (Bulan)')
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(36)
                             ->suffix('Bulan')
-                            ->visible(fn (Get $get): bool => (bool) $get('has_monthly_billing'))
-                            ->required(fn (Get $get): bool => (bool) $get('has_monthly_billing')),
+                            ->placeholder('Contoh: 1, 2, 3, 4, 6'),
+
+                        Toggle::make('allow_full_payment')
+                            ->label('Izinkan Bayar Lunas Sekaligus')
+                            ->default(true),
+
+                        Toggle::make('allow_installment')
+                            ->label('Izinkan Opsi Cicilan / SPP Bulanan')
+                            ->default(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                $set('has_monthly_billing', (bool) $state);
+                            }),
+
+                        Toggle::make('has_monthly_billing')
+                            ->label('Aktifkan Jadwal Tagihan SPP Bulanan')
+                            ->default(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                if ($state) {
+                                    $set('allow_installment', true);
+                                }
+                            }),
+
+                        TextInput::make('monthly_fee')
+                            ->label('Nominal Cicilan / SPP per Bulan (Rp)')
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->visible(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing'))
+                            ->required(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing')),
+
+                        TextInput::make('billing_months')
+                            ->label('Jumlah Bulan Tagihan (Cicilan/SPP)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(36)
+                            ->suffix('Bulan')
+                            ->visible(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing'))
+                            ->required(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing')),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('File & Akses Produk Digital')
+                    ->description('Unggah file e-book/materi (PDF/ZIP) dan/atau tautan akses e-learning mandiri yang otomatis terbuka di Panel MIQANS setelah pembayaran lunas.')
+                    ->visible(fn (Get $get): bool => $get('type') === 'digital_product')
+                    ->schema([
+                        FileUpload::make('digital_file_path')
+                            ->label('File Produk Digital (PDF / ZIP)')
+                            ->disk('public')
+                            ->directory('products/digital')
+                            ->acceptedFileTypes(['application/pdf', 'application/zip', 'application/x-zip-compressed'])
+                            ->maxSize(51200)
+                            ->helperText('Maksimal 50MB. Hanya bisa diunduh oleh pembeli yang sudah lunas melalui Panel MIQANS.'),
+
+                        TextInput::make('digital_access_url')
+                            ->label('Tautan Akses E-Learning / Materi Tambahan (Opsional)')
+                            ->url()
+                            ->placeholder('https://...')
+                            ->maxLength(500),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -156,20 +219,18 @@ class ProductResource extends Resource
                     ->label('Nama Produk')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Product $record): string => $record->slug),
+                    ->description(fn (Product $record): string => $record->category?->name
+                        ? "{$record->category->name} • {$record->slug}"
+                        : $record->slug),
 
                 TextColumn::make('type')
-                    ->label('Tipe')
+                    ->label('Induk Produk')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'batch_class' => 'Kelas Batch',
-                        'short_class' => 'Short Class',
-                        'merchandise' => 'Merchandise',
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn (string $state): string => Product::parentTypeLabel($state))
                     ->color(fn (string $state): string => match ($state) {
                         'batch_class' => 'primary',
-                        'short_class' => 'info',
+                        'short_class' => 'warning',
+                        'digital_product' => 'info',
                         'merchandise' => 'success',
                         default => 'gray',
                     }),
@@ -180,12 +241,22 @@ class ProductResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('billing_or_stock_info')
-                    ->label('Status SPP / Stok')
+                    ->label('Skema / Akses / Stok')
                     ->state(function (Product $record): string {
-                        if ($record->type === 'batch_class') {
-                            return $record->has_monthly_billing
-                                ? 'SPP: Rp ' . number_format((float) $record->monthly_fee, 0, ',', '.') . ' × ' . $record->billing_months . ' bln'
-                                : 'Non-SPP (Sekali Bayar)';
+                        if (in_array($record->type, ['batch_class', 'short_class'], true)) {
+                            $dur = $record->duration_months ? "{$record->duration_months} bln" : null;
+                            if ($record->supportsInstallment()) {
+                                $months = $record->effectiveBillingMonths();
+                                $prefix = $record->allow_full_payment ? 'Lunas / Cicilan' : 'SPP';
+
+                                return "{$prefix}: Rp " . number_format((float) $record->monthly_fee, 0, ',', '.') . " × {$months} bln";
+                            }
+
+                            return $dur ? "Lunas ({$dur})" : 'Sekali Bayar';
+                        }
+
+                        if ($record->type === 'digital_product') {
+                            return $record->digital_file_path ? 'File Digital + Akses Instan' : 'Link E-Learning Instan';
                         }
 
                         if ($record->type === 'merchandise') {
@@ -199,7 +270,8 @@ class ProductResource extends Resource
                     })
                     ->badge()
                     ->color(fn (Product $record): string => match ($record->type) {
-                        'batch_class' => $record->has_monthly_billing ? 'warning' : 'gray',
+                        'batch_class', 'short_class' => $record->supportsInstallment() ? 'warning' : 'gray',
+                        'digital_product' => 'info',
                         'merchandise' => 'success',
                         default => 'gray',
                     }),
@@ -218,12 +290,11 @@ class ProductResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type')
-                    ->label('Filter Tipe Produk')
-                    ->options([
-                        'batch_class' => 'Kelas Batch',
-                        'short_class' => 'Short Class',
-                        'merchandise' => 'Merchandise',
-                    ]),
+                    ->label('Filter Induk Produk')
+                    ->options(Product::parentTypeOptions()),
+                SelectFilter::make('product_category_id')
+                    ->label('Filter Sub-Kategori')
+                    ->relationship('category', 'name'),
             ])
             ->recordActions([
                 EditAction::make(),

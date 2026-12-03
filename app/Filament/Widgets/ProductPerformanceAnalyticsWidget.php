@@ -36,10 +36,10 @@ class ProductPerformanceAnalyticsWidget extends Widget
     public static function typeLabel(?string $type): string
     {
         return match ($type) {
-            'batch_class' => 'Kelas Batch (Full Stack)',
+            'batch_class' => 'Kelas Full Stack',
             'short_class' => 'Short Class',
-            'digital' => 'Produk Digital',
-            'merchandise', 'physical' => 'Merchandise / Fisik',
+            'digital_product', 'digital' => 'Produk Digital',
+            'merchandise', 'physical' => 'Produk Fisik',
             default => Str::headline((string) $type),
         };
     }
@@ -49,7 +49,7 @@ class ProductPerformanceAnalyticsWidget extends Widget
         return match ($type) {
             'batch_class' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
             'short_class' => 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200',
-            'digital' => 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+            'digital_product', 'digital' => 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
             'merchandise', 'physical' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
             default => 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
         };
@@ -81,6 +81,8 @@ class ProductPerformanceAnalyticsWidget extends Widget
         if ($this->productType !== 'all') {
             if ($this->productType === 'merchandise') {
                 $productsQuery->whereIn('type', ['merchandise', 'physical']);
+            } elseif ($this->productType === 'digital_product') {
+                $productsQuery->whereIn('type', ['digital_product', 'digital']);
             } else {
                 $productsQuery->where('type', $this->productType);
             }
@@ -222,10 +224,10 @@ class ProductPerformanceAnalyticsWidget extends Widget
             'topProduct' => $topProduct,
             'typeOptions' => [
                 'all' => 'Semua Tipe Produk',
-                'batch_class' => 'Kelas Batch (Full Stack)',
+                'batch_class' => 'Kelas Full Stack',
                 'short_class' => 'Short Class',
-                'digital' => 'Produk Digital',
-                'merchandise' => 'Merchandise / Fisik',
+                'digital_product' => 'Produk Digital',
+                'merchandise' => 'Produk Fisik',
             ],
             'dateRangeOptions' => [
                 'all' => 'Semua Waktu',

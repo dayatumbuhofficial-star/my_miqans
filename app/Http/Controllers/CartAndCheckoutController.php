@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Cart\HybridCartService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Shipping\ShippingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,7 @@ class CartAndCheckoutController extends Controller
             'quantity' => ['nullable', 'integer', 'min:1'],
             'batch_id' => ['nullable', 'integer'],
             'product_variant_id' => ['nullable', 'integer'],
+            'payment_scheme' => ['nullable', 'string', 'in:full,installment'],
             'redirect_to' => ['nullable', 'string'],
         ]);
 
@@ -77,6 +79,7 @@ class CartAndCheckoutController extends Controller
             quantity: (int) ($validated['quantity'] ?? 1),
             batchId: isset($validated['batch_id']) ? (int) $validated['batch_id'] : null,
             variantId: isset($validated['product_variant_id']) ? (int) $validated['product_variant_id'] : null,
+            paymentScheme: $validated['payment_scheme'] ?? null,
         );
 
         session()->flash('tracked_add_to_cart', [
@@ -121,7 +124,7 @@ class CartAndCheckoutController extends Controller
     /**
      * Display the hybrid checkout page.
      */
-    public function checkout(Request $request, HybridCartService $cart): View|RedirectResponse
+    public function checkout(Request $request, HybridCartService $cart, ShippingService $shipping): View|RedirectResponse
     {
         $cart->captureUtm($request);
 
@@ -141,6 +144,13 @@ class CartAndCheckoutController extends Controller
         $subtotal = $cart->subtotal();
         $discountAmount = $cart->calculateDiscount($subtotal, $appliedCoupon);
 
+        $hasMerchandise = $cart->hasMerchandise();
+        $totalWeightGrams = $hasMerchandise ? $cart->totalWeightGrams() : 0;
+        $selectedDestination = (string) old('shipping_destination', 'bandung');
+        $destinationOptions = ShippingService::destinationOptions();
+        $courierOptions = $hasMerchandise ? $shipping->calculateRates($totalWeightGrams, $selectedDestination) : [];
+        $ratesMatrix = $hasMerchandise ? $shipping->ratesMatrix($totalWeightGrams) : [];
+
         $activeChannels = PaymentChannel::with('paymentGateway')
             ->where('is_active', true)
             ->whereHas('paymentGateway', fn ($q) => $q->where('is_active', true))
@@ -154,8 +164,12 @@ class CartAndCheckoutController extends Controller
             'subtotal' => $subtotal,
             'appliedCoupon' => $appliedCoupon,
             'discountAmount' => $discountAmount,
-            'hasMerchandise' => $cart->hasMerchandise(),
-            'courierOptions' => self::courierOptions(),
+            'hasMerchandise' => $hasMerchandise,
+            'totalWeightGrams' => $totalWeightGrams,
+            'destinationOptions' => $destinationOptions,
+            'selectedDestination' => $selectedDestination,
+            'courierOptions' => $courierOptions,
+            'ratesMatrix' => $ratesMatrix,
             'automaticChannels' => $automaticChannels,
             'manualChannels' => $manualChannels,
             'cartCount' => $cart->count(),
@@ -198,7 +212,8 @@ class CartAndCheckoutController extends Controller
     public function processCheckout(
         Request $request,
         HybridCartService $cart,
-        PaymentGatewayManager $gatewayManager
+        PaymentGatewayManager $gatewayManager,
+        ShippingService $shipping
     ): RedirectResponse {
         $items = $cart->items();
         if (empty($items)) {
@@ -221,6 +236,7 @@ class CartAndCheckoutController extends Controller
 
         if ($hasMerchandise) {
             $rules['shipping_address'] = ['required', 'string', 'min:10'];
+            $rules['shipping_destination'] = ['nullable', 'string'];
             $rules['courier'] = ['required', 'string'];
         }
 
@@ -259,10 +275,10 @@ class CartAndCheckoutController extends Controller
         $subtotal = $cart->subtotal();
         $discountAmount = $cart->calculateDiscount($subtotal, $coupon);
 
-        $courierOptions = self::courierOptions();
+        $selectedDestination = $hasMerchandise ? (string) ($validated['shipping_destination'] ?? 'bandung') : null;
         $selectedCourier = $hasMerchandise ? ($validated['courier'] ?? 'JNE REG') : null;
-        $shippingCost = ($hasMerchandise && isset($courierOptions[$selectedCourier]))
-            ? (float) $courierOptions[$selectedCourier]['cost']
+        $shippingCost = $hasMerchandise
+            ? $shipping->resolveCourierCost((string) $selectedCourier, $cart->totalWeightGrams(), $selectedDestination)
             : 0.0;
 
         $grandTotal = max(0.0, ($subtotal - $discountAmount) + $shippingCost);
@@ -326,6 +342,7 @@ class CartAndCheckoutController extends Controller
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'subtotal' => $item['subtotal'],
+                    'payment_scheme' => $item['payment_scheme'] ?? 'full',
                 ]);
             }
 

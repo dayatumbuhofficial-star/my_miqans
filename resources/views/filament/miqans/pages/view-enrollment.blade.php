@@ -8,7 +8,13 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider"
                               style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
-                            {{ $enrollment->batch ? $enrollment->batch->name . ' (' . $enrollment->batch->code . ')' : 'Program Short Class' }}
+                            @if ($enrollment->batch)
+                                {{ $enrollment->batch->name }} ({{ $enrollment->batch->code }})
+                            @elseif ($enrollment->product?->type === 'digital_product')
+                                Produk Digital{{ $enrollment->product?->category ? ' • ' . $enrollment->product->category->name : '' }}
+                            @else
+                                Program Short Class
+                            @endif
                         </span>
                         <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                             Status: {{ strtoupper($enrollment->status) }}
@@ -24,6 +30,21 @@
                     @endif
 
                     <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                        @if ($enrollment->product?->type === 'digital_product')
+                            @if ($enrollment->product->digital_file_path)
+                                <a href="{{ route('miqans.enrollments.digital-download', $enrollment) }}"
+                                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                                   style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                    <span>📥 Unduh File E-Book / Produk Digital</span>
+                                </a>
+                            @endif
+                            @if ($enrollment->product->digital_access_url)
+                                <a href="{{ $enrollment->product->digital_access_url }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition">
+                                    <span>🚀 Buka Akses E-Learning →</span>
+                                </a>
+                            @endif
+                        @endif
                         @if ($enrollment->certificate)
                             <a href="{{ route('miqans.certificates.download', $enrollment->certificate) }}"
                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"

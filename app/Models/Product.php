@@ -4,22 +4,37 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
     use HasFactory;
 
+    public const PARENT_TYPES = [
+        'batch_class' => 'Kelas Full Stack',
+        'short_class' => 'Short Class',
+        'digital_product' => 'Produk Digital',
+        'merchandise' => 'Produk Fisik',
+    ];
+
     protected $fillable = [
         'name',
         'slug',
         'type',
+        'product_category_id',
         'description',
         'thumbnail',
         'price',
         'has_monthly_billing',
         'monthly_fee',
         'billing_months',
+        'duration_months',
+        'allow_full_payment',
+        'allow_installment',
+        'digital_file_path',
+        'digital_access_url',
         'is_active',
         'is_alumni_only',
     ];
@@ -31,9 +46,59 @@ class Product extends Model
             'has_monthly_billing' => 'boolean',
             'monthly_fee' => 'decimal:2',
             'billing_months' => 'integer',
+            'duration_months' => 'integer',
+            'allow_full_payment' => 'boolean',
+            'allow_installment' => 'boolean',
             'is_active' => 'boolean',
             'is_alumni_only' => 'boolean',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function parentTypeOptions(): array
+    {
+        return self::PARENT_TYPES;
+    }
+
+    public static function parentTypeLabel(?string $type): string
+    {
+        return self::PARENT_TYPES[$type] ?? Str::headline((string) $type);
+    }
+
+    public function getParentTypeLabelAttribute(): string
+    {
+        return static::parentTypeLabel($this->type);
+    }
+
+    /**
+     * Whether installment/SPP payment is enabled for this product.
+     */
+    public function supportsInstallment(): bool
+    {
+        if (! in_array($this->type, ['batch_class', 'short_class'], true)) {
+            return false;
+        }
+
+        $months = $this->effectiveBillingMonths();
+
+        return ((bool) $this->allow_installment || (bool) $this->has_monthly_billing)
+            && $months > 0
+            && (float) $this->monthly_fee > 0;
+    }
+
+    /**
+     * Effective billing months fallback (billing_months or duration_months).
+     */
+    public function effectiveBillingMonths(): int
+    {
+        return (int) ($this->billing_months ?: $this->duration_months ?: 0);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class, 'product_category_id');
     }
 
     public function variants(): HasMany

@@ -88,18 +88,44 @@ class HybridCartService
     }
 
     /**
-     * Add a product (Batch Class, Short Class, or Merchandise) to the hybrid cart.
+     * Total weight in grams for all physical merchandise items in the cart.
+     */
+    public function totalWeightGrams(): int
+    {
+        $total = 0;
+
+        foreach ($this->items() as $item) {
+            if (($item['product_type'] ?? '') !== 'merchandise') {
+                continue;
+            }
+
+            $weightPerUnit = (int) ($item['weight_grams'] ?? 0);
+            if ($weightPerUnit <= 0 && ! empty($item['product_variant_id'])) {
+                $variant = ProductVariant::find($item['product_variant_id']);
+                $weightPerUnit = (int) ($variant?->weight_grams ?? 250);
+            }
+
+            $total += max(1, $weightPerUnit) * max(1, (int) ($item['quantity'] ?? 1));
+        }
+
+        return $total;
+    }
+
+    /**
+     * Add a product (Kelas Full Stack, Short Class, Produk Digital, or Produk Fisik) to the hybrid cart.
      */
     public function add(
         Product $product,
         int $quantity = 1,
         ?int $batchId = null,
-        ?int $variantId = null
+        ?int $variantId = null,
+        ?string $paymentScheme = null
     ): string {
         $quantity = max(1, $quantity);
         $batch = null;
         $variant = null;
         $unitPrice = (float) $product->price;
+        $resolvedScheme = 'full';
 
         if ($product->type === 'batch_class') {
             if (! $batchId) {
@@ -120,12 +146,17 @@ class HybridCartService
             }
 
             $quantity = 1; // Class enrollment is 1 per student order item
+            $resolvedScheme = $this->resolvePaymentScheme($product, $paymentScheme);
         } elseif ($product->type === 'short_class') {
             $quantity = 1;
+            $resolvedScheme = $this->resolvePaymentScheme($product, $paymentScheme);
+        } elseif ($product->type === 'digital_product') {
+            $quantity = 1;
+            $resolvedScheme = 'full';
         } elseif ($product->type === 'merchandise') {
             if (! $variantId) {
                 throw ValidationException::withMessages([
-                    'product_variant_id' => 'Silakan pilih ukuran / varian merchandise.',
+                    'product_variant_id' => 'Silakan pilih ukuran / varian produk fisik.',
                 ]);
             }
 
@@ -136,7 +167,7 @@ class HybridCartService
 
             if (! $variant) {
                 throw ValidationException::withMessages([
-                    'product_variant_id' => 'Varian merchandise tidak ditemukan.',
+                    'product_variant_id' => 'Varian produk fisik tidak ditemukan.',
                 ]);
             }
 
@@ -150,10 +181,11 @@ class HybridCartService
         }
 
         $rowId = sprintf(
-            'p%d_b%d_v%d',
+            'p%d_b%d_v%d_%s',
             $product->id,
             $batch?->id ?? 0,
-            $variant?->id ?? 0
+            $variant?->id ?? 0,
+            $resolvedScheme
         );
 
         $items = $this->items();
@@ -172,17 +204,21 @@ class HybridCartService
                 'product_name' => $product->name,
                 'product_slug' => $product->slug,
                 'product_type' => $product->type,
+                'category_name' => $product->category?->name,
                 'thumbnail' => $product->thumbnail,
                 'batch_id' => $batch?->id,
                 'batch_name' => $batch?->name,
                 'product_variant_id' => $variant?->id,
                 'variant_name' => $variant?->name,
+                'weight_grams' => $variant ? (int) ($variant->weight_grams ?: 250) : 0,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
                 'subtotal' => $quantity * $unitPrice,
-                'has_monthly_billing' => (bool) $product->has_monthly_billing,
+                'payment_scheme' => $resolvedScheme,
+                'duration_months' => $product->duration_months ? (int) $product->duration_months : null,
+                'has_monthly_billing' => $product->supportsInstallment(),
                 'monthly_fee' => $product->monthly_fee ? (float) $product->monthly_fee : null,
-                'billing_months' => $product->billing_months ? (int) $product->billing_months : null,
+                'billing_months' => $product->effectiveBillingMonths() ?: null,
                 'is_alumni_only' => (bool) $product->is_alumni_only,
             ];
         }
@@ -190,6 +226,31 @@ class HybridCartService
         session([self::SESSION_CART_KEY => $items]);
 
         return $rowId;
+    }
+
+    /**
+     * Resolve effective payment_scheme ('full' or 'installment') for class products.
+     */
+    protected function resolvePaymentScheme(Product $product, ?string $requested): string
+    {
+        $supportsInstallment = $product->supportsInstallment();
+        $allowsFull = (bool) $product->allow_full_payment;
+
+        if ($requested === 'installment' && $supportsInstallment) {
+            return 'installment';
+        }
+
+        if ($requested === 'full' && $allowsFull) {
+            return 'full';
+        }
+
+        // Default when not explicitly specified:
+        // If product only allows installment or is a legacy batch_class with monthly SPP enabled, default to installment.
+        if ($supportsInstallment && (! $allowsFull || ($product->type === 'batch_class' && $product->has_monthly_billing))) {
+            return 'installment';
+        }
+
+        return 'full';
     }
 
     /**

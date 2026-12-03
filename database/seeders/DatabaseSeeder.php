@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             SiteSettingSeeder::class,
             PaymentGatewaySeeder::class,
             DemoCatalogSeeder::class,
+            DemoProductPillarsSeeder::class,
             DemoAcademicSeeder::class,
             DemoExamUpgradeSeeder::class,
             DemoAnnouncementSeeder::class,

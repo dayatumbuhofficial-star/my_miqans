@@ -536,4 +536,45 @@ class StudentLearningController extends Controller
             ->back()
             ->with($ok ? 'success' : 'error', $message);
     }
+
+    /**
+     * Authorized download for a purchased digital product (E-Book PDF/ZIP) in MIQANS Portal.
+     */
+    public function downloadDigitalProduct(Enrollment $enrollment)
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $isOwner = (int) $enrollment->user_id === (int) $user->id;
+        $isInternalAdmin = $user->hasAnyRole(['super_admin', 'admin_internal']);
+
+        if (! $isOwner && ! $isInternalAdmin) {
+            abort(403, 'Anda tidak memiliki izin untuk mengunduh produk digital ini.');
+        }
+
+        $enrollment->loadMissing(['product', 'order']);
+        $product = $enrollment->product;
+
+        if (! $product || $product->type !== 'digital_product' || $enrollment->status !== 'active') {
+            abort(403, 'Akses produk digital tidak aktif.');
+        }
+
+        if ($enrollment->order && $enrollment->order->payment_status !== 'paid') {
+            abort(403, 'Pembayaran produk digital belum berstatus lunas.');
+        }
+
+        $filePath = $product->digital_file_path;
+        if (blank($filePath) || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
+            if (filled($product->digital_access_url)) {
+                return redirect()->away((string) $product->digital_access_url);
+            }
+
+            abort(404, 'File produk digital belum tersedia.');
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->download(
+            $filePath,
+            basename($filePath)
+        );
+    }
 }

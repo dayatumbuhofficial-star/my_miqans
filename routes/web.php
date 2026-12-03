@@ -50,9 +50,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'showQuiz'])->name('miqans.exams.quiz.show');
     Route::post('/miqans/exams/{exam}/quiz', [StudentLearningController::class, 'submitQuiz'])->name('miqans.exams.quiz.submit');
 
-    // Authorized E-Certificate PDF & Batch Transcript PDF Downloads
+    // Authorized E-Certificate PDF, Batch Transcript PDF & Digital Product Downloads
     Route::get('/miqans/certificates/{certificate}/download', [\App\Http\Controllers\CertificateController::class, 'downloadCertificate'])->name('miqans.certificates.download');
     Route::get('/miqans/enrollments/{enrollment}/transcript', [\App\Http\Controllers\CertificateController::class, 'downloadTranscript'])->name('miqans.enrollments.transcript');
+    Route::get('/miqans/enrollments/{enrollment}/digital-download', [StudentLearningController::class, 'downloadDigitalProduct'])->name('miqans.enrollments.digital-download');
 });
 
 // Public E-Certificate QR Verification Page

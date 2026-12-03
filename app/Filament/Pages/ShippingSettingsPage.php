@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Services\SiteSettingService;
+use BackedEnum;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
+
+/**
+ * @property-read Schema $form
+ */
+class ShippingSettingsPage extends Page
+{
+    protected static ?string $slug = 'shipping-settings';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional & Marketing';
+
+    protected static ?string $navigationLabel = 'Ekspedisi & Ongkir';
+
+    protected static ?string $title = 'Pengaturan Ekspedisi & Integrasi Ongkir (Produk Fisik)';
+
+    protected static ?int $navigationSort = 4;
+
+    protected string $view = 'filament.pages.shipping-settings-page';
+
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
+    public static function canAccess(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && $user->hasAnyRole(['super_admin', 'admin_internal', 'general_affair', 'marketing']);
+    }
+
+    public function mount(SiteSettingService $settingService): void
+    {
+        $this->form->fill([
+            'shipping_provider' => (string) $settingService->get('shipping_provider', 'fallback'),
+            'shipping_api_key' => (string) $settingService->get('shipping_api_key', ''),
+            'shipping_origin_city' => (string) $settingService->get('shipping_origin_city', 'Bandung'),
+            'shipping_origin_city_id' => (string) $settingService->get('shipping_origin_city_id', '23'),
+            'shipping_origin_postal_code' => (string) $settingService->get('shipping_origin_postal_code', '40111'),
+        ]);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                Section::make('Provider Ekspedisi Modular (RajaOngkir / Biteship / Kalkulator Berat Lokal)')
+                    ->description('Jika API Key RajaOngkir atau Biteship diisi, tarif ongkir diambil secara real-time. Jika kosong, sistem otomatis menggunakan kalkulator berbasis berat gram & zona kota untuk JNE REG, J&T Express, SiCepat REG, dan AnterAja.')
+                    ->schema([
+                        Select::make('shipping_provider')
+                            ->label('Mode / Provider Ekspedisi')
+                            ->options([
+                                'fallback' => 'Kalkulator Berat & Zona Lokal (Tanpa API Key)',
+                                'rajaongkir' => 'RajaOngkir API',
+                                'biteship' => 'Biteship API',
+                            ])
+                            ->default('fallback')
+                            ->required(),
+
+                        TextInput::make('shipping_api_key')
+                            ->label('API Key Provider (RajaOngkir / Biteship)')
+                            ->password()
+                            ->revealable()
+                            ->placeholder('Kosongkan untuk menggunakan kalkulator berat otomatis')
+                            ->maxLength(255),
+
+                        TextInput::make('shipping_origin_city')
+                            ->label('Kota Asal Pengiriman')
+                            ->default('Bandung')
+                            ->required()
+                            ->maxLength(120),
+
+                        TextInput::make('shipping_origin_city_id')
+                            ->label('Origin City ID (RajaOngkir)')
+                            ->default('23')
+                            ->maxLength(30),
+
+                        TextInput::make('shipping_origin_postal_code')
+                            ->label('Kode Pos Asal (Biteship)')
+                            ->default('40111')
+                            ->maxLength(20),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    public function save(SiteSettingService $settingService): void
+    {
+        $state = $this->form->getState();
+
+        $apiKey = (string) ($state['shipping_api_key'] ?? '');
+        unset($state['shipping_api_key']);
+
+        $settingService->setMany($state, 'shipping');
+        $settingService->set('shipping_api_key', $apiKey, 'shipping', true);
+
+        Notification::make()
+            ->title('Pengaturan Ekspedisi & Ongkir berhasil disimpan!')
+            ->success()
+            ->send();
+    }
+}

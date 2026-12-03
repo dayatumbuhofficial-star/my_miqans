@@ -3,22 +3,41 @@
 @section('title', 'Checkout Hybrid — My MIQANS')
 
 @section('content')
+    @php
+        $firstCourierKey = array_key_first($courierOptions) ?? 'JNE REG';
+        $initialShippingCost = $hasMerchandise && isset($courierOptions[$firstCourierKey])
+            ? (float) $courierOptions[$firstCourierKey]['cost']
+            : 0;
+    @endphp
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12"
          x-data="{
             subtotal: {{ (float) $subtotal }},
             discount: {{ (float) $discountAmount }},
             hasMerchandise: {{ $hasMerchandise ? 'true' : 'false' }},
-            shippingCost: {{ $hasMerchandise ? 15000 : 0 }},
-            couriers: {
-                'JNE REG': 15000,
-                'J&T Express': 18000,
-                'SiCepat REG': 16000,
-                'Pickup MIQA': 0
+            ratesMatrix: @js($ratesMatrix),
+            selectedDestination: @js($selectedDestination),
+            selectedCourier: @js($firstCourierKey),
+            shippingCost: {{ $initialShippingCost }},
+            get currentCouriers() {
+                return this.ratesMatrix[this.selectedDestination] ?? {};
             },
-            selectedCourier: 'JNE REG',
+            updateDestination(dest) {
+                this.selectedDestination = dest;
+                const list = this.currentCouriers;
+                if (list[this.selectedCourier]) {
+                    this.shippingCost = Number(list[this.selectedCourier].cost ?? 0);
+                } else {
+                    const keys = Object.keys(list);
+                    if (keys.length > 0) {
+                        this.selectedCourier = keys[0];
+                        this.shippingCost = Number(list[keys[0]].cost ?? 0);
+                    }
+                }
+            },
             updateCourier(name) {
                 this.selectedCourier = name;
-                this.shippingCost = this.couriers[name] ?? 0;
+                const list = this.currentCouriers;
+                this.shippingCost = Number(list[name]?.cost ?? 0);
             },
             get grandTotal() {
                 return Math.max(0, (this.subtotal - this.discount) + (this.hasMerchandise ? this.shippingCost : 0));
@@ -109,10 +128,29 @@
                         @endauth
                     </div>
 
-                    <!-- 2. Pengiriman Merchandise (Kondisional) -->
+                    <!-- 2. Pengiriman Produk Fisik (Kondisional) -->
                     @if ($hasMerchandise)
                         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                            <h2 class="text-lg font-extrabold text-[#061E3A]">2. Alamat Pengiriman Merchandise</h2>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-lg font-extrabold text-[#061E3A]">2. Pengiriman Produk Fisik & Ekspedisi</h2>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Total Berat: {{ number_format($totalWeightGrams, 0, ',', '.') }} gram ({{ (int) max(1, ceil($totalWeightGrams / 1000)) }} kg)
+                                </span>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Kota / Provinsi Tujuan Pengiriman <span class="text-rose-600">*</span></label>
+                                <select name="shipping_destination"
+                                        x-model="selectedDestination"
+                                        @change="updateDestination($event.target.value)"
+                                        class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-[#061E3A] focus:border-[#D4AF37] focus:outline-none">
+                                    @foreach ($destinationOptions as $destKey => $destMeta)
+                                        <option value="{{ $destKey }}" {{ $selectedDestination === $destKey ? 'selected' : '' }}>
+                                            {{ $destMeta['label'] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap Penerima & No. HP <span class="text-rose-600">*</span></label>
@@ -122,7 +160,7 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Kurir Pengiriman <span class="text-rose-600">*</span></label>
+                                <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Layanan Kurir Pengiriman <span class="text-rose-600">*</span></label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     @foreach ($courierOptions as $code => $courier)
                                         <label class="flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition"
@@ -134,7 +172,8 @@
                                                        class="text-[#061E3A] focus:ring-[#D4AF37]">
                                                 <span class="text-xs sm:text-sm font-bold text-[#061E3A]">{{ $courier['label'] }}</span>
                                             </div>
-                                            <span class="text-xs font-extrabold text-[#061E3A]">
+                                            <span class="text-xs font-extrabold text-[#061E3A]"
+                                                  x-text="formatRupiah(currentCouriers['{{ $code }}']?.cost ?? {{ (float) $courier['cost'] }})">
                                                 Rp {{ number_format($courier['cost'], 0, ',', '.') }}
                                             </span>
                                         </label>
@@ -232,6 +271,13 @@
                                     @if ($item['variant_name'])
                                         <p class="text-xs text-emerald-800 font-semibold">Varian: {{ $item['variant_name'] }} (×{{ $item['quantity'] }})</p>
                                     @endif
+                                    @if (($item['payment_scheme'] ?? 'full') === 'installment' && ! empty($item['monthly_fee']))
+                                        <p class="text-xs text-amber-800 font-semibold">
+                                            Skema Cicilan/SPP: Rp {{ number_format((float) $item['monthly_fee'], 0, ',', '.') }} × {{ $item['billing_months'] }} bln
+                                        </p>
+                                    @elseif (($item['product_type'] ?? '') === 'digital_product')
+                                        <p class="text-xs text-sky-700 font-semibold">⚡ Produk Digital (Akses Instan)</p>
+                                    @endif
                                 </div>
                                 <span class="text-sm font-extrabold text-[#061E3A] shrink-0">
                                     Rp {{ number_format((float) $item['subtotal'], 0, ',', '.') }}
@@ -262,7 +308,7 @@
 
                         <div class="flex justify-between text-lg font-extrabold text-[#061E3A] border-t border-slate-200 pt-3">
                             <span>Total Tagihan</span>
-                            <span x-text="formatRupiah(grandTotal)">Rp {{ number_format(max(0, $subtotal - $discountAmount + ($hasMerchandise ? 15000 : 0)), 0, ',', '.') }}</span>
+                            <span x-text="formatRupiah(grandTotal)">Rp {{ number_format(max(0, $subtotal - $discountAmount + $initialShippingCost), 0, ',', '.') }}</span>
                         </div>
                     </div>
                 </div>
