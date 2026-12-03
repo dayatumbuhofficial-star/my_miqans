@@ -71,6 +71,7 @@ class RoleAndPermissionSeeder extends Seeder
             'Announcement',
             'Certificate',
             'AlumniProfile',
+            'MiqansCrm',
         ];
 
         $actions = [
@@ -97,6 +98,11 @@ class RoleAndPermissionSeeder extends Seeder
             }
         }
 
+        Permission::firstOrCreate([
+            'name' => 'View:BillingCountdownPage',
+            'guard_name' => 'web',
+        ]);
+
         $allPermissions = Permission::where('guard_name', 'web')->get();
 
         // 1. super_admin: semua permission
@@ -117,6 +123,8 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Order')
                 || str_ends_with($p->name, ':BillingInvoice')
                 || str_ends_with($p->name, ':NotificationLog')
+                || str_ends_with($p->name, ':MiqansCrm')
+                || $p->name === 'View:BillingCountdownPage'
         );
         $financeRole->syncPermissions($financePermissions);
 
@@ -147,6 +155,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Page')
                 || str_ends_with($p->name, ':Announcement')
                 || str_ends_with($p->name, ':AlumniProfile')
+                || str_ends_with($p->name, ':MiqansCrm')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
@@ -170,6 +179,8 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Announcement')
                 || str_ends_with($p->name, ':Certificate')
                 || str_ends_with($p->name, ':AlumniProfile')
+                || str_ends_with($p->name, ':MiqansCrm')
+                || $p->name === 'View:BillingCountdownPage'
                 || in_array($p->name, [
                     'ViewAny:Batch',
                     'View:Batch',

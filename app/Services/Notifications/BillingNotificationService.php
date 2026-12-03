@@ -25,9 +25,12 @@ class BillingNotificationService
         $invoice->loadMissing(['user', 'enrollment.product', 'enrollment.batch']);
 
         $stageLabel = match ($type) {
+            'billing_reminder_h7' => 'Pengingat Tagihan SPP (H-7 Jatuh Tempo)',
             'billing_reminder_h3' => 'Pengingat Tagihan SPP (H-3 Jatuh Tempo)',
             'billing_reminder_h0' => 'Pengingat Tagihan SPP (Jatuh Tempo Hari Ini)',
             'billing_reminder_hplus3' => 'Pemberitahuan Tagihan SPP Terlambat (H+3 Overdue)',
+            'billing_bulk_invoice' => 'Penerbitan Tagihan SPP Bulanan',
+            'billing_reminder_bulk' => 'Pengingat Tagihan SPP Bulanan',
             default => 'Pengingat Tagihan SPP Bulanan',
         };
 

@@ -39,7 +39,7 @@ class CouponResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Kupon Promo';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'code';
 

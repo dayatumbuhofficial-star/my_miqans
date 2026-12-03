@@ -21,7 +21,7 @@ class SendBillingRemindersCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Update overdue SPP billing invoices and send automated H-3, H-0, and H+3 email reminders idempotently.';
+    protected $description = 'Update overdue SPP billing invoices and send automated H-7, H-3, H-0, and H+3 email reminders idempotently.';
 
     /**
      * Execute the console command.
@@ -40,6 +40,22 @@ class SendBillingRemindersCommand extends Command
         }
 
         $sentCount = 0;
+
+        // 1b. H-7 Reminders (due_date == today + 7 days, reminded_h7_at is null)
+        $h7Date = $today->copy()->addDays(7)->toDateString();
+        $h7Invoices = BillingInvoice::with(['user', 'enrollment.product', 'enrollment.batch'])
+            ->whereIn('status', ['unpaid', 'overdue'])
+            ->whereDate('due_date', $h7Date)
+            ->whereNull('reminded_h7_at')
+            ->get();
+
+        foreach ($h7Invoices as $invoice) {
+            $log = $notificationService->sendBillingReminder($invoice, 'billing_reminder_h7');
+            if ($log->status === 'sent') {
+                $invoice->update(['reminded_h7_at' => now()]);
+                $sentCount++;
+            }
+        }
 
         // 2. H-3 Reminders (due_date == today + 3 days, reminded_h3_at is null)
         $h3Date = $today->copy()->addDays(3)->toDateString();
