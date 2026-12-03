@@ -67,6 +67,11 @@ class CartAndCheckoutController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        if (! $cart->canUserPurchaseProduct($product, Auth::user())) {
+            return redirect()->route('storefront.show', $product->slug)
+                ->with('error', 'Produk ini eksklusif untuk Alumni MIQANS. Silakan login dengan akun Alumni Anda untuk membelinya.');
+        }
+
         $cart->add(
             product: $product,
             quantity: (int) ($validated['quantity'] ?? 1),
@@ -128,6 +133,11 @@ class CartAndCheckoutController extends Controller
         $couponCode = $request->query('coupon', session(HybridCartService::SESSION_COUPON_KEY));
         $appliedCoupon = $cart->findValidCoupon($couponCode);
 
+        if ($appliedCoupon && ! $cart->isCouponEligibleForUser($appliedCoupon, Auth::user())) {
+            session()->forget(HybridCartService::SESSION_COUPON_KEY);
+            $appliedCoupon = null;
+        }
+
         $subtotal = $cart->subtotal();
         $discountAmount = $cart->calculateDiscount($subtotal, $appliedCoupon);
 
@@ -169,6 +179,12 @@ class CartAndCheckoutController extends Controller
 
         if (! $coupon) {
             return redirect()->route('checkout.index')->with('error', "Kode kupon '{$code}' tidak valid, sudah kadaluarsa, atau kuota telah habis.");
+        }
+
+        if (! $cart->isCouponEligibleForUser($coupon, Auth::user())) {
+            session()->forget(HybridCartService::SESSION_COUPON_KEY);
+
+            return redirect()->route('checkout.index')->with('error', 'Kupon ini khusus untuk Alumni MIQANS.');
         }
 
         session([HybridCartService::SESSION_COUPON_KEY => $coupon->code]);
@@ -218,6 +234,27 @@ class CartAndCheckoutController extends Controller
 
         $couponCode = $validated['coupon_code'] ?? session(HybridCartService::SESSION_COUPON_KEY);
         $coupon = $cart->findValidCoupon($couponCode);
+
+        $buyerCandidate = $isGuest
+            ? User::where('email', strtolower(trim($validated['email'])))->first()
+            : Auth::user();
+
+        $cartProductIds = collect($items)->pluck('product_id')->unique()->all();
+        $hasAlumniOnlyProduct = Product::whereIn('id', $cartProductIds)
+            ->where('is_alumni_only', true)
+            ->exists();
+
+        if ($hasAlumniOnlyProduct && (! $buyerCandidate || ! $buyerCandidate->isAlumni())) {
+            return redirect()->route('checkout.index')
+                ->with('error', 'Keranjang Anda berisi produk Eksklusif Alumni yang hanya dapat dibeli oleh Alumni MIQANS.');
+        }
+
+        if ($coupon && ! $cart->isCouponEligibleForUser($coupon, $buyerCandidate)) {
+            session()->forget(HybridCartService::SESSION_COUPON_KEY);
+
+            return redirect()->route('checkout.index')
+                ->with('error', 'Kupon ini khusus untuk Alumni MIQANS.');
+        }
 
         $subtotal = $cart->subtotal();
         $discountAmount = $cart->calculateDiscount($subtotal, $coupon);

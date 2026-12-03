@@ -94,6 +94,11 @@ class CouponResource extends Resource
                             ->label('Kupon Aktif')
                             ->default(true)
                             ->required(),
+
+                        Toggle::make('is_alumni_only')
+                            ->label('Khusus Alumni (Alumni Only)')
+                            ->helperText('Jika aktif, kupon ini hanya dapat digunakan oleh pengguna berstatus Alumni MIQANS.')
+                            ->default(false),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -136,6 +141,13 @@ class CouponResource extends Resource
                     ->label('Berlaku Sampai')
                     ->dateTime('d M Y H:i')
                     ->placeholder('Selamanya')
+                    ->sortable(),
+
+                TextColumn::make('is_alumni_only')
+                    ->label('Target')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Khusus Alumni' : 'Umum')
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
                     ->sortable(),
 
                 IconColumn::make('is_active')

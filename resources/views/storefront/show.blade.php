@@ -19,13 +19,19 @@
                     <img src="{{ asset('images/logo-miqa.png') }}" alt="{{ $product->name }}" class="h-40 w-auto drop-shadow-xl">
                 @endif
 
-                <div class="mt-6 text-center">
+                <div class="mt-6 text-center flex flex-wrap items-center justify-center gap-2">
                     @if ($product->type === 'batch_class')
                         <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-miqa-gold-gradient text-[#041428]">Program Kelas Batch Reguler</span>
                     @elseif ($product->type === 'short_class')
                         <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-sky-500 text-white">Program Short Class</span>
                     @else
                         <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Official Merchandise MIQANS</span>
+                    @endif
+
+                    @if ($product->is_alumni_only)
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-[#041428] text-[#F4D57B] border border-[#D4AF37]">
+                            ★ Eksklusif Alumni
+                        </span>
                     @endif
                 </div>
             </div>
@@ -53,6 +59,25 @@
                 </div>
 
                 <!-- Dynamic Add to Cart Form -->
+                @if ($product->is_alumni_only && (! auth()->check() || ! auth()->user()->isAlumni()))
+                    <div class="mt-8 pt-6 border-t border-slate-200">
+                        <div class="rounded-2xl border border-[#D4AF37]/50 bg-amber-50 p-5 space-y-2">
+                            <p class="text-sm font-extrabold text-[#061E3A]">★ Produk Eksklusif Alumni MIQANS</p>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                Produk ini hanya tersedia bagi pengguna yang telah berstatus <strong>Alumni MIQANS</strong> (lulus kelas batch / terdaftar di Database Alumni).
+                            </p>
+                            @guest
+                                <div class="pt-2">
+                                    <a href="{{ url('/miqans/login') }}"
+                                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#061E3A] text-[#F4D57B] text-xs font-bold hover:bg-[#08264A] transition">
+                                        Login Akun Alumni MIQANS →
+                                    </a>
+                                </div>
+                            @endguest
+                        </div>
+                    </div>
+                @endif
+
                 <form action="{{ route('cart.add') }}" method="POST" class="mt-8 pt-6 border-t border-slate-200 space-y-5">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">

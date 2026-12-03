@@ -21,6 +21,7 @@ class Product extends Model
         'monthly_fee',
         'billing_months',
         'is_active',
+        'is_alumni_only',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class Product extends Model
             'monthly_fee' => 'decimal:2',
             'billing_months' => 'integer',
             'is_active' => 'boolean',
+            'is_alumni_only' => 'boolean',
         ];
     }
 

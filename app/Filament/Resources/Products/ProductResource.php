@@ -92,6 +92,11 @@ class ProductResource extends Resource
                             ->default(true)
                             ->required(),
 
+                        Toggle::make('is_alumni_only')
+                            ->label('Khusus Alumni (Alumni Only)')
+                            ->helperText('Jika aktif, produk ini menampilkan badge Eksklusif Alumni dan hanya dapat dibeli oleh Alumni MIQANS.')
+                            ->default(false),
+
                         FileUpload::make('thumbnail')
                             ->label('Thumbnail Produk')
                             ->image()
@@ -198,6 +203,13 @@ class ProductResource extends Resource
                         'merchandise' => 'success',
                         default => 'gray',
                     }),
+
+                TextColumn::make('is_alumni_only')
+                    ->label('Akses')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Eksklusif Alumni' : 'Umum')
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
+                    ->sortable(),
 
                 IconColumn::make('is_active')
                     ->label('Aktif')

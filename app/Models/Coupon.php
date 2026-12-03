@@ -19,6 +19,7 @@ class Coupon extends Model
         'valid_from',
         'valid_until',
         'is_active',
+        'is_alumni_only',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class Coupon extends Model
             'valid_from' => 'datetime',
             'valid_until' => 'datetime',
             'is_active' => 'boolean',
+            'is_alumni_only' => 'boolean',
         ];
     }
 

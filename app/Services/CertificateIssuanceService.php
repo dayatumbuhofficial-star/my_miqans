@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AlumniProfile;
 use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -39,6 +40,17 @@ class CertificateIssuanceService
         $enrollment->update([
             'status' => 'graduated',
         ]);
+
+        if ($enrollment->user_id) {
+            AlumniProfile::firstOrCreate(
+                ['user_id' => $enrollment->user_id],
+                [
+                    'graduation_batch' => $enrollment->batch?->name ?? $enrollment->product?->name,
+                    'is_directory_visible' => true,
+                    'verified_at' => now(),
+                ]
+            );
+        }
 
         $existing = Certificate::where('enrollment_id', $enrollment->id)->first();
         $certificateNumber = $existing?->certificate_number ?? $this->generateNextCertificateNumber();

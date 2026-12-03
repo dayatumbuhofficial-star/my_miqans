@@ -66,7 +66,7 @@
                             @endif
 
                             <!-- Type Badge -->
-                            <div class="absolute top-4 left-4">
+                            <div class="absolute top-4 left-4 flex flex-wrap items-center gap-1.5">
                                 @if ($product->type === 'batch_class')
                                     <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-miqa-gold-gradient text-[#041428] shadow">
                                         Kelas Batch
@@ -78,6 +78,12 @@
                                 @else
                                     <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white shadow">
                                         Merchandise
+                                    </span>
+                                @endif
+
+                                @if ($product->is_alumni_only)
+                                    <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#041428] text-[#F4D57B] border border-[#D4AF37] shadow">
+                                        ★ Eksklusif Alumni
                                     </span>
                                 @endif
                             </div>

@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -182,6 +183,7 @@ class HybridCartService
                 'has_monthly_billing' => (bool) $product->has_monthly_billing,
                 'monthly_fee' => $product->monthly_fee ? (float) $product->monthly_fee : null,
                 'billing_months' => $product->billing_months ? (int) $product->billing_months : null,
+                'is_alumni_only' => (bool) $product->is_alumni_only,
             ];
         }
 
@@ -293,5 +295,29 @@ class HybridCartService
         }
 
         return min($subtotal, max(0.0, $discount));
+    }
+
+    /**
+     * Determine whether the given user is eligible to use the coupon.
+     */
+    public function isCouponEligibleForUser(Coupon $coupon, ?User $user): bool
+    {
+        if (! $coupon->is_alumni_only) {
+            return true;
+        }
+
+        return $user !== null && $user->isAlumni();
+    }
+
+    /**
+     * Determine whether the given user is eligible to purchase the product.
+     */
+    public function canUserPurchaseProduct(Product $product, ?User $user): bool
+    {
+        if (! $product->is_alumni_only) {
+            return true;
+        }
+
+        return $user !== null && $user->isAlumni();
     }
 }

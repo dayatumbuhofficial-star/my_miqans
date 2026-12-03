@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DemoExamUpgradeSeeder::class,
             DemoAnnouncementSeeder::class,
             DemoCmsPageSeeder::class,
+            DemoAlumniSeeder::class,
         ]);
     }
 }

@@ -166,6 +166,28 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(StaffProfile::class);
     }
 
+    public function alumniProfile(): HasOne
+    {
+        return $this->hasOne(AlumniProfile::class);
+    }
+
+    /**
+     * Determine whether this user holds Alumni MIQANS status
+     * (either has an AlumniProfile record or at least one graduated Enrollment).
+     */
+    public function isAlumni(): bool
+    {
+        if ($this->relationLoaded('alumniProfile') ? $this->alumniProfile !== null : $this->alumniProfile()->exists()) {
+            return true;
+        }
+
+        if ($this->relationLoaded('enrollments')) {
+            return $this->enrollments->contains(fn (Enrollment $enrollment): bool => $enrollment->status === 'graduated');
+        }
+
+        return $this->enrollments()->where('status', 'graduated')->exists();
+    }
+
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);

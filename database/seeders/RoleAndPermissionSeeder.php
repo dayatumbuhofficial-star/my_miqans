@@ -69,6 +69,7 @@ class RoleAndPermissionSeeder extends Seeder
             'Page',
             'Announcement',
             'Certificate',
+            'AlumniProfile',
         ];
 
         $actions = [
@@ -135,7 +136,7 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $hrdRole->syncPermissions($hrdPermissions);
 
-        // 6. marketing: akses CouponResource, ContentPlanResource, TrackingPixelResource, PageResource, AnnouncementResource, & lihat ProductResource + OrderResource (UTM tracking)
+        // 6. marketing: akses CouponResource, ContentPlanResource, TrackingPixelResource, PageResource, AnnouncementResource, AlumniProfileResource, & lihat ProductResource + OrderResource (UTM tracking)
         $marketingRole = Role::findByName('marketing', 'web');
         $marketingPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':Coupon')
@@ -143,6 +144,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':TrackingPixel')
                 || str_ends_with($p->name, ':Page')
                 || str_ends_with($p->name, ':Announcement')
+                || str_ends_with($p->name, ':AlumniProfile')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
@@ -157,7 +159,7 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $mentorRole->syncPermissions($mentorPermissions);
 
-        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, AnnouncementResource, CertificateResource, dan EnrollmentResource
+        // 8. ketua_protokoler: akses BatchResource, LearningSessionResource, ExamResource, AnnouncementResource, CertificateResource, AlumniProfileResource, dan EnrollmentResource
         $ketuaProtokolerRole = Role::findByName('ketua_protokoler', 'web');
         $ketuaProtokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
@@ -165,6 +167,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Enrollment')
                 || str_ends_with($p->name, ':Announcement')
                 || str_ends_with($p->name, ':Certificate')
+                || str_ends_with($p->name, ':AlumniProfile')
                 || in_array($p->name, [
                     'ViewAny:Batch',
                     'View:Batch',
