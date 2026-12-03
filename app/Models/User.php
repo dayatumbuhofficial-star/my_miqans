@@ -237,4 +237,21 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasMany(ContentPlan::class, 'pic_id');
     }
+
+    public function communityGroupMemberships(): HasMany
+    {
+        return $this->hasMany(CommunityGroupMember::class);
+    }
+
+    public function communityGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(CommunityGroup::class, 'community_group_members')
+            ->withPivot(['role', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function communityMessages(): HasMany
+    {
+        return $this->hasMany(CommunityMessage::class);
+    }
 }

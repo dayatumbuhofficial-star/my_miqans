@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\CommunityMembershipService;
 use App\Services\FinanceLedgerService;
 use App\Services\Notifications\BillingNotificationService;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +111,8 @@ class OrderFulfillmentService
                     ]
                 );
 
+                app(CommunityMembershipService::class)->syncUserAfterEnrollment($enrollment);
+
                 $isInstallment = ($item->payment_scheme === 'installment');
                 $months = $product->effectiveBillingMonths();
 
@@ -144,7 +147,7 @@ class OrderFulfillmentService
 
             // 1b. Digital Product Instant Auto-Fulfillment (Active Enrollment in /miqans)
             if ($product->type === 'digital_product') {
-                Enrollment::firstOrCreate(
+                $digitalEnrollment = Enrollment::firstOrCreate(
                     [
                         'user_id' => $lockedOrder->user_id,
                         'product_id' => $product->id,
@@ -156,6 +159,8 @@ class OrderFulfillmentService
                         'enrolled_at' => now(),
                     ]
                 );
+
+                app(CommunityMembershipService::class)->syncUserAfterEnrollment($digitalEnrollment);
             }
 
             // 2. Merchandise Stock Deduction & StockMovement Log

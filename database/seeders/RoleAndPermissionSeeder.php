@@ -74,6 +74,7 @@ class RoleAndPermissionSeeder extends Seeder
             'MiqansCrm',
             'CashAccount',
             'CashTransaction',
+            'CommunityGroup',
         ];
 
         $actions = [
@@ -166,6 +167,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Announcement')
                 || str_ends_with($p->name, ':AlumniProfile')
                 || str_ends_with($p->name, ':MiqansCrm')
+                || str_ends_with($p->name, ':CommunityGroup')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);
@@ -176,6 +178,7 @@ class RoleAndPermissionSeeder extends Seeder
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':Exam')
                 || str_ends_with($p->name, ':Announcement')
+                || str_ends_with($p->name, ':CommunityGroup')
                 || in_array($p->name, ['ViewAny:Certificate', 'View:Certificate', 'ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
         );
         $mentorRole->syncPermissions($mentorPermissions);
@@ -190,6 +193,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Certificate')
                 || str_ends_with($p->name, ':AlumniProfile')
                 || str_ends_with($p->name, ':MiqansCrm')
+                || str_ends_with($p->name, ':CommunityGroup')
                 || $p->name === 'View:BillingCountdownPage'
                 || in_array($p->name, [
                     'ViewAny:Batch',
@@ -205,6 +209,7 @@ class RoleAndPermissionSeeder extends Seeder
         $protokolerRole = Role::findByName('protokoler', 'web');
         $protokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
+                || str_ends_with($p->name, ':CommunityGroup')
                 || in_array($p->name, [
                     'ViewAny:Enrollment',
                     'View:Enrollment',
