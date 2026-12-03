@@ -47,4 +47,9 @@ class Page extends Model
     {
         return $this->sections()->where('is_visible', true);
     }
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_published', true);
+    }
 }

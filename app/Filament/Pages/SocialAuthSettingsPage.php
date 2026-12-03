@@ -25,7 +25,7 @@ class SocialAuthSettingsPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Web Setup';
+    protected static string|UnitEnum|null $navigationGroup = 'Web Setup & Akses';
 
     protected static ?string $navigationLabel = 'Social Login (OAuth)';
 

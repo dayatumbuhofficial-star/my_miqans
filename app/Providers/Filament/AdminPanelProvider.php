@@ -2,13 +2,17 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\AcademicOverviewStatsWidget;
 use App\Filament\Widgets\FinancialOverviewWidget;
+use App\Filament\Widgets\PendingActionsWidget;
+use App\Filament\Widgets\ProductPerformanceAnalyticsWidget;
 use App\Services\SiteSettingService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -38,6 +42,26 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarFullyCollapsibleOnDesktop()
+            ->collapsibleNavigationGroups()
+            ->navigationGroups([
+                NavigationGroup::make('CRM & Penjualan')
+                    ->collapsible(),
+                NavigationGroup::make('Produk & Program')
+                    ->collapsible(),
+                NavigationGroup::make('Akademik & LMS')
+                    ->collapsible()
+                    ->collapsed(),
+                NavigationGroup::make('Keuangan')
+                    ->collapsible()
+                    ->collapsed(),
+                NavigationGroup::make('Operasional & Marketing')
+                    ->collapsible()
+                    ->collapsed(),
+                NavigationGroup::make('Web Setup & Akses')
+                    ->collapsible()
+                    ->collapsed(),
+            ])
             ->colors([
                 'primary' => Color::hex('#D4AF37'),
             ])
@@ -49,13 +73,16 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 FinancialOverviewWidget::class,
-                \App\Filament\Widgets\AcademicOverviewStatsWidget::class,
-                \App\Filament\Widgets\PendingActionsWidget::class,
+                AcademicOverviewStatsWidget::class,
+                ProductPerformanceAnalyticsWidget::class,
+                PendingActionsWidget::class,
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])
             ->plugins([
-                FilamentShieldPlugin::make(),
+                FilamentShieldPlugin::make()
+                    ->navigationGroup('Web Setup & Akses')
+                    ->navigationSort(7),
             ])
             ->middleware([
                 EncryptCookies::class,

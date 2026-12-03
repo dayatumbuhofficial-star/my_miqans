@@ -15,29 +15,29 @@ class SiteSettingService
     /**
      * Default navigation items for the Storefront header navbar.
      *
-     * @return array<int, array{label: string, url: string, open_in_new_tab: bool, is_active: bool}>
+     * @return array<int, array{label: string, link_type: string, internal_url: string, external_url: ?string, url: string, open_in_new_tab: bool, is_active: bool}>
      */
     public static function defaultNavbarItems(): array
     {
         return [
-            ['label' => 'Semua Katalog', 'url' => '/', 'open_in_new_tab' => false, 'is_active' => true],
-            ['label' => 'Kelas Batch', 'url' => '/?type=batch_class', 'open_in_new_tab' => false, 'is_active' => true],
-            ['label' => 'Short Class', 'url' => '/?type=short_class', 'open_in_new_tab' => false, 'is_active' => true],
-            ['label' => 'Merchandise', 'url' => '/?type=merchandise', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Semua Katalog', 'link_type' => 'internal', 'internal_url' => '/', 'external_url' => null, 'url' => '/', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Kelas Batch', 'link_type' => 'internal', 'internal_url' => '/?type=batch_class', 'external_url' => null, 'url' => '/?type=batch_class', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Short Class', 'link_type' => 'internal', 'internal_url' => '/?type=short_class', 'external_url' => null, 'url' => '/?type=short_class', 'open_in_new_tab' => false, 'is_active' => true],
+            ['label' => 'Merchandise', 'link_type' => 'internal', 'internal_url' => '/?type=merchandise', 'external_url' => null, 'url' => '/?type=merchandise', 'open_in_new_tab' => false, 'is_active' => true],
         ];
     }
 
     /**
      * Default quick links for the Storefront footer.
      *
-     * @return array<int, array{label: string, url: string}>
+     * @return array<int, array{label: string, link_type: string, internal_url: string, external_url: ?string, url: string}>
      */
     public static function defaultFooterLinks(): array
     {
         return [
-            ['label' => 'Katalog', 'url' => '/'],
-            ['label' => 'Portal Peserta (/miqans)', 'url' => '/miqans'],
-            ['label' => 'Internal ERP (/admin)', 'url' => '/admin'],
+            ['label' => 'Katalog', 'link_type' => 'internal', 'internal_url' => '/', 'external_url' => null, 'url' => '/'],
+            ['label' => 'Portal Peserta (/miqans)', 'link_type' => 'internal', 'internal_url' => '/miqans', 'external_url' => null, 'url' => '/miqans'],
+            ['label' => 'Internal ERP (/admin)', 'link_type' => 'internal', 'internal_url' => '/admin', 'external_url' => null, 'url' => '/admin'],
         ];
     }
 
@@ -73,6 +73,9 @@ class SiteSettingService
             // Navigation (Navbar & Footer) Group
             'navbar_items' => json_encode(static::defaultNavbarItems()),
             'navbar_cta_label' => 'Masuk / Panel MIQANS',
+            'navbar_cta_link_type' => 'internal',
+            'navbar_cta_internal_url' => '/miqans',
+            'navbar_cta_external_url' => '',
             'navbar_cta_url' => '/miqans',
             'navbar_cta_visible' => '1',
             'footer_description' => 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS',
@@ -199,25 +202,43 @@ class SiteSettingService
     }
 
     /**
-     * Get active navbar items for the public Storefront header.
+     * Get active navbar items for the public Storefront header with smart link resolution.
      *
-     * @return array<int, array{label: string, url: string, open_in_new_tab: bool, is_active: bool}>
+     * @return array<int, array<string, mixed>>
      */
     public function navbarItems(): array
     {
         $items = $this->array('navbar_items', static::defaultNavbarItems());
 
-        return array_values(array_filter($items, fn (array $item): bool => (bool) ($item['is_active'] ?? true)));
+        $active = array_values(array_filter($items, fn (array $item): bool => (bool) ($item['is_active'] ?? true)));
+
+        return array_map(fn (array $item): array => InternalLinkOptionsService::dehydrateLinkItem($item), $active);
     }
 
     /**
-     * Get footer quick links for the public Storefront footer.
+     * Get resolved Navbar CTA URL with backward compatibility.
+     */
+    public function navbarCtaUrl(): string
+    {
+        return InternalLinkOptionsService::resolveUrl(
+            $this->get('navbar_cta_link_type') ? (string) $this->get('navbar_cta_link_type') : null,
+            $this->get('navbar_cta_internal_url') ? (string) $this->get('navbar_cta_internal_url') : null,
+            $this->get('navbar_cta_external_url') ? (string) $this->get('navbar_cta_external_url') : null,
+            $this->get('navbar_cta_url') ? (string) $this->get('navbar_cta_url') : null,
+            '/miqans'
+        );
+    }
+
+    /**
+     * Get footer quick links for the public Storefront footer with smart link resolution.
      *
-     * @return array<int, array{label: string, url: string}>
+     * @return array<int, array<string, mixed>>
      */
     public function footerLinks(): array
     {
-        return $this->array('footer_links', static::defaultFooterLinks());
+        $links = $this->array('footer_links', static::defaultFooterLinks());
+
+        return array_map(fn (array $item): array => InternalLinkOptionsService::dehydrateLinkItem($item), $links);
     }
 
     /**

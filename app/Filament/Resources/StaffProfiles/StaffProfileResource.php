@@ -31,7 +31,7 @@ class StaffProfileResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Operasional & HRD';
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional & Marketing';
 
     protected static ?string $navigationLabel = 'Direktori Staf (HRD)';
 

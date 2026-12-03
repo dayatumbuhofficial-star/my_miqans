@@ -41,7 +41,7 @@ class LearningSessionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+    protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
     protected static ?string $navigationLabel = 'Sesi & Materi Belajar';
 
@@ -49,7 +49,7 @@ class LearningSessionResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Sesi & Materi Pembelajaran';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'title';
 

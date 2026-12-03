@@ -35,7 +35,7 @@ class OrderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Pembayaran';
+    protected static string|UnitEnum|null $navigationGroup = 'CRM & Penjualan';
 
     protected static ?string $navigationLabel = 'Pesanan & Verifikasi';
 
@@ -43,7 +43,7 @@ class OrderResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pesanan & Verifikasi Pembayaran';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'order_number';
 

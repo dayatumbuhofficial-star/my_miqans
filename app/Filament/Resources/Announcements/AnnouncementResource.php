@@ -37,7 +37,7 @@ class AnnouncementResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+    protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
     protected static ?string $navigationLabel = 'Pengumuman Akademi';
 

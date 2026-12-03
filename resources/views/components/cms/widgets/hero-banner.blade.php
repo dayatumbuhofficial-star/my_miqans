@@ -1,12 +1,29 @@
 @php
-    $badge = $widget->settings['badge'] ?? null;
-    $title = $widget->settings['title'] ?? 'Muslim Qur\'anic Academy Aqsyanna';
-    $subtitle = $widget->settings['subtitle'] ?? '';
-    $ctaPrimaryText = $widget->settings['cta_primary_text'] ?? null;
-    $ctaPrimaryUrl = $widget->settings['cta_primary_url'] ?? null;
-    $ctaSecondaryText = $widget->settings['cta_secondary_text'] ?? null;
-    $ctaSecondaryUrl = $widget->settings['cta_secondary_url'] ?? null;
-    $image = $widget->settings['image'] ?? null;
+    $settings = $widget->settings ?? [];
+    $badge = $settings['badge'] ?? null;
+    $title = $settings['title'] ?? 'Muslim Qur\'anic Academy Aqsyanna';
+    $subtitle = $settings['subtitle'] ?? '';
+    $ctaPrimaryText = $settings['cta_primary_text'] ?? null;
+    $ctaPrimaryUrl = \App\Services\InternalLinkOptionsService::resolveUrl(
+        $settings['cta_primary_link_type'] ?? null,
+        $settings['cta_primary_internal_url'] ?? null,
+        $settings['cta_primary_external_url'] ?? null,
+        $settings['cta_primary_url'] ?? null,
+        ''
+    );
+    $ctaPrimaryExternal = \App\Services\InternalLinkOptionsService::isExternalUrl($ctaPrimaryUrl);
+
+    $ctaSecondaryText = $settings['cta_secondary_text'] ?? null;
+    $ctaSecondaryUrl = \App\Services\InternalLinkOptionsService::resolveUrl(
+        $settings['cta_secondary_link_type'] ?? null,
+        $settings['cta_secondary_internal_url'] ?? null,
+        $settings['cta_secondary_external_url'] ?? null,
+        $settings['cta_secondary_url'] ?? null,
+        ''
+    );
+    $ctaSecondaryExternal = \App\Services\InternalLinkOptionsService::isExternalUrl($ctaSecondaryUrl);
+
+    $image = $settings['image'] ?? null;
     $imageUrl = $image ? (str_starts_with($image, 'http') ? $image : asset('storage/' . $image)) : null;
 @endphp
 
@@ -32,7 +49,8 @@
 
             <div class="flex flex-wrap items-center gap-4 pt-4">
                 @if(filled($ctaPrimaryText) && filled($ctaPrimaryUrl))
-                    <a href="{{ url($ctaPrimaryUrl) }}"
+                    <a href="{{ $ctaPrimaryExternal ? $ctaPrimaryUrl : url($ctaPrimaryUrl) }}"
+                       @if($ctaPrimaryExternal) target="_blank" rel="noopener noreferrer" @endif
                        class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm bg-gradient-to-r from-[#F4D57B] via-[#D4AF37] to-[#C89B2B] text-[#041428] shadow-lg hover:brightness-110 transition duration-200 hover:scale-[1.02] active:scale-[0.98]">
                         {{ $ctaPrimaryText }}
                         <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -42,7 +60,8 @@
                 @endif
 
                 @if(filled($ctaSecondaryText) && filled($ctaSecondaryUrl))
-                    <a href="{{ url($ctaSecondaryUrl) }}"
+                    <a href="{{ $ctaSecondaryExternal ? $ctaSecondaryUrl : url($ctaSecondaryUrl) }}"
+                       @if($ctaSecondaryExternal) target="_blank" rel="noopener noreferrer" @endif
                        class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] hover:bg-[#D4AF37]/10 transition duration-200">
                         {{ $ctaSecondaryText }}
                     </a>

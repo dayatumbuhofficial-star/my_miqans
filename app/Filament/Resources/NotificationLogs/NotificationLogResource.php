@@ -20,7 +20,7 @@ class NotificationLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Pembayaran';
+    protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
 
     protected static ?string $navigationLabel = 'Log Notifikasi';
 
@@ -28,7 +28,7 @@ class NotificationLogResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Riwayat Log Notifikasi (Email & WA)';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'type';
 

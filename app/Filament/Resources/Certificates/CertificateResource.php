@@ -33,7 +33,7 @@ class CertificateResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+    protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
     protected static ?string $navigationLabel = 'E-Sertifikat & Kelulusan';
 

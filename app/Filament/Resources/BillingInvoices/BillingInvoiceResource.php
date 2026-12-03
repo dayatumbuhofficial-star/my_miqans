@@ -36,7 +36,7 @@ class BillingInvoiceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Pembayaran';
+    protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
 
     protected static ?string $navigationLabel = 'Tagihan SPP Bulanan';
 
@@ -44,7 +44,7 @@ class BillingInvoiceResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Tagihan SPP Bulanan';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'invoice_number';
 

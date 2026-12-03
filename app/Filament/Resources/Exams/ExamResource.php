@@ -41,7 +41,7 @@ class ExamResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+    protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
     protected static ?string $navigationLabel = 'Ujian & Penilaian';
 
@@ -49,7 +49,7 @@ class ExamResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Ujian, Tugas & Penilaian Mentor';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'title';
 

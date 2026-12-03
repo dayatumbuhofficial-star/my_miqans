@@ -31,7 +31,7 @@ class ContentPlanResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional & Marketing';
 
     protected static ?string $navigationLabel = 'Content Planner';
 
@@ -39,7 +39,7 @@ class ContentPlanResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Content Planner & Kampanye Marketing';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'title';
 

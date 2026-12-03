@@ -31,7 +31,7 @@ class StockMovementResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Operasional & HRD';
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional & Marketing';
 
     protected static ?string $navigationLabel = 'Mutasi Stok (GA)';
 

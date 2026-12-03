@@ -13,7 +13,7 @@
     $navbarItems = $siteSettings->navbarItems();
     $navbarCtaVisible = $siteSettings->bool('navbar_cta_visible', true);
     $navbarCtaLabel = (string) $siteSettings->get('navbar_cta_label', 'Masuk / Panel MIQANS');
-    $navbarCtaUrl = (string) $siteSettings->get('navbar_cta_url', '/miqans');
+    $navbarCtaUrl = $siteSettings->navbarCtaUrl();
 
     $footerDescription = (string) $siteSettings->get('footer_description', 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS');
     $footerLinks = $siteSettings->footerLinks();
@@ -113,7 +113,8 @@
                     </a>
 
                     @if ($navbarCtaVisible)
-                        <a href="{{ url($navbarCtaUrl) }}"
+                        <a href="{{ \App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl) ? $navbarCtaUrl : url($navbarCtaUrl) }}"
+                           @if (\App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl)) target="_blank" rel="noopener noreferrer" @endif
                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
                             <span>{{ auth()->check() ? 'Portal MIQANS' : $navbarCtaLabel }}</span>
                         </a>
@@ -213,10 +214,16 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     @foreach ($footerLinks as $idx => $link)
+                        @php
+                            $footerUrl = (string) ($link['url'] ?? '/');
+                            $isExternalFooter = \App\Services\InternalLinkOptionsService::isExternalUrl($footerUrl);
+                        @endphp
                         @if ($idx > 0)
                             <span>•</span>
                         @endif
-                        <a href="{{ url($link['url'] ?? '/') }}" class="hover:text-[#F4D57B]">{{ $link['label'] ?? 'Link' }}</a>
+                        <a href="{{ $isExternalFooter ? $footerUrl : url($footerUrl) }}"
+                           @if ($isExternalFooter) target="_blank" rel="noopener noreferrer" @endif
+                           class="hover:text-[#F4D57B]">{{ $link['label'] ?? 'Link' }}</a>
                     @endforeach
                 </div>
             </div>

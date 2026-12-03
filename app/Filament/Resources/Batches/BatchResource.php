@@ -31,7 +31,7 @@ class BatchResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Produk';
+    protected static string|UnitEnum|null $navigationGroup = 'Produk & Program';
 
     protected static ?string $navigationLabel = 'Batch Kelas';
 

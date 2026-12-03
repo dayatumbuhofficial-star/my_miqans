@@ -6,6 +6,7 @@ use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Models\Page;
+use App\Services\InternalLinkOptionsService;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -38,7 +39,7 @@ class PageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentDuplicate;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Web Setup';
+    protected static string|UnitEnum|null $navigationGroup = 'Web Setup & Akses';
 
     protected static ?string $navigationLabel = 'Halaman CMS';
 
@@ -202,13 +203,77 @@ class PageResource extends Resource
                                                     TextInput::make('settings.badge')->label('Badge Teks (Kecil di Atas)')->placeholder('Pendaftaran Batch 9 Dibuka'),
                                                     TextInput::make('settings.title')->label('Judul Utama')->required()->placeholder('Muslim Qur\'anic Academy Aqsyanna'),
                                                     Textarea::make('settings.subtitle')->label('Subjudul / Deskripsi')->rows(3),
-                                                    Grid::make(2)->schema([
+                                                    Grid::make(3)->schema([
                                                         TextInput::make('settings.cta_primary_text')->label('Teks Tombol Utama')->placeholder('Daftar Batch 9'),
-                                                        TextInput::make('settings.cta_primary_url')->label('URL Tombol Utama')->placeholder('/?type=batch_class'),
+                                                        Select::make('settings.cta_primary_link_type')
+                                                            ->label('Tipe Link Utama')
+                                                            ->options([
+                                                                'internal' => 'Halaman Internal',
+                                                                'external' => 'Link Eksternal',
+                                                            ])
+                                                            ->default('internal')
+                                                            ->live()
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state)) {
+                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url')));
+                                                                }
+                                                            }),
+                                                        Select::make('settings.cta_primary_internal_url')
+                                                            ->label('Halaman Internal Utama')
+                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
+                                                            ->searchable()
+                                                            ->preload()
+                                                            ->visible(fn ($get): bool => ($get('settings.cta_primary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url'))) === 'internal')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state) && filled($get('settings.cta_primary_url')) && ! InternalLinkOptionsService::isExternalUrl($get('settings.cta_primary_url'))) {
+                                                                    $component->state($get('settings.cta_primary_url'));
+                                                                }
+                                                            }),
+                                                        TextInput::make('settings.cta_primary_external_url')
+                                                            ->label('URL Eksternal Utama')
+                                                            ->placeholder('https://...')
+                                                            ->visible(fn ($get): bool => ($get('settings.cta_primary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url'))) === 'external')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state) && filled($get('settings.cta_primary_url')) && InternalLinkOptionsService::isExternalUrl($get('settings.cta_primary_url'))) {
+                                                                    $component->state($get('settings.cta_primary_url'));
+                                                                }
+                                                            }),
                                                     ]),
-                                                    Grid::make(2)->schema([
+                                                    Grid::make(3)->schema([
                                                         TextInput::make('settings.cta_secondary_text')->label('Teks Tombol Kedua')->placeholder('Pelajari Kurikulum'),
-                                                        TextInput::make('settings.cta_secondary_url')->label('URL Tombol Kedua')->placeholder('/miqans'),
+                                                        Select::make('settings.cta_secondary_link_type')
+                                                            ->label('Tipe Link Kedua')
+                                                            ->options([
+                                                                'internal' => 'Halaman Internal',
+                                                                'external' => 'Link Eksternal',
+                                                            ])
+                                                            ->default('internal')
+                                                            ->live()
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state)) {
+                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url')));
+                                                                }
+                                                            }),
+                                                        Select::make('settings.cta_secondary_internal_url')
+                                                            ->label('Halaman Internal Kedua')
+                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
+                                                            ->searchable()
+                                                            ->preload()
+                                                            ->visible(fn ($get): bool => ($get('settings.cta_secondary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url'))) === 'internal')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state) && filled($get('settings.cta_secondary_url')) && ! InternalLinkOptionsService::isExternalUrl($get('settings.cta_secondary_url'))) {
+                                                                    $component->state($get('settings.cta_secondary_url'));
+                                                                }
+                                                            }),
+                                                        TextInput::make('settings.cta_secondary_external_url')
+                                                            ->label('URL Eksternal Kedua')
+                                                            ->placeholder('https://...')
+                                                            ->visible(fn ($get): bool => ($get('settings.cta_secondary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url'))) === 'external')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state) && filled($get('settings.cta_secondary_url')) && InternalLinkOptionsService::isExternalUrl($get('settings.cta_secondary_url'))) {
+                                                                    $component->state($get('settings.cta_secondary_url'));
+                                                                }
+                                                            }),
                                                     ]),
                                                     FileUpload::make('settings.image')->label('Gambar Hero (Opsional)')->image()->disk('public')->directory('cms'),
                                                 ],
@@ -266,9 +331,51 @@ class PageResource extends Resource
                                                 'cta_banner' => [
                                                     TextInput::make('settings.title')->label('Judul CTA')->required()->default('Siap Menjadi Bagian dari MIQANS?'),
                                                     Textarea::make('settings.description')->label('Deskripsi Singkat')->rows(2),
-                                                    Grid::make(2)->schema([
+                                                    Grid::make(3)->schema([
                                                         TextInput::make('settings.button_text')->label('Teks Tombol')->default('Daftar Sekarang')->required(),
-                                                        TextInput::make('settings.button_url')->label('URL Tombol')->default('/miqans/register')->required(),
+                                                        Select::make('settings.button_link_type')
+                                                            ->label('Tipe Link Tombol')
+                                                            ->options([
+                                                                'internal' => 'Halaman Internal',
+                                                                'external' => 'Link Eksternal',
+                                                            ])
+                                                            ->default('internal')
+                                                            ->live()
+                                                            ->required()
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state)) {
+                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type')));
+                                                                }
+                                                            }),
+                                                        Select::make('settings.button_internal_url')
+                                                            ->label('Pilih Halaman Internal')
+                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
+                                                            ->searchable()
+                                                            ->preload()
+                                                            ->default('/miqans/register')
+                                                            ->visible(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'internal')
+                                                            ->required(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'internal')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state)) {
+                                                                    $fallback = $get('settings.internal_url') ?? $get('settings.button_url');
+                                                                    if (filled($fallback) && ! InternalLinkOptionsService::isExternalUrl($fallback)) {
+                                                                        $component->state($fallback);
+                                                                    }
+                                                                }
+                                                            }),
+                                                        TextInput::make('settings.button_external_url')
+                                                            ->label('URL Link Eksternal')
+                                                            ->placeholder('https://...')
+                                                            ->visible(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'external')
+                                                            ->required(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'external')
+                                                            ->afterStateHydrated(function ($component, $state, $get) {
+                                                                if (blank($state)) {
+                                                                    $fallback = $get('settings.external_url') ?? $get('settings.button_url');
+                                                                    if (filled($fallback) && InternalLinkOptionsService::isExternalUrl($fallback)) {
+                                                                        $component->state($fallback);
+                                                                    }
+                                                                }
+                                                            }),
                                                     ]),
                                                 ],
 

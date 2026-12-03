@@ -31,7 +31,7 @@ class EnrollmentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Program & Akademik';
+    protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
     protected static ?string $navigationLabel = 'Rekap Murid & Wali Kelas';
 
@@ -39,7 +39,7 @@ class EnrollmentResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Rekap Murid & Dashboard Wali Kelas (Ketua Protokoler)';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'id';
 
