@@ -16,16 +16,21 @@ class LearningSession extends Model
         'product_id',
         'mentor_id',
         'title',
+        'meeting_number',
+        'month_number',
         'description',
         'scheduled_at',
         'attendance_token',
         'is_attendance_open',
+        'attendance_mode',
         'duty_roster',
     ];
 
     protected function casts(): array
     {
         return [
+            'meeting_number' => 'integer',
+            'month_number' => 'integer',
             'scheduled_at' => 'datetime',
             'is_attendance_open' => 'boolean',
             'duty_roster' => 'array',
@@ -49,7 +54,7 @@ class LearningSession extends Model
 
     public function materials(): HasMany
     {
-        return $this->hasMany(LearningMaterial::class);
+        return $this->hasMany(LearningMaterial::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function attendances(): HasMany

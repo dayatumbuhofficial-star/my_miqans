@@ -41,9 +41,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/miqans/learning-sessions/{session}/check-in', [StudentLearningController::class, 'checkIn'])->name('miqans.sessions.checkin');
     Route::get('/miqans/attendance/checkin/{token}', [StudentLearningController::class, 'checkInByQrToken'])->name('miqans.attendance.qr-checkin');
 
-    // Protokoler QR Scanner UI & Scan Check-In Endpoint (Mode 1)
+    // Protokoler QR Scanner UI, Scan Check-In & Attendance Quality CSV Export
     Route::get('/admin/learning-sessions/{session}/scan', [StudentLearningController::class, 'showScanner'])->name('admin.learning-sessions.scan');
     Route::post('/admin/learning-sessions/{session}/scan-checkin', [StudentLearningController::class, 'scanCheckIn'])->name('admin.learning-sessions.scan.checkin');
+    Route::get('/admin/attendance-quality/csv', [StudentLearningController::class, 'exportAttendanceQualityCsv'])->name('admin.attendance-quality.csv');
 
     // Online Assignment Submission & Auto-Graded Interactive Quiz in MIQANS Portal
     Route::post('/miqans/exams/{exam}/submit-assignment', [StudentLearningController::class, 'submitAssignment'])->name('miqans.exams.assignment.submit');

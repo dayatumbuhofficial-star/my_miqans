@@ -21,12 +21,15 @@ class Batch extends Model
         'start_date',
         'end_date',
         'status',
+        'meeting_frequency_label',
+        'meetings_per_week',
     ];
 
     protected function casts(): array
     {
         return [
             'quota' => 'integer',
+            'meetings_per_week' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
         ];

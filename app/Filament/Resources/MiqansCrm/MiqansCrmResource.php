@@ -57,7 +57,7 @@ class MiqansCrmResource extends Resource
         $user = Auth::user();
 
         return $user !== null && (
-            $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'marketing', 'ketua_protokoler'])
+            $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'marketing', 'ketua_protokoler', 'mentor'])
             || $user->can('ViewAny:MiqansCrm')
         );
     }

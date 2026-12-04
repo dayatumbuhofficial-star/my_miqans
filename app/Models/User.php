@@ -166,6 +166,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(StaffProfile::class);
     }
 
+    public function mentorProfile(): HasOne
+    {
+        return $this->hasOne(MentorProfile::class);
+    }
+
     public function alumniProfile(): HasOne
     {
         return $this->hasOne(AlumniProfile::class);

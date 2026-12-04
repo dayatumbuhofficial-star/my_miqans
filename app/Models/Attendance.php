@@ -12,6 +12,7 @@ class Attendance extends Model
 
     protected $fillable = [
         'learning_session_id',
+        'learning_material_id',
         'user_id',
         'status',
         'notes',
@@ -29,6 +30,11 @@ class Attendance extends Model
     public function learningSession(): BelongsTo
     {
         return $this->belongsTo(LearningSession::class);
+    }
+
+    public function learningMaterial(): BelongsTo
+    {
+        return $this->belongsTo(LearningMaterial::class);
     }
 
     public function user(): BelongsTo

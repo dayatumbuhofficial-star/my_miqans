@@ -167,7 +167,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
             ->get('/admin/enrollments')
             ->assertStatus(200)
             ->assertSee($student->name)
-            ->assertSee('100% (1/1 Hadir)')
+            ->assertSee('100% (4/4 Hadir)')
             ->assertSee('92.50 / 100');
     }
 

@@ -75,20 +75,35 @@
                     <h3 class="text-sm font-extrabold text-[#F4D57B] uppercase tracking-wider mb-1">Input Manual NIM / Kode QR</h3>
                     <p class="text-xs text-slate-300 mb-4">Gunakan kolom ini jika menggunakan barcode scanner USB atau ketik Nomor Induk MIQANS (contoh: <code class="text-[#F4D57B]">MQ-2026-0001</code>).</p>
 
-                    <form id="manual-scan-form" method="POST" action="{{ route('admin.learning-sessions.scan.checkin', $session) }}" class="flex flex-col sm:flex-row gap-3">
+                    <form id="manual-scan-form" method="POST" action="{{ route('admin.learning-sessions.scan.checkin', $session) }}" class="space-y-3">
                         @csrf
-                        <input type="text"
-                               id="manual-identifier-input"
-                               name="identifier"
-                               placeholder="Ketik NIM (MQ-2026-0001) atau scan token QR..."
-                               required
-                               autofocus
-                               class="flex-1 rounded-xl bg-slate-900/90 border border-white/20 px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#D4AF37]">
-                        <button type="submit"
-                                class="px-6 py-3 rounded-xl font-extrabold text-sm text-[#041428] shadow-lg transition hover:brightness-110"
-                                style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%);">
-                            Catat Hadir
-                        </button>
+                        @if (($session->attendance_mode ?? 'per_meeting') === 'per_material' && $session->materials->isNotEmpty())
+                            <div>
+                                <label class="block text-xs font-bold text-[#F4D57B] mb-1">Pilih Materi / Pelajaran yang Sedang Berlangsung:</label>
+                                <select name="learning_material_id" id="scanner-material-select"
+                                        class="w-full rounded-xl bg-slate-900/90 border border-[#D4AF37]/40 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]">
+                                    @foreach ($session->materials as $mat)
+                                        <option value="{{ $mat->id }}" {{ ($selectedMaterialId ?? null) === $mat->id ? 'selected' : '' }}>
+                                            {{ $mat->title }} {{ $mat->mentor ? '— Mentor: ' . $mat->mentor->name : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text"
+                                   id="manual-identifier-input"
+                                   name="identifier"
+                                   placeholder="Ketik NIM (MQ-2026-0001) atau scan token QR..."
+                                   required
+                                   autofocus
+                                   class="flex-1 rounded-xl bg-slate-900/90 border border-white/20 px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#D4AF37]">
+                            <button type="submit"
+                                    class="px-6 py-3 rounded-xl font-extrabold text-sm text-[#041428] shadow-lg transition hover:brightness-110"
+                                    style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%);">
+                                Catat Hadir
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>

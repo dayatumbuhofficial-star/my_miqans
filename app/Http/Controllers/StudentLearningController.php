@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamSubmission;
+use App\Models\LearningMaterial;
 use App\Models\LearningSession;
 use App\Models\StudentGrade;
 use App\Models\User;
@@ -35,6 +36,7 @@ class StudentLearningController extends Controller
     {
         $validated = $request->validate([
             'attendance_token' => ['required', 'string', 'max:16'],
+            'learning_material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
         ]);
 
         $user = Auth::user();
@@ -48,13 +50,50 @@ class StudentLearningController extends Controller
             ]);
         }
 
+        $inputToken = strtoupper(trim($validated['attendance_token']));
+
+        // Dual Mode: Per Material vs Per Meeting
+        if (($session->attendance_mode ?? 'per_meeting') === 'per_material' && ! empty($validated['learning_material_id'])) {
+            $material = LearningMaterial::where('learning_session_id', $session->id)
+                ->findOrFail((int) $validated['learning_material_id']);
+
+            if (! $material->is_attendance_open) {
+                throw ValidationException::withMessages([
+                    'attendance_token' => "Absensi untuk materi '{$material->title}' belum dibuka atau sudah ditutup.",
+                ]);
+            }
+
+            $expectedToken = strtoupper(trim((string) $material->attendance_token));
+            if (blank($expectedToken) || $inputToken !== $expectedToken) {
+                throw ValidationException::withMessages([
+                    'attendance_token' => 'Kode token absensi materi tidak valid.',
+                ]);
+            }
+
+            Attendance::updateOrCreate(
+                [
+                    'learning_session_id' => $session->id,
+                    'learning_material_id' => $material->id,
+                    'user_id' => $user->id,
+                ],
+                [
+                    'status' => 'hadir',
+                    'recorded_by' => $user->id,
+                    'checked_in_at' => now(),
+                ]
+            );
+
+            return redirect()
+                ->back()
+                ->with('success', "Kehadiran Anda pada materi '{$material->title}' berhasil tercatat HADIR.");
+        }
+
         if (! $session->is_attendance_open) {
             throw ValidationException::withMessages([
                 'attendance_token' => 'Sesi absensi belum dibuka atau sudah ditutup oleh Protokoler.',
             ]);
         }
 
-        $inputToken = strtoupper(trim($validated['attendance_token']));
         $expectedToken = strtoupper(trim((string) $session->attendance_token));
 
         if (blank($expectedToken) || $inputToken !== $expectedToken) {
@@ -66,6 +105,7 @@ class StudentLearningController extends Controller
         Attendance::updateOrCreate(
             [
                 'learning_session_id' => $session->id,
+                'learning_material_id' => null,
                 'user_id' => $user->id,
             ],
             [
@@ -83,16 +123,21 @@ class StudentLearningController extends Controller
     /**
      * Mode 1 (Protokoler Scanner UI): Display the camera QR scanner + manual NIM/QR input page for a learning session.
      */
-    public function showScanner(LearningSession $session): View
+    public function showScanner(Request $request, LearningSession $session): View
     {
         /** @var User|null $actor */
         $actor = Auth::user();
         abort_unless($actor !== null && $actor->hasAnyRole(self::SCANNER_ALLOWED_ROLES), 403);
 
-        $session->load(['batch', 'product', 'mentor']);
+        $session->load(['batch', 'product', 'mentor', 'materials.mentor']);
 
-        $recentAttendances = Attendance::with('user')
+        $selectedMaterialId = $request->filled('material')
+            ? (int) $request->query('material')
+            : ($session->attendance_mode === 'per_material' ? $session->materials->first()?->id : null);
+
+        $recentAttendances = Attendance::with(['user', 'learningMaterial'])
             ->where('learning_session_id', $session->id)
+            ->when($session->attendance_mode === 'per_material' && $selectedMaterialId, fn ($q) => $q->where('learning_material_id', $selectedMaterialId))
             ->where('status', 'hadir')
             ->latest('checked_in_at')
             ->take(25)
@@ -100,6 +145,7 @@ class StudentLearningController extends Controller
 
         return view('admin.learning-sessions.scanner', [
             'session' => $session,
+            'selectedMaterialId' => $selectedMaterialId,
             'recentAttendances' => $recentAttendances,
         ]);
     }
@@ -117,12 +163,23 @@ class StudentLearningController extends Controller
             'identifier' => ['nullable', 'string', 'max:128'],
             'qr_token' => ['nullable', 'string', 'max:128'],
             'nim' => ['nullable', 'string', 'max:64'],
+            'learning_material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
         ]);
 
         $rawIdentifier = trim((string) ($validated['identifier'] ?? $validated['qr_token'] ?? $validated['nim'] ?? ''));
 
         if ($rawIdentifier === '') {
             return $this->scanResponse($request, false, 'Kode QR atau NIM tidak boleh kosong.', 422);
+        }
+
+        $materialId = null;
+        if (($session->attendance_mode ?? 'per_meeting') === 'per_material' && ! empty($validated['learning_material_id'])) {
+            $material = LearningMaterial::where('learning_session_id', $session->id)
+                ->find((int) $validated['learning_material_id']);
+            if (! $material) {
+                return $this->scanResponse($request, false, 'Materi yang dipilih tidak terdaftar pada sesi ini.', 422);
+            }
+            $materialId = $material->id;
         }
 
         $normalized = strtoupper($rawIdentifier);
@@ -150,6 +207,7 @@ class StudentLearningController extends Controller
         }
 
         $existing = Attendance::where('learning_session_id', $session->id)
+            ->where('learning_material_id', $materialId)
             ->where('user_id', $student->id)
             ->first();
 
@@ -177,6 +235,7 @@ class StudentLearningController extends Controller
         $attendance = Attendance::updateOrCreate(
             [
                 'learning_session_id' => $session->id,
+                'learning_material_id' => $materialId,
                 'user_id' => $student->id,
             ],
             [
@@ -204,7 +263,7 @@ class StudentLearningController extends Controller
     }
 
     /**
-     * Mode 2 (Student QR Session Check-In via GET /miqans/attendance/checkin/{token}).
+     * Mode 2 (Student QR Session/Material Check-In via GET /miqans/attendance/checkin/{token}).
      */
     public function checkInByQrToken(Request $request, string $token, NimGeneratorService $nimService): View|Response|RedirectResponse
     {
@@ -218,6 +277,14 @@ class StudentLearningController extends Controller
             ->whereRaw('UPPER(attendance_token) = ?', [$normalizedToken])
             ->first();
 
+        $material = null;
+        if (! $session) {
+            $material = LearningMaterial::with(['learningSession.batch', 'learningSession.product'])
+                ->whereRaw('UPPER(attendance_token) = ?', [$normalizedToken])
+                ->first();
+            $session = $material?->learningSession;
+        }
+
         if (! $session) {
             return response()->view('miqans.attendance-checkin-result', [
                 'success' => false,
@@ -228,11 +295,12 @@ class StudentLearningController extends Controller
             ], 404);
         }
 
-        if (! $session->is_attendance_open) {
+        $isOpen = $material ? (bool) $material->is_attendance_open : (bool) $session->is_attendance_open;
+        if (! $isOpen) {
             return response()->view('miqans.attendance-checkin-result', [
                 'success' => false,
                 'title' => 'Sesi Absensi Telah Ditutup',
-                'message' => "Mohon maaf, sesi absensi untuk '{$session->title}' saat ini sedang ditutup oleh Protokoler.",
+                'message' => "Mohon maaf, sesi absensi untuk '" . ($material?->title ?? $session->title) . "' saat ini sedang ditutup oleh Protokoler.",
                 'session' => $session,
                 'user' => $user,
             ], 422);
@@ -252,7 +320,9 @@ class StudentLearningController extends Controller
 
         $nimService->ensureAssigned($user);
 
+        $materialId = $material?->id;
         $existing = Attendance::where('learning_session_id', $session->id)
+            ->where('learning_material_id', $materialId)
             ->where('user_id', $user->id)
             ->first();
 
@@ -263,6 +333,7 @@ class StudentLearningController extends Controller
             $attendance = Attendance::updateOrCreate(
                 [
                     'learning_session_id' => $session->id,
+                    'learning_material_id' => $materialId,
                     'user_id' => $user->id,
                 ],
                 [
@@ -274,13 +345,15 @@ class StudentLearningController extends Controller
             $alreadyCheckedIn = false;
         }
 
+        $targetLabel = $material ? $material->title : $session->title;
+
         return view('miqans.attendance-checkin-result', [
             'success' => true,
             'alreadyCheckedIn' => $alreadyCheckedIn,
             'title' => 'Absensi Berhasil Tercatat!',
             'message' => $alreadyCheckedIn
-                ? "Kehadiran Anda sudah tercatat sebelumnya pada pukul " . ($attendance->checked_in_at?->format('H:i') ?? now()->format('H:i')) . ' WIB.'
-                : "Alhamdulillah, kehadiran Anda pada sesi '{$session->title}' berhasil tercatat HADIR.",
+                ? 'Kehadiran Anda sudah tercatat sebelumnya pada pukul ' . ($attendance->checked_in_at?->format('H:i') ?? now()->format('H:i')) . ' WIB.'
+                : "Alhamdulillah, kehadiran Anda pada '{$targetLabel}' berhasil tercatat HADIR.",
             'session' => $session,
             'attendance' => $attendance,
             'user' => $user,
@@ -576,5 +649,93 @@ class StudentLearningController extends Controller
             $filePath,
             basename($filePath)
         );
+    }
+
+    /**
+     * Export Attendance Quality report as CSV (scoped automatically if viewer is a Mentor).
+     */
+    public function exportAttendanceQualityCsv(Request $request, \App\Services\AttendanceQualityService $service)
+    {
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        abort_unless($actor !== null && $actor->hasAnyRole(self::SCANNER_ALLOWED_ROLES), 403);
+
+        $report = $service->buildReport(
+            viewer: $actor,
+            batchId: $request->filled('batch_id') ? (int) $request->query('batch_id') : null,
+            mentorId: $request->filled('mentor_id') ? (int) $request->query('mentor_id') : null,
+            monthNumber: $request->filled('month_number') ? (int) $request->query('month_number') : null,
+            attendanceMode: $request->filled('attendance_mode') ? (string) $request->query('attendance_mode') : 'all',
+        );
+
+        $filename = 'Kualitas-Absensi-MIQANS-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($report): void {
+            $out = fopen('php://output', 'w');
+            if (! $out) {
+                return;
+            }
+
+            fputcsv($out, ['LAPORAN KUALITAS ABSENSI MIQANS']);
+            fputcsv($out, ['Rata-rata Kehadiran (%)', $report['kpi']['average_rate'] . '%']);
+            fputcsv($out, []);
+            fputcsv($out, ['PER PERTEMUAN']);
+            fputcsv($out, ['Pertemuan', 'Bulan', 'Program', 'Batch', 'Mode', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase (%)', 'Kualitas']);
+            foreach ($report['by_meeting'] as $row) {
+                fputcsv($out, [
+                    $row['title'],
+                    $row['month_number'] ?? '-',
+                    $row['program_name'],
+                    $row['batch_name'],
+                    $row['attendance_mode'],
+                    $row['hadir'],
+                    $row['izin'],
+                    $row['sakit'],
+                    $row['alpha'],
+                    $row['rate'] . '%',
+                    $row['quality_label'],
+                ]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['PER MATERI / PELAJARAN']);
+            fputcsv($out, ['Materi', 'Mentor', 'Pertemuan', 'Batch', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase (%)', 'Kualitas']);
+            foreach ($report['by_material'] as $row) {
+                fputcsv($out, [
+                    $row['title'],
+                    $row['mentor_name'],
+                    $row['session_title'],
+                    $row['batch_name'],
+                    $row['hadir'],
+                    $row['izin'],
+                    $row['sakit'],
+                    $row['alpha'],
+                    $row['rate'] . '%',
+                    $row['quality_label'],
+                ]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['DETAIL PER MIQANS']);
+            fputcsv($out, ['Nama MIQANS', 'NIM', 'Email', 'HP/WA', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase (%)', 'Kualitas']);
+            foreach ($report['by_miqans'] as $row) {
+                fputcsv($out, [
+                    $row['name'],
+                    $row['nim'],
+                    $row['email'],
+                    $row['phone'],
+                    $row['hadir'],
+                    $row['izin'],
+                    $row['sakit'],
+                    $row['alpha'],
+                    $row['rate'] . '%',
+                    $row['quality_label'],
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

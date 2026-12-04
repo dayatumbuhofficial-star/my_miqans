@@ -103,7 +103,7 @@ class ViewEnrollment extends ViewRecord
 
         $sessions = LearningSession::with([
             'mentor',
-            'materials',
+            'materials.mentor',
             'attendances' => fn ($q) => $q->where('user_id', $enrollment->user_id),
         ])
             ->when(

@@ -112,11 +112,26 @@ class LearningSessionResource extends Resource
                             ->required(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id'))),
 
                         TextInput::make('title')
-                            ->label('Judul Sesi / Update Pembelajaran')
+                            ->label('Judul Sesi / Pertemuan')
                             ->placeholder('Misal: Pertemuan 1 — Fondasi Public Speaking Qur\'ani')
                             ->required()
                             ->maxLength(255)
                             ->columnSpanFull(),
+
+                        TextInput::make('meeting_number')
+                            ->label('Pertemuan Ke-')
+                            ->numeric()
+                            ->minValue(1)
+                            ->placeholder('Contoh: 1, 2, 3')
+                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id'))),
+
+                        TextInput::make('month_number')
+                            ->label('Bulan Ke- (1 s/d 6)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(36)
+                            ->placeholder('Contoh: 1')
+                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id'))),
 
                         RichEditor::make('description')
                             ->label('Deskripsi & Ringkasan Materi')
@@ -126,18 +141,31 @@ class LearningSessionResource extends Resource
                     ->columnSpanFull(),
 
                 Section::make('Pengaturan Absensi Protokoler')
-                    ->description('Buka sesi absensi mandiri dengan kode token 6 karakter agar peserta dapat mengisi kehadiran di portal MIQANS.')
+                    ->description('Pilih mode absensi (1x per pertemuan atau terpisah per materi/pelajaran) dan kelola token absensi.')
                     ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                     ->schema([
+                        Select::make('attendance_mode')
+                            ->label('Mode Absensi Sesi')
+                            ->options([
+                                'per_meeting' => 'Per Pertemuan (1 Absen per Sesi)',
+                                'per_material' => 'Per Materi / Pelajaran (Absen terpisah tiap Materi di sesi ini)',
+                            ])
+                            ->default('per_meeting')
+                            ->required()
+                            ->live()
+                            ->columnSpanFull(),
+
                         Toggle::make('is_attendance_open')
-                            ->label('Buka Absensi Mandiri')
+                            ->label('Buka Absensi Mandiri (Mode Per Pertemuan)')
                             ->default(false)
-                            ->live(),
+                            ->live()
+                            ->visible(fn (Get $get): bool => ($get('attendance_mode') ?? 'per_meeting') === 'per_meeting'),
 
                         TextInput::make('attendance_token')
-                            ->label('Kode / Token Absensi (6 Karakter)')
+                            ->label('Kode / Token Absensi Sesi (6 Karakter)')
                             ->default(fn (): string => strtoupper(Str::random(6)))
                             ->maxLength(16)
+                            ->visible(fn (Get $get): bool => ($get('attendance_mode') ?? 'per_meeting') === 'per_meeting')
                             ->dehydrateStateUsing(fn (?string $state): string => filled($state) ? strtoupper(trim($state)) : strtoupper(Str::random(6)))
                             ->helperText('Token otomatis 6 karakter huruf/angka. Bagikan kepada peserta saat sesi berlangsung.'),
                     ])

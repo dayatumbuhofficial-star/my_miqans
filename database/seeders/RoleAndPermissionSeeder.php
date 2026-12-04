@@ -75,6 +75,7 @@ class RoleAndPermissionSeeder extends Seeder
             'CashAccount',
             'CashTransaction',
             'CommunityGroup',
+            'MentorProfile',
         ];
 
         $actions = [
@@ -108,6 +109,11 @@ class RoleAndPermissionSeeder extends Seeder
 
         Permission::firstOrCreate([
             'name' => 'View:FinancialReportPage',
+            'guard_name' => 'web',
+        ]);
+
+        Permission::firstOrCreate([
+            'name' => 'View:AttendanceQualityPage',
             'guard_name' => 'web',
         ]);
 
@@ -152,6 +158,7 @@ class RoleAndPermissionSeeder extends Seeder
         $hrdRole = Role::findByName('hrd', 'web');
         $hrdPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':StaffProfile')
+                || str_ends_with($p->name, ':MentorProfile')
                 || in_array($p->name, ['ViewAny:User', 'View:User', 'Create:User', 'Update:User'], true)
         );
         $hrdRole->syncPermissions($hrdPermissions);
@@ -179,7 +186,17 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':Exam')
                 || str_ends_with($p->name, ':Announcement')
                 || str_ends_with($p->name, ':CommunityGroup')
-                || in_array($p->name, ['ViewAny:Certificate', 'View:Certificate', 'ViewAny:Enrollment', 'View:Enrollment', 'ViewAny:Batch', 'View:Batch'], true)
+                || in_array($p->name, [
+                    'ViewAny:Certificate',
+                    'View:Certificate',
+                    'ViewAny:Enrollment',
+                    'View:Enrollment',
+                    'ViewAny:Batch',
+                    'View:Batch',
+                    'ViewAny:MiqansCrm',
+                    'View:MiqansCrm',
+                    'View:AttendanceQualityPage',
+                ], true)
         );
         $mentorRole->syncPermissions($mentorPermissions);
 
@@ -194,7 +211,9 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':AlumniProfile')
                 || str_ends_with($p->name, ':MiqansCrm')
                 || str_ends_with($p->name, ':CommunityGroup')
+                || str_ends_with($p->name, ':MentorProfile')
                 || $p->name === 'View:BillingCountdownPage'
+                || $p->name === 'View:AttendanceQualityPage'
                 || in_array($p->name, [
                     'ViewAny:Batch',
                     'View:Batch',
@@ -210,6 +229,7 @@ class RoleAndPermissionSeeder extends Seeder
         $protokolerPermissions = $allPermissions->filter(
             fn (Permission $p): bool => str_ends_with($p->name, ':LearningSession')
                 || str_ends_with($p->name, ':CommunityGroup')
+                || $p->name === 'View:AttendanceQualityPage'
                 || in_array($p->name, [
                     'ViewAny:Enrollment',
                     'View:Enrollment',

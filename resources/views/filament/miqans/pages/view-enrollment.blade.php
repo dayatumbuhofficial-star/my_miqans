@@ -183,17 +183,53 @@
                                         </p>
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             @foreach ($session->materials as $material)
+                                                @php
+                                                    $materialAttendance = $session->attendances->firstWhere('learning_material_id', $material->id);
+                                                @endphp
                                                 <div class="rounded-xl border border-gray-200 dark:border-white/15 p-4 flex flex-col justify-between gap-3 bg-gray-50/60 dark:bg-white/5">
                                                     <div>
-                                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                                                             <span class="px-2.5 py-0.5 rounded text-[11px] font-extrabold uppercase {{ $material->type === 'video' ? 'bg-rose-100 text-rose-800' : ($material->type === 'pdf' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900') }}">
                                                                 {{ strtoupper($material->type) }}
                                                             </span>
+                                                            @if ($material->mentor)
+                                                                <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-300">
+                                                                    Mentor: <strong>{{ $material->mentor->name }}</strong>
+                                                                </span>
+                                                            @endif
                                                         </div>
                                                         <h5 class="text-sm font-extrabold text-[#061E3A] dark:text-white">{{ $material->title }}</h5>
                                                         @if ($material->body)
                                                             <div class="mt-2 text-xs text-gray-600 dark:text-gray-300 prose prose-xs max-w-none">
                                                                 {!! $material->body !!}
+                                                            </div>
+                                                        @endif
+
+                                                        @if (($session->attendance_mode ?? 'per_meeting') === 'per_material')
+                                                            <div class="mt-3 pt-2.5 border-t border-gray-200/70 dark:border-white/10">
+                                                                @if ($materialAttendance)
+                                                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-extrabold">
+                                                                        ✓ Absen Materi: {{ strtoupper($materialAttendance->status) }}
+                                                                    </span>
+                                                                @elseif ($material->is_attendance_open)
+                                                                    <form action="{{ route('miqans.sessions.checkin', $session) }}" method="POST" class="flex flex-wrap items-center gap-2">
+                                                                        @csrf
+                                                                        <input type="hidden" name="learning_material_id" value="{{ $material->id }}">
+                                                                        <input type="text"
+                                                                               name="attendance_token"
+                                                                               required
+                                                                               maxlength="16"
+                                                                               placeholder="Token Materi"
+                                                                               class="w-28 rounded-lg border border-amber-400 bg-amber-50/40 px-2.5 py-1 text-xs font-extrabold uppercase text-[#061E3A]">
+                                                                        <button type="submit"
+                                                                                class="px-3 py-1 rounded-lg text-[11px] font-extrabold shadow"
+                                                                                style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                                                            Absen Materi
+                                                                        </button>
+                                                                    </form>
+                                                                @else
+                                                                    <span class="text-[11px] text-gray-400">Absensi materi belum dibuka</span>
+                                                                @endif
                                                             </div>
                                                         @endif
                                                     </div>
