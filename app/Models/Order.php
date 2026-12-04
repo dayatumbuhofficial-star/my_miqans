@@ -60,6 +60,11 @@ class Order extends Model
         return $this->hasOne(AffiliateCommission::class);
     }
 
+    public function creatorEarnings(): HasMany
+    {
+        return $this->hasMany(CreatorEarning::class);
+    }
+
     public function coupon(): BelongsTo
     {
         return $this->belongsTo(Coupon::class);

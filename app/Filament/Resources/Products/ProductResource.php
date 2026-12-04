@@ -11,7 +11,9 @@ use App\Filament\Resources\Products\RelationManagers\LearningSessionsRelationMan
 use App\Filament\Resources\Products\RelationManagers\VariantsRelationManager;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\CreatorMarketplaceService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -19,8 +21,10 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -304,6 +308,37 @@ class ProductResource extends Resource
                         default => 'gray',
                     }),
 
+                TextColumn::make('creator.name')
+                    ->label('Instructor / Kreator')
+                    ->placeholder('Resmi MIQA')
+                    ->badge()
+                    ->color(fn (Product $record): string => $record->creator_id ? 'info' : 'primary')
+                    ->searchable(),
+
+                TextColumn::make('approval_status')
+                    ->label('Approval')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'pending_review' => 'Menunggu Review',
+                        'rejected' => 'Ditolak',
+                        'draft' => 'Draft',
+                        default => 'Disetujui',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'pending_review' => 'warning',
+                        'rejected' => 'danger',
+                        'draft' => 'gray',
+                        default => 'success',
+                    })
+                    ->sortable(),
+
+                TextColumn::make('platform_fee_percent')
+                    ->label('Platform Fee')
+                    ->suffix('%')
+                    ->numeric(decimalPlaces: 0)
+                    ->toggleable(isToggledHiddenByDefault: false)
+                    ->sortable(),
+
                 TextColumn::make('is_alumni_only')
                     ->label('Akses')
                     ->badge()
@@ -325,6 +360,59 @@ class ProductResource extends Resource
                     ->relationship('category', 'name'),
             ])
             ->recordActions([
+                Action::make('approve_creator_course')
+                    ->label('Setujui & Tayangkan')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->visible(fn (Product $record): bool => $record->creator_id !== null && $record->approval_status !== 'approved')
+                    ->form([
+                        TextInput::make('platform_fee_percent')
+                            ->label('Platform Fee MIQA (%)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->default(fn (Product $record): float => (float) ($record->platform_fee_percent ?? 20))
+                            ->suffix('%')
+                            ->helperText('Default 20% untuk Platform MIQA, 80% bagi hasil untuk Kreator.')
+                            ->required(),
+                    ])
+                    ->action(function (Product $record, array $data): void {
+                        app(CreatorMarketplaceService::class)->approveCourse(
+                            product: $record,
+                            platformFeePercent: (float) ($data['platform_fee_percent'] ?? 20),
+                        );
+
+                        Notification::make()
+                            ->title('Kelas Kreator Disetujui & Tayang!')
+                            ->body("Kelas \"{$record->name}\" kini aktif di Storefront publik dan grup komunitasnya otomatis dibuat.")
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('reject_creator_course')
+                    ->label('Tolak Kelas')
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->visible(fn (Product $record): bool => $record->creator_id !== null && in_array($record->approval_status, ['pending_review', 'approved'], true))
+                    ->form([
+                        Textarea::make('rejection_reason')
+                            ->label('Alasan Penolakan / Catatan Revisi')
+                            ->required()
+                            ->rows(3),
+                    ])
+                    ->action(function (Product $record, array $data): void {
+                        app(CreatorMarketplaceService::class)->rejectCourse(
+                            product: $record,
+                            reason: (string) $data['rejection_reason'],
+                        );
+
+                        Notification::make()
+                            ->title('Kelas Kreator Ditolak')
+                            ->body("Catatan revisi telah dikirim ke kreator kelas \"{$record->name}\".")
+                            ->warning()
+                            ->send();
+                    }),
+
                 EditAction::make(),
                 DeleteAction::make(),
             ])

@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\AffiliateCommissionService;
 use App\Services\CommunityMembershipService;
+use App\Services\CreatorMarketplaceService;
 use App\Services\FinanceLedgerService;
 use App\Services\Notifications\BillingNotificationService;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ class OrderFulfillmentService
                 $this->fulfillOrder($payable, $wasAlreadyPaid, $verifier);
                 app(FinanceLedgerService::class)->recordOrderIncome($payable->fresh());
                 app(AffiliateCommissionService::class)->recordCommissionForPaidOrder($payable->fresh());
+                app(CreatorMarketplaceService::class)->recordEarningsForPaidOrder($payable->fresh());
                 if ($isFirstPaid || ! $wasAlreadyPaid) {
                     $shouldSendConfirmation = true;
                     $payableToNotify = $payable->fresh();

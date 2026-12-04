@@ -103,6 +103,24 @@
                                 <h3 class="text-xl font-extrabold text-[#061E3A] group-hover:text-[#C89B2B] transition">
                                     <a href="{{ route('storefront.show', $product->slug) }}">{{ $product->name }}</a>
                                 </h3>
+                                @if ($product->creator_id && $product->creator)
+                                    @php
+                                        $creatorInitials = collect(explode(' ', $product->creator->name))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+                                    @endphp
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-[#061E3A] border border-[#D4AF37]/50">
+                                            @if ($product->creator->avatarUrl())
+                                                <img src="{{ $product->creator->avatarUrl() }}" alt="{{ $product->creator->name }}" class="w-4 h-4 rounded-full object-cover">
+                                            @else
+                                                <span class="w-4 h-4 rounded-full inline-flex items-center justify-center text-[9px] bg-[#061E3A] text-[#F4D57B]">{{ $creatorInitials ?: 'K' }}</span>
+                                            @endif
+                                            <span>Kelas Kreator • Oleh {{ $product->creator->name }}</span>
+                                        </span>
+                                        @if (($product->learning_sessions_count ?? 0) > 0)
+                                            <span class="text-[11px] font-bold text-slate-500">📑 {{ $product->learning_sessions_count }} Modul</span>
+                                        @endif
+                                    </div>
+                                @endif
                                 <div class="mt-2 text-sm text-slate-600 line-clamp-3">
                                     {!! strip_tags((string) $product->description) !!}
                                 </div>

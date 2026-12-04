@@ -55,6 +55,30 @@
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-[#061E3A]">{{ $product->name }}</h1>
 
+                    @if ($product->creator_id && $product->creator)
+                        @php
+                            $creatorInitials = collect(explode(' ', $product->creator->name))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+                            $totalModules = $product->learningSessions->count();
+                            $totalMaterials = $product->learningSessions->sum(fn ($s) => $s->materials->count());
+                        @endphp
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-[#D4AF37]/60">
+                                @if ($product->creator->avatarUrl())
+                                    <img src="{{ $product->creator->avatarUrl() }}" alt="{{ $product->creator->name }}" class="w-6 h-6 rounded-full object-cover border border-[#D4AF37]">
+                                @else
+                                    <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold bg-[#061E3A] text-[#F4D57B]">{{ $creatorInitials ?: 'K' }}</span>
+                                @endif
+                                <span class="text-xs font-extrabold text-[#061E3A]">Kelas Kreator • Oleh {{ $product->creator->name }}</span>
+                            </div>
+
+                            @if ($totalModules > 0)
+                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                                    📑 {{ $totalModules }} Modul • {{ $totalMaterials }} Materi
+                                </span>
+                            @endif
+                        </div>
+                    @endif
+
                     <div class="mt-4 flex flex-wrap items-baseline gap-4">
                         <span class="text-3xl font-extrabold text-[#061E3A]">
                             Rp {{ number_format((float) $product->price, 0, ',', '.') }}

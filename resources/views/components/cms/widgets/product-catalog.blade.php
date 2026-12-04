@@ -4,7 +4,10 @@
     $filterType = $widget->settings['filter_type'] ?? 'all';
     $limit = (int) ($widget->settings['limit'] ?? 8);
 
-    $query = \App\Models\Product::where('is_active', true)->with(['batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']), 'variants']);
+    $query = \App\Models\Product::where('is_active', true)
+        ->where('approval_status', 'approved')
+        ->with(['creator', 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']), 'variants'])
+        ->withCount('learningSessions');
     if ($filterType !== 'all') {
         $query->where('type', $filterType);
     }
@@ -51,6 +54,24 @@
                             <h3 class="font-bold text-base line-clamp-2 group-hover:text-[#D4AF37] transition">
                                 <a href="{{ route('storefront.show', $product->slug) }}">{{ $product->name }}</a>
                             </h3>
+                            @if($product->creator_id && $product->creator)
+                                @php
+                                    $creatorInitials = collect(explode(' ', $product->creator->name))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+                                @endphp
+                                <div class="mt-2 flex items-center gap-2">
+                                    @if($product->creator->avatarUrl())
+                                        <img src="{{ $product->creator->avatarUrl() }}" alt="{{ $product->creator->name }}" class="w-5 h-5 rounded-full object-cover border border-[#D4AF37]">
+                                    @else
+                                        <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-extrabold bg-[#061E3A] text-[#F4D57B] border border-[#D4AF37]">{{ $creatorInitials ?: 'K' }}</span>
+                                    @endif
+                                    <span class="text-[11px] font-bold text-[#061E3A] dark:text-[#F4D57B] truncate">
+                                        Kelas Kreator • Oleh {{ $product->creator->name }}
+                                    </span>
+                                </div>
+                                @if($product->learning_sessions_count > 0)
+                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-300">📑 {{ $product->learning_sessions_count }} Modul Pembelajaran</p>
+                                @endif
+                            @endif
                             <div class="mt-2 text-lg font-extrabold text-[#D4AF37]">
                                 Rp {{ number_format($product->price, 0, ',', '.') }}
                             </div>

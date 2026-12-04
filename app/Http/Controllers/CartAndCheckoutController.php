@@ -69,6 +69,7 @@ class CartAndCheckoutController extends Controller
 
         $product = Product::where('id', $validated['product_id'])
             ->where('is_active', true)
+            ->where('approval_status', 'approved')
             ->firstOrFail();
 
         if (! $cart->canUserPurchaseProduct($product, Auth::user())) {

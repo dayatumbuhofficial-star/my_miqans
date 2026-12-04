@@ -77,6 +77,7 @@ class RoleAndPermissionSeeder extends Seeder
             'CommunityGroup',
             'MentorProfile',
             'AffiliatePayout',
+            'CreatorPayout',
         ];
 
         $actions = [
@@ -142,6 +143,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':CashAccount')
                 || str_ends_with($p->name, ':CashTransaction')
                 || str_ends_with($p->name, ':AffiliatePayout')
+                || str_ends_with($p->name, ':CreatorPayout')
                 || $p->name === 'View:BillingCountdownPage'
                 || $p->name === 'View:FinancialReportPage'
         );

@@ -33,8 +33,15 @@ class StorefrontController extends Controller
             }
         }
 
-        $productsQuery = Product::with(['category', 'variants' => fn ($q) => $q->where('is_active', true), 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])])
+        $productsQuery = Product::with([
+            'creator',
+            'category',
+            'variants' => fn ($q) => $q->where('is_active', true),
+            'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']),
+        ])
+            ->withCount('learningSessions')
             ->where('is_active', true)
+            ->where('approval_status', 'approved')
             ->latest();
 
         if (in_array($activeType, ['batch_class', 'short_class', 'digital_product', 'merchandise'], true)) {
@@ -58,12 +65,15 @@ class StorefrontController extends Controller
         $cart->captureUtm($request);
 
         $product = Product::with([
+            'creator',
             'category',
+            'learningSessions.materials',
             'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->orderBy('start_date'),
             'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id'),
         ])
             ->where('slug', $slug)
             ->where('is_active', true)
+            ->where('approval_status', 'approved')
             ->firstOrFail();
 
         return view('storefront.show', [

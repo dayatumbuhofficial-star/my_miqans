@@ -274,4 +274,19 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasMany(Order::class, 'referred_by_user_id');
     }
+
+    public function createdProducts(): HasMany
+    {
+        return $this->hasMany(Product::class, 'creator_id');
+    }
+
+    public function creatorEarnings(): HasMany
+    {
+        return $this->hasMany(CreatorEarning::class, 'creator_id');
+    }
+
+    public function creatorPayouts(): HasMany
+    {
+        return $this->hasMany(CreatorPayout::class, 'creator_id');
+    }
 }

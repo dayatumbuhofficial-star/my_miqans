@@ -6,6 +6,7 @@ use App\Models\AffiliatePayout;
 use App\Models\BillingInvoice;
 use App\Models\CashAccount;
 use App\Models\CashTransaction;
+use App\Models\CreatorPayout;
 use App\Models\FinancialCategory;
 use App\Models\Order;
 use Illuminate\Support\Carbon;
@@ -187,6 +188,50 @@ class FinanceLedgerService
             'amount' => (float) $payout->amount,
             'description' => "Pencairan Komisi Affiliate #{$payout->payout_number} — {$affiliateName} ({$payout->bank_name} {$payout->bank_account_number})",
             'reference_type' => AffiliatePayout::class,
+            'reference_id' => $payout->id,
+            'created_by' => $payout->processed_by,
+        ]);
+    }
+
+    /**
+     * Idempotently record paid CreatorPayout as an expense ('Bagi Hasil Kreator / Instructor') in cash_transactions.
+     */
+    public function recordCreatorPayoutExpense(CreatorPayout $payout, ?int $cashAccountId = null): ?CashTransaction
+    {
+        if (! Schema::hasTable('cash_transactions') || ! Schema::hasTable('cash_accounts')) {
+            return null;
+        }
+
+        if ($payout->status !== 'paid' || (float) $payout->amount <= 0) {
+            return null;
+        }
+
+        $existing = CashTransaction::where('reference_type', CreatorPayout::class)
+            ->where('reference_id', $payout->id)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $payout->loadMissing('creator');
+
+        $category = $this->resolveCategory('bagi-hasil-kreator', 'Bagi Hasil Kreator / Instructor', 'expense');
+        $account = $cashAccountId ? CashAccount::find($cashAccountId) : null;
+        $account ??= $this->defaultCashAccount();
+
+        $creatorName = $payout->creator?->name ?? 'Kreator MIQANS';
+        $txDate = ($payout->processed_at ?? now())->toDateString();
+
+        return CashTransaction::create([
+            'transaction_number' => CashTransaction::generateTransactionNumber($txDate),
+            'transaction_date' => $txDate,
+            'cash_account_id' => $account->id,
+            'financial_category_id' => $category->id,
+            'type' => 'expense',
+            'amount' => (float) $payout->amount,
+            'description' => "Pencairan Bagi Hasil Kreator #{$payout->payout_number} — {$creatorName} ({$payout->bank_name} {$payout->bank_account_number})",
+            'reference_type' => CreatorPayout::class,
             'reference_id' => $payout->id,
             'created_by' => $payout->processed_by,
         ]);

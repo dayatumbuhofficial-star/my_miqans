@@ -20,6 +20,7 @@ class Product extends Model
     ];
 
     protected $fillable = [
+        'creator_id',
         'name',
         'slug',
         'type',
@@ -36,6 +37,9 @@ class Product extends Model
         'digital_file_path',
         'digital_access_url',
         'is_active',
+        'approval_status',
+        'rejection_reason',
+        'platform_fee_percent',
         'is_alumni_only',
         'affiliate_commission_type',
         'affiliate_commission_value',
@@ -52,6 +56,7 @@ class Product extends Model
             'allow_full_payment' => 'boolean',
             'allow_installment' => 'boolean',
             'is_active' => 'boolean',
+            'platform_fee_percent' => 'decimal:2',
             'is_alumni_only' => 'boolean',
             'affiliate_commission_value' => 'decimal:2',
         ];
@@ -134,6 +139,16 @@ class Product extends Model
         return (int) ($this->billing_months ?: $this->duration_months ?: 0);
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    public function creatorEarnings(): HasMany
+    {
+        return $this->hasMany(CreatorEarning::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'product_category_id');
@@ -182,5 +197,15 @@ class Product extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeApproved($query)
+    {
+        return $query->where('approval_status', 'approved');
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_active', true)->where('approval_status', 'approved');
     }
 }
