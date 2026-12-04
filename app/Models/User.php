@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'avatar_path', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'bank_name', 'bank_account_number', 'bank_account_name', 'avatar_path', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -106,7 +106,7 @@ class User extends Authenticatable implements FilamentUser
      */
     public function ensureNimAndQrToken(): self
     {
-        if (blank($this->nim) || blank($this->member_qr_token)) {
+        if (blank($this->nim) || blank($this->member_qr_token) || blank($this->affiliate_code)) {
             app(NimGeneratorService::class)->ensureAssigned($this);
         }
 
@@ -258,5 +258,20 @@ class User extends Authenticatable implements FilamentUser
     public function communityMessages(): HasMany
     {
         return $this->hasMany(CommunityMessage::class);
+    }
+
+    public function affiliateCommissions(): HasMany
+    {
+        return $this->hasMany(AffiliateCommission::class, 'affiliate_user_id');
+    }
+
+    public function affiliatePayouts(): HasMany
+    {
+        return $this->hasMany(AffiliatePayout::class);
+    }
+
+    public function referredOrders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'referred_by_user_id');
     }
 }

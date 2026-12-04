@@ -32,6 +32,11 @@ class NimGeneratorService
             $dirty = true;
         }
 
+        if (Schema::hasColumn('users', 'affiliate_code') && blank($user->affiliate_code)) {
+            $user->affiliate_code = $this->generateUniqueAffiliateCode();
+            $dirty = true;
+        }
+
         if ($dirty && $user->exists) {
             $user->saveQuietly();
         }
@@ -79,6 +84,18 @@ class NimGeneratorService
     }
 
     /**
+     * Generate a unique affiliate referral code formatted as AFF-MIQA-XXXX.
+     */
+    public function generateUniqueAffiliateCode(): string
+    {
+        do {
+            $code = 'AFF-MIQA-' . strtoupper(Str::random(4));
+        } while (User::where('affiliate_code', $code)->exists());
+
+        return $code;
+    }
+
+    /**
      * Backfill all users holding the 'miqans' role (or having enrollments) who don't yet have a NIM or QR token.
      */
     public function backfillMiqansUsers(): int
@@ -95,6 +112,10 @@ class NimGeneratorService
             ->where(function ($q) {
                 $q->whereNull('nim')
                     ->orWhereNull('member_qr_token');
+
+                if (Schema::hasColumn('users', 'affiliate_code')) {
+                    $q->orWhereNull('affiliate_code');
+                }
             })
             ->orderBy('id')
             ->get();

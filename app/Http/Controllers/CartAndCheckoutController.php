@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\PaymentChannel;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\AffiliateCommissionService;
 use App\Services\Cart\HybridCartService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Shipping\ShippingService;
@@ -291,6 +292,7 @@ class CartAndCheckoutController extends Controller
         $grandTotal = max(0.0, ($subtotal - $discountAmount) + $shippingCost);
 
         $transaction = DB::transaction(function () use (
+            $request,
             $isGuest,
             $validated,
             $items,
@@ -334,9 +336,13 @@ class CartAndCheckoutController extends Controller
                 }
             }
 
+            $referralData = app(AffiliateCommissionService::class)->resolveReferrerFromRequest($request, $user);
+
             $order = Order::create([
                 'order_number' => 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
                 'user_id' => $user->id,
+                'referred_by_user_id' => $referralData['referrer']?->id,
+                'referral_code' => $referralData['referral_code'],
                 'coupon_id' => $coupon?->id,
                 'subtotal' => $subtotal,
                 'discount_amount' => $discountAmount,

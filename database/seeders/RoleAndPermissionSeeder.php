@@ -76,6 +76,7 @@ class RoleAndPermissionSeeder extends Seeder
             'CashTransaction',
             'CommunityGroup',
             'MentorProfile',
+            'AffiliatePayout',
         ];
 
         $actions = [
@@ -140,6 +141,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':MiqansCrm')
                 || str_ends_with($p->name, ':CashAccount')
                 || str_ends_with($p->name, ':CashTransaction')
+                || str_ends_with($p->name, ':AffiliatePayout')
                 || $p->name === 'View:BillingCountdownPage'
                 || $p->name === 'View:FinancialReportPage'
         );
@@ -175,6 +177,7 @@ class RoleAndPermissionSeeder extends Seeder
                 || str_ends_with($p->name, ':AlumniProfile')
                 || str_ends_with($p->name, ':MiqansCrm')
                 || str_ends_with($p->name, ':CommunityGroup')
+                || str_ends_with($p->name, ':AffiliatePayout')
                 || in_array($p->name, ['ViewAny:Product', 'View:Product', 'ViewAny:Order', 'View:Order'], true)
         );
         $marketingRole->syncPermissions($marketingPermissions);

@@ -132,6 +132,31 @@ class ProductResource extends Resource
                     ->columns(2)
                     ->columnSpanFull(),
 
+                Section::make('Pengaturan Komisi Affiliate')
+                    ->description('Atur besaran komisi bagi Mitra Affiliate MIQANS per penjualan lunas. Isi 0 jika produk ini non-affiliate.')
+                    ->schema([
+                        Select::make('affiliate_commission_type')
+                            ->label('Tipe Komisi Affiliate')
+                            ->options([
+                                'percent' => 'Persentase (%)',
+                                'fixed' => 'Nominal Tetap (Rp)',
+                            ])
+                            ->default('percent')
+                            ->required()
+                            ->live(),
+
+                        TextInput::make('affiliate_commission_value')
+                            ->label('Nilai Komisi')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(10)
+                            ->required()
+                            ->prefix(fn (Get $get): ?string => $get('affiliate_commission_type') === 'fixed' ? 'Rp' : null)
+                            ->suffix(fn (Get $get): ?string => $get('affiliate_commission_type') === 'percent' ? '%' : null),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+
                 Section::make('Durasi Program & Opsi Pembayaran (Lunas / Cicilan SPP)')
                     ->description('Atur durasi program (bulan) serta fleksibilitas pembayaran Lunas Sekaligus dan/atau Cicilan SPP Bulanan untuk Kelas Full Stack maupun Short Class.')
                     ->visible(fn (Get $get): bool => in_array($get('type'), ['batch_class', 'short_class'], true))

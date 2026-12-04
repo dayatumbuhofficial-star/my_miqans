@@ -50,6 +50,10 @@ class CertificateIssuanceService
                     'verified_at' => now(),
                 ]
             );
+
+            if ($enrollment->user) {
+                app(CommunityMembershipService::class)->syncAlumniGroup($enrollment->user->fresh());
+            }
         }
 
         $existing = Certificate::where('enrollment_id', $enrollment->id)->first();

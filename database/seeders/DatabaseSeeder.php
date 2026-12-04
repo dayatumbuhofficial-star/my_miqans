@@ -29,5 +29,11 @@ class DatabaseSeeder extends Seeder
             DemoCommunitySeeder::class,
             DemoMentorAndAttendanceQualitySeeder::class,
         ]);
+
+        // Ensure all miqans users have NIM, QR token, and affiliate_code backfilled
+        app(\App\Services\NimGeneratorService::class)->backfillMiqansUsers();
+
+        // Sync all existing alumni, batches, and teaching staff into community channels
+        app(\App\Services\CommunityMembershipService::class)->syncAllExistingAlumniAndStaff();
     }
 }

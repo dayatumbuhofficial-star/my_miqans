@@ -37,6 +37,8 @@ class Product extends Model
         'digital_access_url',
         'is_active',
         'is_alumni_only',
+        'affiliate_commission_type',
+        'affiliate_commission_value',
     ];
 
     protected function casts(): array
@@ -51,6 +53,7 @@ class Product extends Model
             'allow_installment' => 'boolean',
             'is_active' => 'boolean',
             'is_alumni_only' => 'boolean',
+            'affiliate_commission_value' => 'decimal:2',
         ];
     }
 
