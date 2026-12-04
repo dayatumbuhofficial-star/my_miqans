@@ -55,6 +55,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/miqans/enrollments/{enrollment}/transcript', [\App\Http\Controllers\CertificateController::class, 'downloadTranscript'])->name('miqans.enrollments.transcript');
     Route::get('/miqans/enrollments/{enrollment}/digital-download', [StudentLearningController::class, 'downloadDigitalProduct'])->name('miqans.enrollments.digital-download');
 
+    // Authorized Order PDF Invoice Download (Owner or Internal Staff)
+    Route::get('/orders/{order}/invoice', [\App\Http\Controllers\OrderInvoiceController::class, 'show'])->name('orders.invoice');
+
     // Authorized Finance & Accounting Exports (Profit & Loss PDF/CSV + Cash Ledger CSV)
     Route::get('/admin/finance/profit-loss/pdf', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossPdf'])->name('admin.finance.profit-loss.pdf');
     Route::get('/admin/finance/profit-loss/csv', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossCsv'])->name('admin.finance.profit-loss.csv');

@@ -76,4 +76,31 @@ class Order extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    /**
+     * Build status-aware WhatsApp Follow Up URL for this order.
+     */
+    public function whatsappFollowUpUrl(): ?string
+    {
+        $this->loadMissing(['user', 'items.product', 'latestPaymentTransaction']);
+
+        $phone = $this->user?->phone;
+        if (blank($phone)) {
+            return null;
+        }
+
+        $buyerName = $this->user?->name ?? 'Sahabat MIQANS';
+        $productNames = $this->items->map(fn ($i) => $i->product?->name)->filter()->implode(', ') ?: 'Program MIQA';
+        $amount = 'Rp ' . number_format((float) $this->grand_total, 0, ',', '.');
+        $payUrl = $this->latestPaymentTransaction?->payment_url ?? url('/miqans/orders');
+
+        $message = match ($this->payment_status) {
+            'pending' => "Assalamu'alaikum {$buyerName}, kami dari Tim My MIQANS ingin mengingatkan pesanan Anda #{$this->order_number} ({$productNames}) senilai {$amount} yang masih menunggu pembayaran. Silakan selesaikan pembayaran melalui tautan berikut: {$payUrl}. Terima kasih.",
+            'waiting_verification' => "Assalamu'alaikum {$buyerName}, terima kasih telah mengunggah bukti transfer untuk pesanan #{$this->order_number} ({$productNames}) senilai {$amount}. Saat ini pembayaran Anda sedang diverifikasi oleh Tim Keuangan MIQA. Mohon ditunggu ya.",
+            'paid' => "Assalamu'alaikum {$buyerName}, terima kasih atas pembayaran pesanan #{$this->order_number} ({$productNames}) yang telah LUNAS. Anda dapat langsung mengakses kelas/materi melalui Panel MIQANS (" . url('/miqans') . ')' . ($this->fulfillment_status !== 'not_required' ? ' dan memantau status pengiriman merchandise Anda di menu Pesanan Saya.' : '.'),
+            default => "Assalamu'alaikum {$buyerName}, kami dari Tim My MIQANS ingin menindaklanjuti pesanan Anda #{$this->order_number} ({$productNames}). Jika ada kendala silakan balas pesan ini.",
+        };
+
+        return \App\Support\PhoneNormalizer::whatsappUrl($phone, $message);
+    }
 }

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Cart\HybridCartService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Shipping\ShippingService;
+use App\Support\PhoneNormalizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -226,6 +227,7 @@ class CartAndCheckoutController extends Controller
         $rules = [
             'payment_channel_id' => ['required', 'integer', 'exists:payment_channels,id'],
             'coupon_code' => ['nullable', 'string'],
+            'phone' => ['nullable', 'string', 'max:30'],
         ];
 
         if ($isGuest) {
@@ -251,8 +253,13 @@ class CartAndCheckoutController extends Controller
         $couponCode = $validated['coupon_code'] ?? session(HybridCartService::SESSION_COUPON_KEY);
         $coupon = $cart->findValidCoupon($couponCode);
 
+        $normalizedPhone = PhoneNormalizer::normalize($validated['phone'] ?? null);
+
         $buyerCandidate = $isGuest
-            ? User::where('email', strtolower(trim($validated['email'])))->first()
+            ? (
+                ($normalizedPhone ? User::where('phone', $normalizedPhone)->first() : null)
+                ?? User::where('email', strtolower(trim($validated['email'])))->first()
+            )
             : Auth::user();
 
         $cartProductIds = collect($items)->pluck('product_id')->unique()->all();
@@ -295,17 +302,24 @@ class CartAndCheckoutController extends Controller
             $hasMerchandise,
             $selectedCourier,
             $channel,
-            $gatewayManager
+            $gatewayManager,
+            $normalizedPhone
         ) {
             /** @var User $user */
             if ($isGuest) {
-                $user = User::firstOrCreate(
-                    ['email' => strtolower(trim($validated['email']))],
-                    [
+                $user = ($normalizedPhone ? User::where('phone', $normalizedPhone)->first() : null)
+                    ?? User::where('email', strtolower(trim($validated['email'])))->first();
+
+                if (! $user) {
+                    $user = User::create([
                         'name' => $validated['name'],
+                        'email' => strtolower(trim($validated['email'])),
+                        'phone' => $normalizedPhone,
                         'password' => Hash::make($validated['password']),
-                    ]
-                );
+                    ]);
+                } elseif ($normalizedPhone && blank($user->phone)) {
+                    $user->update(['phone' => $normalizedPhone]);
+                }
 
                 Role::firstOrCreate(['name' => 'miqans', 'guard_name' => 'web']);
                 if (! $user->hasRole('miqans')) {
@@ -315,6 +329,9 @@ class CartAndCheckoutController extends Controller
                 Auth::login($user);
             } else {
                 $user = Auth::user();
+                if ($normalizedPhone && blank($user->phone)) {
+                    $user->update(['phone' => $normalizedPhone]);
+                }
             }
 
             $order = Order::create([

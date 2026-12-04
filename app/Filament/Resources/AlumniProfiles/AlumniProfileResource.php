@@ -6,7 +6,9 @@ use App\Filament\Resources\AlumniProfiles\Pages\CreateAlumniProfile;
 use App\Filament\Resources\AlumniProfiles\Pages\EditAlumniProfile;
 use App\Filament\Resources\AlumniProfiles\Pages\ListAlumniProfiles;
 use App\Models\AlumniProfile;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -61,6 +63,19 @@ class AlumniProfileResource extends Resource
                             ->preload()
                             ->required()
                             ->unique(ignoreRecord: true),
+
+                        TextInput::make('user_phone')
+                            ->label('Nomor Telepon / WhatsApp')
+                            ->placeholder('Contoh: 081234567890')
+                            ->tel()
+                            ->maxLength(30)
+                            ->dehydrated(true)
+                            ->afterStateHydrated(function ($component, $record): void {
+                                if ($record instanceof AlumniProfile && $record->user) {
+                                    $component->state($record->user->phone);
+                                }
+                            })
+                            ->helperText('Tersinkronisasi otomatis dengan nomor telepon/WhatsApp akun MIQANS.'),
 
                         TextInput::make('graduation_batch')
                             ->label('Angkatan / Batch Kelulusan')
@@ -124,6 +139,12 @@ class AlumniProfileResource extends Resource
                     ->weight('bold')
                     ->description(fn (AlumniProfile $record): string => $record->user?->nim ?? ($record->user?->email ?? '-')),
 
+                TextColumn::make('user.phone')
+                    ->label('No. Telepon / WA')
+                    ->placeholder('Belum diisi')
+                    ->searchable()
+                    ->copyable(),
+
                 TextColumn::make('graduation_batch')
                     ->label('Angkatan / Batch')
                     ->badge()
@@ -180,6 +201,16 @@ class AlumniProfileResource extends Resource
                     ->label('Tampil di Direktori'),
             ])
             ->recordActions([
+                Action::make('chat_wa')
+                    ->label('Chat WA')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)
+                    ->color('success')
+                    ->visible(fn (AlumniProfile $record): bool => filled($record->user?->phone))
+                    ->url(fn (AlumniProfile $record): ?string => PhoneNormalizer::whatsappUrl(
+                        $record->user?->phone,
+                        "Assalamu'alaikum {$record->user?->name}, salam silaturahmi dari Tim MIQA."
+                    ))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

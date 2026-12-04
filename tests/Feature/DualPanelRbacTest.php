@@ -120,6 +120,7 @@ class DualPanelRbacTest extends TestCase
         Livewire::test(Register::class)
             ->set('data.name', 'Peserta Baru MIQA')
             ->set('data.email', 'pesertabaru@miqa.web.id')
+            ->set('data.phone', '081234567890')
             ->set('data.password', 'password123')
             ->set('data.passwordConfirmation', 'password123')
             ->call('register')
@@ -127,5 +128,6 @@ class DualPanelRbacTest extends TestCase
 
         $newUser = User::where('email', 'pesertabaru@miqa.web.id')->firstOrFail();
         $this->assertTrue($newUser->hasRole('miqans'));
+        $this->assertSame('6281234567890', $newUser->phone);
     }
 }

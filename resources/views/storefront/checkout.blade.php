@@ -110,12 +110,18 @@
                                            class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium focus:border-[#D4AF37] focus:outline-none">
                                 </div>
                                 <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp / Telepon <span class="text-rose-600">*</span></label>
+                                    <input type="tel" name="phone" value="{{ old('phone') }}" required
+                                           placeholder="081234567890"
+                                           class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium focus:border-[#D4AF37] focus:outline-none">
+                                </div>
+                                <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Email <span class="text-rose-600">*</span></label>
                                     <input type="email" name="email" value="{{ old('email') }}" required
                                            placeholder="nama@email.com"
                                            class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium focus:border-[#D4AF37] focus:outline-none">
                                 </div>
-                                <div>
+                                <div class="sm:col-span-2">
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Password Akun Portal MIQANS <span class="text-rose-600">*</span></label>
                                     <input type="password" name="password" required minlength="8"
                                            placeholder="Minimal 8 karakter"

@@ -21,7 +21,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -97,7 +100,9 @@ class MiqansCrmResource extends Resource
                 'enrollments.batch',
                 'orders.items.product',
                 'billingInvoices',
-            ]);
+                'alumniProfile',
+            ])
+            ->withCount('orders');
     }
 
     /**
@@ -175,20 +180,34 @@ class MiqansCrmResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label('Nama & NIM')
-                    ->searchable(['name', 'nim', 'email'])
+                    ->searchable(['name', 'nim', 'email', 'phone'])
                     ->sortable()
+                    ->toggleable()
                     ->weight('bold')
                     ->description(fn (User $record): string => $record->nim ? "NIM: {$record->nim}" : 'Belum ada NIM'),
 
-                TextColumn::make('email')
-                    ->label('Kontak')
-                    ->searchable()
-                    ->description(fn (User $record): string => $record->phone ? "WA/HP: {$record->phone}" : 'No. HP belum diisi'),
+                TextColumn::make('phone')
+                    ->label('No. WA / Email')
+                    ->searchable(['phone', 'email'])
+                    ->sortable()
+                    ->toggleable()
+                    ->placeholder('HP belum diisi')
+                    ->copyable()
+                    ->description(fn (User $record): string => (string) $record->email),
+
+                TextColumn::make('orders_count')
+                    ->label('Jml Order')
+                    ->badge()
+                    ->sortable()
+                    ->toggleable()
+                    ->color(fn (int $state): string => $state > 1 ? 'success' : 'gray')
+                    ->suffix('x'),
 
                 TextColumn::make('programs_summary')
                     ->label('Program / Produk Diikuti')
                     ->badge()
                     ->separator(',')
+                    ->toggleable()
                     ->state(function (User $record): array {
                         $names = collect();
 
@@ -210,7 +229,7 @@ class MiqansCrmResource extends Resource
                             }
                         }
 
-                        $unique = $names->unique()->values()->take(4)->all();
+                        $unique = $names->unique()->values()->take(5)->all();
 
                         return empty($unique) ? ['Belum ada transaksi'] : $unique;
                     })
@@ -218,6 +237,7 @@ class MiqansCrmResource extends Resource
 
                 TextColumn::make('ltv_total')
                     ->label('Total Transaksi / LTV')
+                    ->toggleable()
                     ->state(function (User $record): float {
                         $paidOrders = (float) $record->orders->where('payment_status', 'paid')->sum('grand_total');
                         $paidSpp = (float) $record->billingInvoices->where('status', 'paid')->sum('amount');
@@ -230,6 +250,7 @@ class MiqansCrmResource extends Resource
                 TextColumn::make('spp_status')
                     ->label('Status SPP')
                     ->badge()
+                    ->toggleable()
                     ->state(function (User $record): string {
                         if ($record->billingInvoices->contains('status', 'overdue')) {
                             return 'Overdue';
@@ -250,9 +271,27 @@ class MiqansCrmResource extends Resource
                 TextColumn::make('created_at')
                     ->label('Bergabung')
                     ->date('d M Y')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
             ])
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->filtersFormColumns(3)
             ->filters([
+                SelectFilter::make('parent_type')
+                    ->label('Induk Produk')
+                    ->options(Product::parentTypeOptions())
+                    ->query(function (Builder $query, array $data): Builder {
+                        $type = $data['value'] ?? null;
+                        if (blank($type)) {
+                            return $query;
+                        }
+
+                        return $query->where(function (Builder $sub) use ($type): void {
+                            $sub->whereHas('enrollments.product', fn (Builder $pq) => $pq->where('type', $type))
+                                ->orWhereHas('orders.items.product', fn (Builder $pq) => $pq->where('type', $type));
+                        });
+                    }),
+
                 SelectFilter::make('product_id')
                     ->label('Produk Spesifik')
                     ->options(fn (): array => Product::orderBy('name')->pluck('name', 'id')->all())
@@ -280,6 +319,51 @@ class MiqansCrmResource extends Resource
                         }
 
                         return $query->whereHas('enrollments', fn (Builder $eq) => $eq->where('batch_id', $batchId));
+                    }),
+
+                SelectFilter::make('spp_status')
+                    ->label('Status SPP')
+                    ->options([
+                        'overdue' => 'Overdue (Terlambat)',
+                        'unpaid' => 'Ada Tagihan Belum Lunas',
+                        'paid' => 'Lunas / Tidak Ada Tunggakan',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        $val = $data['value'] ?? null;
+                        if ($val === 'overdue') {
+                            return $query->whereHas('billingInvoices', fn (Builder $iq) => $iq->where('status', 'overdue'));
+                        }
+                        if ($val === 'unpaid') {
+                            return $query->whereHas('billingInvoices', fn (Builder $iq) => $iq->whereIn('status', ['unpaid', 'overdue']));
+                        }
+                        if ($val === 'paid') {
+                            return $query->whereDoesntHave('billingInvoices', fn (Builder $iq) => $iq->whereIn('status', ['unpaid', 'overdue']));
+                        }
+
+                        return $query;
+                    }),
+
+                TernaryFilter::make('is_alumni')
+                    ->label('Status Alumni')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->where(function (Builder $sub): void {
+                            $sub->whereHas('alumniProfile')
+                                ->orWhereHas('enrollments', fn (Builder $eq) => $eq->where('status', 'graduated'));
+                        }),
+                        false: fn (Builder $query): Builder => $query->whereDoesntHave('alumniProfile')
+                            ->whereDoesntHave('enrollments', fn (Builder $eq) => $eq->where('status', 'graduated')),
+                    ),
+
+                Filter::make('registered_between')
+                    ->label('Rentang Tanggal Daftar')
+                    ->form([
+                        DatePicker::make('from')->label('Daftar Dari'),
+                        DatePicker::make('until')->label('Daftar Sampai'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date));
                     }),
             ])
             ->recordActions([

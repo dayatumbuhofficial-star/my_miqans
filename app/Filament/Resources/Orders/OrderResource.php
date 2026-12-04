@@ -7,12 +7,15 @@ use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\RelationManagers\ItemsRelationManager;
 use App\Models\Order;
+use App\Models\PaymentChannel;
+use App\Models\Product;
 use App\Services\Orders\OrderFulfillmentService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -24,8 +27,11 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -177,24 +183,30 @@ class OrderResource extends Resource
             ->columns([
                 TextColumn::make('order_number')
                     ->label('No. Order')
-                    ->searchable()
+                    ->searchable(['order_number'])
                     ->sortable()
+                    ->toggleable()
                     ->copyable()
-                    ->description(fn (Order $record): string => ($record->user?->name ?? '-') . ' (' . ($record->user?->email ?? '-') . ')'),
+                    ->description(fn (Order $record): string => ($record->user?->name ?? '-') . ' • ' . ($record->user?->phone ?: ($record->user?->email ?? '-'))),
 
                 TextColumn::make('latestPaymentTransaction.paymentChannel.name')
                     ->label('Metode Bayar')
                     ->placeholder('Belum Dipilih')
+                    ->sortable()
+                    ->toggleable()
                     ->description(fn (Order $record): ?string => $record->latestPaymentTransaction?->paymentGateway?->name),
 
                 TextColumn::make('grand_total')
                     ->label('Total Tagihan')
                     ->money('IDR')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('payment_status')
                     ->label('Status Bayar')
                     ->badge()
+                    ->sortable()
+                    ->toggleable()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'pending' => 'Pending',
                         'waiting_verification' => 'Menunggu Verifikasi',
@@ -214,11 +226,14 @@ class OrderResource extends Resource
                 ImageColumn::make('latestPaymentTransaction.proof_image_path')
                     ->label('Bukti Transfer')
                     ->disk('public')
-                    ->square(),
+                    ->square()
+                    ->toggleable(),
 
                 TextColumn::make('fulfillment_status')
                     ->label('Pengiriman')
                     ->badge()
+                    ->sortable()
+                    ->toggleable()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'not_required' => 'Non-Fisik',
                         'unfulfilled' => 'Belum Dikemas',
@@ -241,13 +256,18 @@ class OrderResource extends Resource
                     ->placeholder('-')
                     ->badge()
                     ->color('info')
+                    ->sortable()
+                    ->toggleable()
                     ->description(fn (Order $record): ?string => $record->utm_source ? "UTM: {$record->utm_source}" : null),
 
                 TextColumn::make('created_at')
                     ->label('Tanggal')
                     ->dateTime('d M Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
             ])
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->filtersFormColumns(3)
             ->filters([
                 SelectFilter::make('payment_status')
                     ->label('Status Pembayaran')
@@ -259,6 +279,44 @@ class OrderResource extends Resource
                         'cancelled' => 'Cancelled',
                     ]),
 
+                SelectFilter::make('parent_type')
+                    ->label('Induk Produk')
+                    ->options(Product::parentTypeOptions())
+                    ->query(function (Builder $query, array $data): Builder {
+                        $type = $data['value'] ?? null;
+                        if (blank($type)) {
+                            return $query;
+                        }
+
+                        return $query->whereHas('items.product', fn (Builder $pq) => $pq->where('type', $type));
+                    }),
+
+                SelectFilter::make('product_id')
+                    ->label('Produk Spesifik')
+                    ->options(fn (): array => Product::orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->query(function (Builder $query, array $data): Builder {
+                        $productId = $data['value'] ?? null;
+                        if (blank($productId)) {
+                            return $query;
+                        }
+
+                        return $query->whereHas('items', fn (Builder $iq) => $iq->where('product_id', $productId));
+                    }),
+
+                SelectFilter::make('payment_channel_id')
+                    ->label('Metode Pembayaran')
+                    ->options(fn (): array => PaymentChannel::orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->query(function (Builder $query, array $data): Builder {
+                        $channelId = $data['value'] ?? null;
+                        if (blank($channelId)) {
+                            return $query;
+                        }
+
+                        return $query->whereHas('paymentTransactions', fn (Builder $tq) => $tq->where('payment_channel_id', $channelId));
+                    }),
+
                 SelectFilter::make('fulfillment_status')
                     ->label('Status Pengiriman')
                     ->options([
@@ -268,8 +326,37 @@ class OrderResource extends Resource
                         'shipped' => 'Shipped',
                         'delivered' => 'Delivered',
                     ]),
+
+                Filter::make('order_date_range')
+                    ->label('Rentang Tanggal Pesanan')
+                    ->form([
+                        DatePicker::make('from')->label('Dari Tanggal'),
+                        DatePicker::make('until')->label('Sampai Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date));
+                    }),
             ])
             ->recordActions([
+                Action::make('follow_up_wa')
+                    ->label('Follow Up')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)
+                    ->color('success')
+                    ->button()
+                    ->visible(fn (Order $record): bool => filled($record->user?->phone))
+                    ->url(fn (Order $record): ?string => $record->whatsappFollowUpUrl())
+                    ->openUrlInNewTab(),
+
+                Action::make('download_invoice')
+                    ->label('Invoice')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('info')
+                    ->button()
+                    ->url(fn (Order $record): string => route('orders.invoice', $record))
+                    ->openUrlInNewTab(),
+
                 Action::make('approve_manual_payment')
                     ->label('Verifikasi & Setujui Lunas')
                     ->icon(Heroicon::OutlinedCheckBadge)

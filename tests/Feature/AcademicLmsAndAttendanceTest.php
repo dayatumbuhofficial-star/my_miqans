@@ -203,7 +203,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
         $dashboard->assertStatus(200);
         $dashboard->assertSee('Sesi & Materi Belajar');
         $dashboard->assertSee('Ujian & Penilaian');
-        $dashboard->assertSee('Rekap Murid & Wali Kelas');
+        $dashboard->assertSee('Rekap MIQANS');
         $dashboard->assertSee('Mutasi Stok (GA)');
         $dashboard->assertSee('Direktori Staf (HRD)');
         $dashboard->assertSee('Content Planner');

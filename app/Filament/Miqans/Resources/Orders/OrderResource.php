@@ -119,6 +119,14 @@ class OrderResource extends Resource
                     ->dateTime('d M Y H:i'),
             ])
             ->recordActions([
+                Action::make('download_invoice')
+                    ->label('Unduh Invoice (PDF)')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('info')
+                    ->button()
+                    ->url(fn (Order $record): string => route('orders.invoice', $record))
+                    ->openUrlInNewTab(),
+
                 Action::make('continue_payment')
                     ->label('Lanjutkan Pembayaran')
                     ->icon(Heroicon::OutlinedCreditCard)

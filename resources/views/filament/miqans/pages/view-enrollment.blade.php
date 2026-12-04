@@ -123,6 +123,17 @@
                                     <h4 class="text-lg font-extrabold text-[#061E3A] dark:text-white">
                                         {{ $session->title }}
                                     </h4>
+                                    @if (is_array($session->duty_roster) && count($session->duty_roster) > 0)
+                                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300">Petugas Sesi:</span>
+                                            @foreach ($session->duty_roster as $duty)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#061E3A]/10 dark:bg-white/10 text-[#061E3A] dark:text-[#F4D57B]">
+                                                    <span>{{ $duty['role'] ?? 'Petugas' }}:</span>
+                                                    <span>{{ $duty['assignee_name'] ?? '-' }}</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
 
                                 <!-- Attendance Action / Badge -->

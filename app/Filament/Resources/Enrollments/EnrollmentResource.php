@@ -33,11 +33,11 @@ class EnrollmentResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Akademik & LMS';
 
-    protected static ?string $navigationLabel = 'Rekap Murid & Wali Kelas';
+    protected static ?string $navigationLabel = 'Rekap MIQANS';
 
-    protected static ?string $modelLabel = 'Enrollment Murid';
+    protected static ?string $modelLabel = 'MIQANS';
 
-    protected static ?string $pluralModelLabel = 'Rekap Murid & Dashboard Wali Kelas (Ketua Protokoler)';
+    protected static ?string $pluralModelLabel = 'Rekap MIQANS';
 
     protected static ?int $navigationSort = 1;
 
@@ -47,10 +47,10 @@ class EnrollmentResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data Enrollment & Status Kelulusan Murid')
+                Section::make('Data Kepesertaan & Status Kelulusan MIQANS')
                     ->schema([
                         Select::make('user_id')
-                            ->label('Murid (MIQANS)')
+                            ->label('Nama MIQANS')
                             ->relationship('user', 'name')
                             ->searchable()
                             ->preload()

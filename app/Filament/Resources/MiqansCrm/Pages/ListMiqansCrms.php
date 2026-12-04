@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MiqansCrm\Pages;
 
 use App\Filament\Resources\MiqansCrm\MiqansCrmResource;
+use App\Filament\Resources\MiqansCrm\Widgets\MiqansCrmStatsWidget;
 use App\Services\Billing\BulkBillingService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -14,6 +15,13 @@ use Illuminate\Database\Eloquent\Builder;
 class ListMiqansCrms extends ListRecords
 {
     protected static string $resource = MiqansCrmResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            MiqansCrmStatsWidget::class,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

@@ -17,6 +17,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -141,6 +142,62 @@ class LearningSessionResource extends Resource
                             ->helperText('Token otomatis 6 karakter huruf/angka. Bagikan kepada peserta saat sesi berlangsung.'),
                     ])
                     ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Jadwal Tugas Protokoler Sesi')
+                    ->description('Catat giliran petugas sesi/panitia (MC, Fotografer, Operator, Tilawah/Doa, Protokoler) agar tertata rapi di tiap pertemuan.')
+                    ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
+                    ->schema([
+                        Repeater::make('duty_roster')
+                            ->label('Daftar Petugas Sesi')
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => trim(($state['role'] ?? 'Petugas') . ' — ' . ($state['assignee_name'] ?? '')))
+                            ->schema([
+                                Select::make('role')
+                                    ->label('Peran Tugas')
+                                    ->options([
+                                        'MC' => 'MC / Pembawa Acara',
+                                        'Fotografer' => 'Fotografer / Dokumentasi',
+                                        'Operator / Teknis' => 'Operator / Teknis Zoom & Audio',
+                                        'Tilawah / Doa' => 'Tilawah / Pembaca Doa',
+                                        'Protokoler' => 'Protokoler / Penyambutan',
+                                        'Notulensi' => 'Notulensi / Resume',
+                                        'Lainnya' => 'Tugas Lainnya',
+                                    ])
+                                    ->required(),
+
+                                Select::make('user_id')
+                                    ->label('Pilih Akun MIQANS / Staf (Opsional)')
+                                    ->options(fn (): array => \App\Models\User::orderBy('name')->pluck('name', 'id')->all())
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable()
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, $state): void {
+                                        if ($state) {
+                                            $u = \App\Models\User::find($state);
+                                            if ($u) {
+                                                $set('assignee_name', $u->name);
+                                            }
+                                        }
+                                    }),
+
+                                TextInput::make('assignee_name')
+                                    ->label('Nama Petugas')
+                                    ->placeholder('Otomatis terisi atau ketik manual')
+                                    ->required()
+                                    ->maxLength(150),
+
+                                TextInput::make('notes')
+                                    ->label('Catatan Tugas (Opsional)')
+                                    ->placeholder('Misal: Standby 15 menit sebelum sesi')
+                                    ->maxLength(255),
+                            ])
+                            ->columns(2)
+                            ->defaultItems(0)
+                            ->columnSpanFull(),
+                    ])
+                    ->collapsible()
                     ->columnSpanFull(),
             ]);
     }

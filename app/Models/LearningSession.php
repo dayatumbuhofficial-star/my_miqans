@@ -20,6 +20,7 @@ class LearningSession extends Model
         'scheduled_at',
         'attendance_token',
         'is_attendance_open',
+        'duty_roster',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class LearningSession extends Model
         return [
             'scheduled_at' => 'datetime',
             'is_attendance_open' => 'boolean',
+            'duty_roster' => 'array',
         ];
     }
 
