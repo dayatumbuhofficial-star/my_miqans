@@ -207,4 +207,39 @@ class CommunityAndClassSharingTest extends TestCase
         $component->call('deleteMessage', $message->id);
         $this->assertSoftDeleted('community_messages', ['id' => $message->id]);
     }
+
+    public function test_miqans_topbar_groups_and_community_chat_left_right_avatar_bubbles(): void
+    {
+        $student = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
+        $student->update(['avatar_path' => 'avatars/miqans-demo-photo.jpg']);
+
+        $lobby = CommunityGroup::where('slug', 'lobby-umum-miqans')->firstOrFail();
+
+        CommunityMessage::create([
+            'community_group_id' => $lobby->id,
+            'user_id' => $student->id,
+            'body' => 'Pesan pribadi dari sisi kanan',
+            'is_pinned' => false,
+        ]);
+
+        // 1. Verify streamlined MIQANS topbar groups & items
+        $this->actingAs($student)
+            ->get('/miqans')
+            ->assertStatus(200)
+            ->assertSee('Akademi')
+            ->assertSee('Transaksi')
+            ->assertSee('Komunitas')
+            ->assertSee('Alumni Hub');
+
+        // 2. Verify left/right chat bubbles & real profile avatar rendering
+        $this->actingAs($student)
+            ->get('/miqans/community')
+            ->assertStatus(200)
+            ->assertSee('bg-slate-50')
+            ->assertSee('justify-end')
+            ->assertSee('justify-start')
+            ->assertSee('bg-[#061E3A]')
+            ->assertSee('/storage/avatars/miqans-demo-photo.jpg')
+            ->assertSee('Pesan pribadi dari sisi kanan');
+    }
 }

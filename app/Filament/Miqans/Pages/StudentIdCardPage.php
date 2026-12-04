@@ -5,6 +5,7 @@ namespace App\Filament\Miqans\Pages;
 use App\Models\User;
 use App\Services\NimGeneratorService;
 use BackedEnum;
+use UnitEnum;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -21,13 +22,15 @@ class StudentIdCardPage extends Page
 {
     protected static ?string $slug = 'student-id-card';
 
+    protected static string|UnitEnum|null $navigationGroup = 'Akademi';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
     protected static ?string $navigationLabel = 'Kartu MIQANS';
 
     protected static ?string $title = 'Kartu Digital MIQANS (Student ID Card)';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.miqans.pages.student-id-card-page';
 

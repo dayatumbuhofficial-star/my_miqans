@@ -92,74 +92,73 @@
                 </div>
             @endif
 
-            {{-- Messages Feed --}}
-            <div class="flex-1 p-6 space-y-4 overflow-y-auto max-h-[460px]">
+            {{-- Messages Feed (Soft Slate Background for High Bubble Contrast) --}}
+            <div class="flex-1 px-4 sm:px-6 py-5 space-y-3 overflow-y-auto max-h-[480px] bg-slate-50 dark:bg-[#041428]/70">
                 @forelse ($messages as $msg)
                     @php
+                        $isOwn = (int) $msg->user_id === (int) auth()->id();
                         $badge = $msg->senderBadge();
-                        $initials = collect(explode(' ', (string) ($msg->user?->name ?? 'M')))
+                        $senderName = $msg->user?->name ?? 'Anggota MIQANS';
+                        $avatarPath = $msg->user?->avatar_path;
+                        $initials = collect(explode(' ', (string) $senderName))
                             ->filter()
                             ->take(2)
                             ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
                             ->implode('');
+                        $timeLabel = $msg->created_at?->isToday()
+                            ? $msg->created_at->format('H:i')
+                            : $msg->created_at?->format('d M • H:i');
                     @endphp
-                    <div class="flex items-start gap-3.5 group">
-                        {{-- Avatar / Initials --}}
-                        <div class="h-10 w-10 rounded-full shrink-0 flex items-center justify-center text-xs font-extrabold shadow-sm"
-                             style="background: linear-gradient(135deg, #061E3A 0%, #0C3564 100%); color: #F4D57B;">
-                            {{ $initials ?: 'M' }}
-                        </div>
-
-                        <div class="flex-1 min-w-0 space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-sm font-extrabold text-[#061E3A] dark:text-white">
-                                        {{ $msg->user?->name ?? 'Anggota MIQANS' }}
-                                    </span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $badge['classes'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                    @if ($msg->is_pinned)
-                                        <span class="text-[10px] font-bold text-amber-700 dark:text-amber-300">📌 Pinned</span>
-                                    @endif
-                                    <span class="text-[11px] text-slate-400">
-                                        {{ $msg->created_at?->format('d M Y • H:i') }}
-                                    </span>
+                    <div class="flex {{ $isOwn ? 'justify-end' : 'justify-start' }} items-end gap-2.5 group">
+                        {{-- Avatar Left (Other Senders) --}}
+                        @if (! $isOwn)
+                            @if (filled($avatarPath))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($avatarPath) }}"
+                                     alt="{{ $senderName }}"
+                                     class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/40 shrink-0">
+                            @else
+                                <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-[11px] font-extrabold shadow-sm ring-2 ring-amber-400/30"
+                                     style="background: linear-gradient(135deg, #061E3A 0%, #0C3564 100%); color: #F4D57B;">
+                                    {{ $initials ?: 'M' }}
                                 </div>
+                            @endif
+                        @endif
 
-                                @if ($canModerate || (int) $msg->user_id === (int) auth()->id())
-                                    <div class="flex items-center gap-2 text-[11px]">
-                                        @if ($canModerate)
-                                            <button type="button" wire:click="togglePin({{ $msg->id }})"
-                                                    class="font-bold text-amber-700 hover:underline">
-                                                {{ $msg->is_pinned ? 'Unpin' : 'Pin' }}
-                                            </button>
-                                        @endif
-                                        <button type="button" wire:click="deleteMessage({{ $msg->id }})"
-                                                class="font-bold text-rose-600 hover:underline">
-                                            Hapus
-                                        </button>
-                                    </div>
+                        {{-- Chat Bubble --}}
+                        <div class="{{ $isOwn
+                                ? 'bg-[#061E3A] text-white border border-[#D4AF37]/25 rounded-2xl rounded-br-sm'
+                                : 'bg-white dark:bg-[#0B2A52] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 rounded-2xl rounded-bl-sm' }} px-4 py-2.5 shadow-sm max-w-[82%] sm:max-w-[75%] min-w-[160px]">
+                            {{-- Compact Sender Header (Tightly Paired with Message Body) --}}
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="text-xs font-extrabold leading-tight {{ $isOwn ? 'text-[#F4D57B]' : 'text-[#061E3A] dark:text-white' }}">
+                                    {{ $senderName }}
+                                </span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none {{ $badge['classes'] }}">
+                                    {{ $badge['label'] }}
+                                </span>
+                                @if ($msg->is_pinned)
+                                    <span class="text-[10px] font-bold leading-none {{ $isOwn ? 'text-amber-300' : 'text-amber-700 dark:text-amber-300' }}">📌</span>
                                 @endif
                             </div>
 
+                            {{-- Message Text --}}
                             @if (filled($msg->body))
-                                <div class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                                <div class="text-sm leading-snug whitespace-pre-line break-words {{ $isOwn ? 'text-white/95' : 'text-slate-800 dark:text-slate-100' }}">
                                     {{ $msg->body }}
                                 </div>
                             @endif
 
                             {{-- Attachment Preview --}}
                             @if (filled($msg->attachment_path))
-                                <div class="pt-1">
+                                <div class="mt-2">
                                     @if ($msg->isImageAttachment())
-                                        <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank" rel="noopener noreferrer">
+                                        <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="block">
                                             <img src="{{ asset('storage/' . $msg->attachment_path) }}" alt="Lampiran"
-                                                 class="max-h-56 rounded-xl border border-slate-200 dark:border-white/15 shadow-sm">
+                                                 class="max-h-52 w-auto rounded-xl border {{ $isOwn ? 'border-white/20' : 'border-slate-200 dark:border-white/15' }} shadow-sm">
                                         </a>
                                     @else
                                         <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank" rel="noopener noreferrer"
-                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] hover:underline">
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold hover:underline {{ $isOwn ? 'bg-white/10 text-[#F4D57B]' : 'bg-slate-100 dark:bg-white/10 text-[#061E3A] dark:text-[#F4D57B]' }}">
                                             📎 Unduh Lampiran ({{ basename($msg->attachment_path) }})
                                         </a>
                                     @endif
@@ -172,33 +171,33 @@
                                     $sp = $msg->sharedProduct;
                                     $shareUrl = url('/products/' . $sp->slug) . '?utm_source=community_share&utm_campaign=member_share';
                                 @endphp
-                                <div class="mt-2 max-w-md rounded-2xl border-2 border-[#D4AF37]/50 bg-gradient-to-br from-[#041428] via-[#061E3A] to-[#08264A] p-4 text-white shadow-md flex items-center gap-4">
-                                    <div class="h-16 w-16 rounded-xl overflow-hidden bg-white/10 shrink-0 flex items-center justify-center">
+                                <div class="mt-2 w-full max-w-sm rounded-xl border {{ $isOwn ? 'border-[#D4AF37]/50 bg-[#041428]/90' : 'border-[#D4AF37]/50 bg-gradient-to-br from-[#041428] via-[#061E3A] to-[#08264A]' }} p-3 text-white shadow-sm flex items-center gap-3">
+                                    <div class="h-14 w-14 rounded-lg overflow-hidden bg-white/10 shrink-0 flex items-center justify-center">
                                         @if ($sp->thumbnail)
                                             <img src="{{ asset('storage/' . $sp->thumbnail) }}" alt="{{ $sp->name }}" class="h-full w-full object-cover">
                                         @else
-                                            <span class="text-2xl">🎓</span>
+                                            <span class="text-xl">🎓</span>
                                         @endif
                                     </div>
 
-                                    <div class="flex-1 min-w-0 space-y-1">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4AF37]/25 text-[#F4D57B]">
+                                    <div class="flex-1 min-w-0 space-y-0.5">
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-[#D4AF37]/25 text-[#F4D57B]">
                                                 {{ $sp->parent_type_label }}
                                             </span>
                                             @if ($sp->category)
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
+                                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/10 text-slate-200">
                                                     {{ $sp->category->name }}
                                                 </span>
                                             @endif
                                         </div>
-                                        <div class="text-sm font-extrabold text-white truncate">{{ $sp->name }}</div>
-                                        <div class="text-xs font-bold text-[#F4D57B]">
+                                        <div class="text-xs font-extrabold text-white truncate">{{ $sp->name }}</div>
+                                        <div class="text-[11px] font-bold text-[#F4D57B]">
                                             Rp {{ number_format((float) $sp->price, 0, ',', '.') }}
                                         </div>
                                         <div class="pt-1">
                                             <a href="{{ $shareUrl }}" target="_blank" rel="noopener noreferrer"
-                                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold shadow transition hover:brightness-110"
+                                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold shadow transition hover:brightness-110"
                                                style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
                                                 Lihat &amp; Gabung Kelas →
                                             </a>
@@ -206,7 +205,43 @@
                                     </div>
                                 </div>
                             @endif
+
+                            {{-- Footer Row: Moderation Actions & Timestamp (Bottom Right) --}}
+                            <div class="mt-1.5 flex items-center justify-end gap-2.5 text-[10px] leading-none">
+                                @if ($canModerate || $isOwn)
+                                    <div class="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition">
+                                        @if ($canModerate)
+                                            <button type="button" wire:click="togglePin({{ $msg->id }})"
+                                                    class="font-bold hover:underline {{ $isOwn ? 'text-[#F4D57B]' : 'text-amber-700 dark:text-amber-300' }}">
+                                                {{ $msg->is_pinned ? 'Unpin' : 'Pin' }}
+                                            </button>
+                                        @endif
+                                        <button type="button" wire:click="deleteMessage({{ $msg->id }})"
+                                                class="font-bold hover:underline {{ $isOwn ? 'text-rose-300' : 'text-rose-600 dark:text-rose-400' }}">
+                                            Hapus
+                                        </button>
+                                    </div>
+                                @endif
+
+                                <span class="{{ $isOwn ? 'text-slate-300/80' : 'text-slate-400 dark:text-slate-300/70' }} font-medium">
+                                    {{ $timeLabel }}
+                                </span>
+                            </div>
                         </div>
+
+                        {{-- Avatar Right (Current User) --}}
+                        @if ($isOwn)
+                            @if (filled($avatarPath))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($avatarPath) }}"
+                                     alt="{{ $senderName }}"
+                                     class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/40 shrink-0">
+                            @else
+                                <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-[11px] font-extrabold shadow-sm ring-2 ring-amber-400/40"
+                                     style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 60%, #C89B2B 100%); color: #041428;">
+                                    {{ $initials ?: 'M' }}
+                                </div>
+                            @endif
+                        @endif
                     </div>
                 @empty
                     <div class="py-16 text-center text-xs text-slate-400">

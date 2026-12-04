@@ -6,6 +6,7 @@ use App\Filament\Miqans\Resources\Enrollments\Pages\ListEnrollments;
 use App\Filament\Miqans\Resources\Enrollments\Pages\ViewEnrollment;
 use App\Models\Enrollment;
 use BackedEnum;
+use UnitEnum;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,15 +23,17 @@ class EnrollmentResource extends Resource
 
     protected static bool $shouldSkipAuthorization = true;
 
+    protected static string|UnitEnum|null $navigationGroup = 'Akademi';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static ?string $navigationLabel = 'Kelas & Materi Saya';
+    protected static ?string $navigationLabel = 'Kelas & Materi';
 
     protected static ?string $modelLabel = 'Kelas Saya';
 
     protected static ?string $pluralModelLabel = 'Kelas & Materi Pembelajaran Saya';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'id';
 

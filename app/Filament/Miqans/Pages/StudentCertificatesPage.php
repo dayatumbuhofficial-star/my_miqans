@@ -5,6 +5,7 @@ namespace App\Filament\Miqans\Pages;
 use App\Models\Certificate;
 use App\Models\Enrollment;
 use BackedEnum;
+use UnitEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -13,13 +14,15 @@ class StudentCertificatesPage extends Page
 {
     protected static ?string $slug = 'certificates-and-transcripts';
 
+    protected static string|UnitEnum|null $navigationGroup = 'Akademi';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
     protected static ?string $navigationLabel = 'Sertifikat & Rapor';
 
     protected static ?string $title = 'E-Sertifikat Kelulusan & Rapor Transkrip Akademik';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.miqans.pages.student-certificates-page';
 

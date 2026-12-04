@@ -5,6 +5,7 @@ namespace App\Filament\Miqans\Resources\BillingInvoices;
 use App\Filament\Miqans\Resources\BillingInvoices\Pages\ListBillingInvoices;
 use App\Models\BillingInvoice;
 use BackedEnum;
+use UnitEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -21,9 +22,11 @@ class BillingInvoiceResource extends Resource
 
     protected static bool $shouldSkipAuthorization = true;
 
+    protected static string|UnitEnum|null $navigationGroup = 'Transaksi';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    protected static ?string $navigationLabel = 'Tagihan SPP Saya';
+    protected static ?string $navigationLabel = 'Tagihan SPP';
 
     protected static ?string $modelLabel = 'Tagihan SPP';
 

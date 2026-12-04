@@ -5,6 +5,7 @@ namespace App\Filament\Miqans\Resources\Orders;
 use App\Filament\Miqans\Resources\Orders\Pages\ListOrders;
 use App\Models\Order;
 use BackedEnum;
+use UnitEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -20,6 +21,8 @@ class OrderResource extends Resource
     protected static ?string $model = Order::class;
 
     protected static bool $shouldSkipAuthorization = true;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Transaksi';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 

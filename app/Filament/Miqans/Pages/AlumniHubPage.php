@@ -22,7 +22,7 @@ class AlumniHubPage extends Page
 
     protected static ?string $title = 'Alumni Hub MIQANS';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.miqans.pages.alumni-hub-page';
 
