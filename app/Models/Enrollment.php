@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class Enrollment extends Model
 {
@@ -66,6 +68,142 @@ class Enrollment extends Model
     public function certificate(): HasOne
     {
         return $this->hasOne(Certificate::class);
+    }
+
+    public function materialCompletions(): HasMany
+    {
+        return $this->hasMany(LearningMaterialCompletion::class);
+    }
+
+    /**
+     * Attendance is ONLY applicable to Intensive Batch Classes (batch_class).
+     */
+    public function isIntensiveBatch(): bool
+    {
+        $this->loadMissing('product');
+
+        return $this->product?->type === 'batch_class';
+    }
+
+    /**
+     * Get ordered learning sessions (modules) for this enrollment.
+     *
+     * @return Collection<int, LearningSession>
+     */
+    public function orderedLearningSessions(): Collection
+    {
+        return LearningSession::with(['mentor', 'materials.mentor'])
+            ->when(
+                $this->batch_id,
+                fn ($q) => $q->where('batch_id', $this->batch_id),
+                fn ($q) => $q->where('product_id', $this->product_id)->whereNull('batch_id')
+            )
+            ->orderByRaw('COALESCE(meeting_number, 999999) ASC')
+            ->orderBy('id', 'asc')
+            ->get();
+    }
+
+    /**
+     * Flatten all curriculum materials in sequential order across modules.
+     *
+     * @return Collection<int, LearningMaterial>
+     */
+    public function orderedCurriculumMaterials(): Collection
+    {
+        return $this->orderedLearningSessions()
+            ->flatMap(fn (LearningSession $session) => $session->materials)
+            ->values();
+    }
+
+    public function getTotalMaterialsCount(): int
+    {
+        return $this->orderedCurriculumMaterials()->count();
+    }
+
+    public function getCompletedMaterialsCount(): int
+    {
+        if (! Schema::hasTable('learning_material_completions')) {
+            return 0;
+        }
+
+        $materialIds = $this->orderedCurriculumMaterials()->pluck('id');
+        if ($materialIds->isEmpty()) {
+            return 0;
+        }
+
+        return $this->materialCompletions()
+            ->whereIn('learning_material_id', $materialIds)
+            ->count();
+    }
+
+    public function getProgressPercentage(): int
+    {
+        $total = $this->getTotalMaterialsCount();
+        if ($total <= 0) {
+            return 0;
+        }
+
+        $completed = $this->getCompletedMaterialsCount();
+
+        return (int) min(100, round(($completed / $total) * 100));
+    }
+
+    public function getNextMaterial(): ?LearningMaterial
+    {
+        $materials = $this->orderedCurriculumMaterials();
+        if ($materials->isEmpty()) {
+            return null;
+        }
+
+        $completedIds = Schema::hasTable('learning_material_completions')
+            ? $this->materialCompletions()->pluck('learning_material_id')->all()
+            : [];
+
+        $next = $materials->first(fn (LearningMaterial $mat): bool => ! in_array($mat->id, $completedIds, true));
+
+        return $next ?? $materials->first();
+    }
+
+    /**
+     * Determine whether this E-Learning enrollment qualifies for an automatic E-Certificate:
+     * - Must have at least 1 material and 100% materials completed.
+     * - If the product has published exams/quizzes, student must pass KKM (score >= passing_score) for all of them.
+     * - If the product has NO published quizzes, 100% material completion alone qualifies!
+     */
+    public function isEligibleForElearningCertificate(): bool
+    {
+        if ($this->getTotalMaterialsCount() <= 0 || $this->getProgressPercentage() < 100) {
+            return false;
+        }
+
+        $publishedExams = Exam::query()
+            ->where('is_published', true)
+            ->when(
+                $this->batch_id,
+                fn ($q) => $q->where('batch_id', $this->batch_id),
+                fn ($q) => $q->where('product_id', $this->product_id)
+            )
+            ->get();
+
+        if ($publishedExams->isEmpty()) {
+            return true;
+        }
+
+        $gradesByExam = StudentGrade::where('user_id', $this->user_id)
+            ->whereIn('exam_id', $publishedExams->pluck('id'))
+            ->get()
+            ->keyBy('exam_id');
+
+        foreach ($publishedExams as $exam) {
+            $grade = $gradesByExam->get($exam->id);
+            $passingScore = (float) ($exam->passing_score ?? 70);
+
+            if (! $grade || (float) $grade->score < $passingScore) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

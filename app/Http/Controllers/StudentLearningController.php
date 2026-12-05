@@ -581,9 +581,16 @@ class StudentLearningController extends Controller
             ]
         );
 
+        $issuedCert = app(\App\Services\CertificateIssuanceService::class)->issueIfEligibleForElearning($enrollment->fresh());
+
+        $successMsg = "Kuis berhasil diselesaikan! Skor Anda: {$autoScore} / {$maxScore}.";
+        if ($issuedCert) {
+            $successMsg .= ' Selamat! E-Sertifikat E-Learning Anda telah otomatis diterbitkan dan siap diunduh.';
+        }
+
         return redirect()
             ->route('miqans.exams.quiz.show', $exam)
-            ->with('success', "Kuis berhasil diselesaikan! Skor Anda: {$autoScore} / {$maxScore}.");
+            ->with('success', $successMsg);
     }
 
     /**
@@ -628,7 +635,7 @@ class StudentLearningController extends Controller
         $enrollment->loadMissing(['product', 'order']);
         $product = $enrollment->product;
 
-        if (! $product || $product->type !== 'digital_product' || $enrollment->status !== 'active') {
+        if (! $product || $product->type !== 'digital_product' || ! in_array($enrollment->status, ['active', 'graduated'], true)) {
             abort(403, 'Akses produk digital tidak aktif.');
         }
 

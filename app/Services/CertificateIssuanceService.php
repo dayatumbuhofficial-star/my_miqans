@@ -29,11 +29,17 @@ class CertificateIssuanceService
             app(NimGeneratorService::class)->ensureAssigned($enrollment->user);
         }
 
+        $isElearning = ! $enrollment->isIntensiveBatch();
+
         $attendanceSummary = $enrollment->attendanceSummary();
-        $attendanceRate = (float) ($attendanceSummary['percentage'] ?? 0.0);
+        $attendanceRate = $isElearning
+            ? (float) $enrollment->getProgressPercentage()
+            : (float) ($attendanceSummary['percentage'] ?? 0.0);
 
         $averageScore = $enrollment->averageScore();
-        $finalScore = $averageScore !== null ? (float) $averageScore : 0.0;
+        $finalScore = $averageScore !== null
+            ? (float) $averageScore
+            : ($isElearning ? 100.0 : 0.0);
 
         $predicate = $this->resolvePredicate($finalScore);
 
@@ -73,6 +79,33 @@ class CertificateIssuanceService
                 'issued_at' => $existing?->issued_at ?? now(),
                 'issued_by' => $issuedBy?->id ?? Auth::id() ?? $existing?->issued_by,
             ]
+        );
+    }
+
+    /**
+     * Automatically issue an E-Learning graduation certificate idempotently when the enrollment
+     * reaches 100% material completion (and passes optional published quizzes if any exist).
+     */
+    public function issueIfEligibleForElearning(Enrollment $enrollment): ?Certificate
+    {
+        $enrollment->loadMissing(['product', 'certificate']);
+
+        if ($enrollment->isIntensiveBatch()) {
+            return null;
+        }
+
+        if ($enrollment->certificate) {
+            return $enrollment->certificate;
+        }
+
+        if (! $enrollment->isEligibleForElearningCertificate()) {
+            return null;
+        }
+
+        return $this->issueForEnrollment(
+            enrollment: $enrollment,
+            notes: 'Lulus program E-Learning Mandiri My MIQANS (100% materi selesai).',
+            issuedBy: null,
         );
     }
 

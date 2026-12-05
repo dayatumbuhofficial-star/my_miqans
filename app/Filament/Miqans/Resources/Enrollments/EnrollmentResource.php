@@ -84,8 +84,16 @@ class EnrollmentResource extends Resource
                     ->placeholder(fn (Enrollment $record): string => $record->product?->type === 'digital_product' ? 'E-Learning' : 'Short Class'),
 
                 TextColumn::make('attendance_summary')
-                    ->label('Kehadiran Saya')
+                    ->label('Progres / Kehadiran')
                     ->state(function (Enrollment $record): string {
+                        if (! $record->isIntensiveBatch()) {
+                            $pct = $record->getProgressPercentage();
+                            $done = $record->getCompletedMaterialsCount();
+                            $total = $record->getTotalMaterialsCount();
+
+                            return "{$pct}% ({$done}/{$total} Materi)";
+                        }
+
                         $summary = $record->attendanceSummary();
 
                         return "{$summary['percentage']}% ({$summary['hadir']}/{$summary['total']} Hadir)";

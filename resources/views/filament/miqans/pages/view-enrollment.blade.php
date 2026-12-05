@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    @if ($isIntensiveBatch)
     <div class="space-y-8">
         <!-- 1. Executive Header Card & Personal Attendance / Grade Summary -->
         <div class="rounded-2xl overflow-hidden border border-[#D4AF37]/40 shadow-md"
@@ -423,4 +424,271 @@
             @endif
         </div>
     </div>
+    @else
+    {{-- Modern Habiskerja/Udemy-Style E-Learning Course Overview (NO Attendance UI) --}}
+    @php
+        $product = $enrollment->product;
+        $instructorName = $product?->creator?->name ?? 'Tim Akademi MIQA';
+        $categoryLabel = $product?->category?->name ?? ($product?->type === 'digital_product' ? 'E-LEARNING MANDIRI' : 'SHORT CLASS');
+        $statusLabel = $progressPercentage >= 100
+            ? 'Selesai 100%'
+            : ($progressPercentage > 0 ? 'Sedang Dipelajari' : 'Belum Dimulai');
+        $statusColor = $progressPercentage >= 100
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : ($progressPercentage > 0 ? 'bg-amber-100 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+        $learnUrl = $nextMaterial
+            ? route('miqans.learn', ['enrollment' => $enrollment, 'material' => $nextMaterial->id])
+            : null;
+    @endphp
+
+    <div class="space-y-8" x-data="{ showDetail: false }">
+        {{-- Full-Width Executive Navy Hero Banner + Floating White Card --}}
+        <div class="relative rounded-3xl overflow-visible shadow-xl border border-[#D4AF37]/40"
+             style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #0A2E5C 100%);">
+            @if ($product?->thumbnail)
+                <div class="absolute inset-0 rounded-3xl overflow-hidden opacity-15 pointer-events-none">
+                    <img src="{{ asset('storage/' . $product->thumbnail) }}" alt="" class="w-full h-full object-cover blur-sm scale-105">
+                </div>
+            @endif
+
+            <div class="relative z-10 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {{-- Left Column: Course Info --}}
+                <div class="lg:col-span-8 space-y-4 text-white">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider shadow"
+                              style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                            {{ $categoryLabel }}
+                        </span>
+                        @if ($enrollment->certificate)
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                                🏆 E-Sertifikat Tersedia
+                            </span>
+                        @endif
+                    </div>
+
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
+                        {{ $product?->name }}
+                    </h1>
+
+                    <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
+                        <span>Instruktur: <strong class="text-[#F4D57B]">{{ $instructorName }}</strong></span>
+                        <span>•</span>
+                        <span>Terakhir diperbarui {{ ($product?->updated_at ?? now())->format('d M Y') }}</span>
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="button" @click="showDetail = !showDetail"
+                                class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#F4D57B] hover:underline">
+                            <span x-text="showDetail ? 'Tutup Detail Kelas ▲' : 'Lihat Detail Kelas ▼'">Lihat Detail Kelas ▼</span>
+                        </button>
+                        <div x-show="showDetail" x-transition class="mt-3 rounded-2xl bg-white/10 border border-white/15 p-4 text-xs sm:text-sm text-slate-200 leading-relaxed prose prose-invert max-w-none" style="display: none;">
+                            {!! $product?->description ?: '<p>Program pembelajaran mandiri My MIQANS.</p>' !!}
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Right Column: Floating White Card --}}
+                <div class="lg:col-span-4 lg:-mb-20">
+                    <div class="rounded-2xl bg-white dark:bg-[#041428] border border-slate-200 dark:border-[#D4AF37]/40 shadow-2xl overflow-hidden p-5 space-y-4">
+                        <div class="aspect-video rounded-xl overflow-hidden bg-[#061E3A] border border-slate-200 dark:border-white/10">
+                            @if ($product?->thumbnail)
+                                <img src="{{ asset('storage/' . $product->thumbnail) }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                            @else
+                                <div class="w-full h-full flex items-center justify-center" style="background: linear-gradient(135deg, #041428 0%, #061E3A 60%, #0A2E5C 100%);">
+                                    <span class="text-2xl font-extrabold text-[#F4D57B] tracking-widest">MIQANS</span>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-300">
+                                👥 +{{ max(1, $enrolledStudentsCount) }} Peserta Terdaftar
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border {{ $statusColor }}">
+                                {{ $statusLabel }}
+                            </span>
+                        </div>
+
+                        @if ($learnUrl)
+                            <a href="{{ $learnUrl }}"
+                               class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-extrabold shadow-md transition hover:brightness-110"
+                               style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                <span>{{ $progressPercentage > 0 ? 'Lanjut Belajar →' : 'Mulai Belajar →' }}</span>
+                            </a>
+                        @endif
+
+                        @if ($enrollment->certificate)
+                            <a href="{{ route('miqans.certificates.download', $enrollment->certificate) }}"
+                               class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] border border-[#D4AF37]/60 hover:bg-[#08264A] transition">
+                                <span>🏆 Unduh E-Sertifikat (PDF)</span>
+                            </a>
+                        @endif
+
+                        @if ($product?->digital_file_path)
+                            <a href="{{ route('miqans.enrollments.digital-download', $enrollment) }}"
+                               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-[#061E3A] dark:text-white hover:bg-slate-200 transition">
+                                <span>📥 Unduh File E-Book / Produk Digital</span>
+                            </a>
+                        @endif
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-white/10 space-y-2">
+                            <p class="text-xs font-extrabold text-[#061E3A] dark:text-[#F4D57B] uppercase tracking-wider">Termasuk dalam Kelas</p>
+                            <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                                <li class="flex items-center gap-2"><span>📑</span><span>{{ $sessions->count() }} Modul Pembelajaran</span></li>
+                                <li class="flex items-center gap-2"><span>🎬</span><span>{{ $totalMaterialsCount }} Materi Pelajaran</span></li>
+                                <li class="flex items-center gap-2"><span>🏆</span><span>E-Sertifikat Kelulusan Resmi</span></li>
+                                <li class="flex items-center gap-2"><span>♾️</span><span>Akses Selamanya</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Main Left Content Below Hero (Aligned with Left 8 Columns on Desktop) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-8 space-y-8">
+                {{-- Progress Bar Card --}}
+                <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-6 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg font-extrabold {{ $progressPercentage >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#061E3A] dark:text-[#F4D57B]' }}">
+                                {{ $progressPercentage }}% Complete
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-300">
+                                ({{ $completedMaterialsCount }} dari {{ $totalMaterialsCount }} Materi)
+                            </span>
+                        </div>
+                        @if ($lastActivityAt)
+                            <span class="text-xs text-slate-400">
+                                Aktivitas terakhir: {{ $lastActivityAt->format('d M Y') }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-300"
+                             style="width: {{ $progressPercentage }}%; background: {{ $progressPercentage >= 100 ? '#10B981' : 'linear-gradient(90deg, #D4AF37 0%, #F4D57B 100%)' }};">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Course Content / Kurikulum Kelas --}}
+                <div class="space-y-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Course Content / Kurikulum Kelas</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                            Klik materi mana pun di bawah ini untuk langsung membuka ruang belajar fokus (Focus Lesson Player).
+                        </p>
+                    </div>
+
+                    @if ($sessions->isEmpty())
+                        <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-8 text-center">
+                            <p class="text-sm font-bold text-slate-500 dark:text-slate-300">Belum ada modul materi yang ditambahkan pada kelas ini.</p>
+                        </div>
+                    @else
+                        <div class="space-y-4">
+                            @foreach ($sessions as $sIdx => $session)
+                                <div x-data="{ open: true }" class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] shadow-sm overflow-hidden">
+                                    <button type="button" @click="open = !open"
+                                            class="w-full px-6 py-4 flex items-center justify-between gap-4 bg-slate-50 dark:bg-[#041428]/60 border-b border-slate-100 dark:border-white/10 text-left">
+                                        <div>
+                                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#C89B2B] dark:text-[#F4D57B]">
+                                                Modul {{ $sIdx + 1 }} • {{ $session->materials->count() }} Materi
+                                            </span>
+                                            <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">
+                                                {{ $session->title }}
+                                            </h3>
+                                        </div>
+                                        <span class="text-xs font-bold text-slate-400" x-text="open ? '▲' : '▼'">▲</span>
+                                    </button>
+
+                                    <div x-show="open" class="divide-y divide-slate-100 dark:divide-white/10">
+                                        @forelse ($session->materials as $mat)
+                                            @php
+                                                $isDone = in_array($mat->id, $completedMaterialIds, true);
+                                            @endphp
+                                            <a href="{{ route('miqans.learn', ['enrollment' => $enrollment, 'material' => $mat->id]) }}"
+                                               class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-amber-50/40 dark:hover:bg-white/5 transition group">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 {{ $isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 dark:bg-white/10 text-[#061E3A] dark:text-[#F4D57B]' }}">
+                                                        @if ($mat->type === 'video') ▶
+                                                        @elseif ($mat->type === 'pdf') 📄
+                                                        @elseif ($mat->type === 'link') 🔗
+                                                        @else 📝
+                                                        @endif
+                                                    </span>
+                                                    <div class="min-w-0">
+                                                        <p class="text-sm font-bold truncate group-hover:text-[#C89B2B] transition {{ $isDone ? 'text-slate-500 dark:text-slate-300' : 'text-[#061E3A] dark:text-white' }}">
+                                                            {{ $mat->title }}
+                                                        </p>
+                                                        <span class="text-[11px] uppercase font-semibold text-slate-400">{{ $mat->type }}</span>
+                                                    </div>
+                                                </div>
+
+                                                @if ($isDone)
+                                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-xs font-extrabold shrink-0 shadow-sm" title="Selesai">
+                                                        ✓
+                                                    </span>
+                                                @else
+                                                    <span class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-white/25 shrink-0"></span>
+                                                @endif
+                                            </a>
+                                        @empty
+                                            <div class="px-6 py-4 text-xs text-slate-400">Belum ada materi di modul ini.</div>
+                                        @endforelse
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Optional Quiz / Evaluation Section (ONLY shown if published exams exist!) --}}
+                @if ($exams->isNotEmpty())
+                    <div class="space-y-4">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-[#061E3A] dark:text-white">📝 Kuis & Evaluasi Kelas</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                                Selesaikan kuis evaluasi di bawah ini (lulus KKM) untuk melengkapi syarat penerbitan E-Sertifikat kelulusan.
+                            </p>
+                        </div>
+
+                        <div class="space-y-3">
+                            @foreach ($exams as $exam)
+                                @php
+                                    $myGrade = $exam->studentGrades->first();
+                                    $passingScore = (float) ($exam->passing_score ?? 70);
+                                    $passed = $myGrade && (float) $myGrade->score >= $passingScore;
+                                @endphp
+                                <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div class="space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
+                                                Kuis Evaluasi
+                                            </span>
+                                            <span class="text-xs text-slate-500 dark:text-slate-300">KKM: {{ number_format($passingScore, 0) }}</span>
+                                            @if ($myGrade)
+                                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                                    Skor: {{ number_format((float) $myGrade->score, 1) }} ({{ $passed ? 'Lulus' : 'Belum Lulus' }})
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <h4 class="text-base font-extrabold text-[#061E3A] dark:text-white">{{ $exam->title }}</h4>
+                                    </div>
+
+                                    <a href="{{ route('miqans.exams.quiz.show', $exam) }}"
+                                       class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition hover:brightness-110 shrink-0"
+                                       style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                        <span>{{ $myGrade ? 'Lihat Hasil Kuis' : 'Kerjakan Kuis →' }}</span>
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+    @endif
 </x-filament-panels::page>

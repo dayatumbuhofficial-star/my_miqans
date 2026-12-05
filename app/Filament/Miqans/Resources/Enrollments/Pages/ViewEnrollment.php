@@ -99,7 +99,17 @@ class ViewEnrollment extends ViewRecord
     {
         /** @var Enrollment $enrollment */
         $enrollment = $this->getRecord();
-        $enrollment->loadMissing(['product', 'batch.ketuaProtokoler', 'batch.mentors', 'certificate', 'studentGrades.exam', 'studentGrades.grader']);
+        $enrollment->loadMissing([
+            'product.category',
+            'product.creator',
+            'batch.ketuaProtokoler',
+            'batch.mentors',
+            'certificate',
+            'studentGrades.exam',
+            'studentGrades.grader',
+        ]);
+
+        $isIntensiveBatch = $enrollment->isIntensiveBatch();
 
         $sessions = LearningSession::with([
             'mentor',
@@ -109,8 +119,9 @@ class ViewEnrollment extends ViewRecord
             ->when(
                 $enrollment->batch_id,
                 fn ($q) => $q->where('batch_id', $enrollment->batch_id),
-                fn ($q) => $q->where('product_id', $enrollment->product_id)
+                fn ($q) => $q->where('product_id', $enrollment->product_id)->whereNull('batch_id')
             )
+            ->orderByRaw('COALESCE(meeting_number, 999999) ASC')
             ->orderBy('scheduled_at', 'asc')
             ->orderBy('id', 'asc')
             ->get();
@@ -130,12 +141,28 @@ class ViewEnrollment extends ViewRecord
             ->orderBy('id', 'asc')
             ->get();
 
+        $completedMaterialIds = \Illuminate\Support\Facades\Schema::hasTable('learning_material_completions')
+            ? $enrollment->materialCompletions()->pluck('learning_material_id')->all()
+            : [];
+
+        $lastActivityAt = \Illuminate\Support\Facades\Schema::hasTable('learning_material_completions')
+            ? ($enrollment->materialCompletions()->max('completed_at') ?? $enrollment->enrolled_at)
+            : $enrollment->enrolled_at;
+
         return [
             'enrollment' => $enrollment,
+            'isIntensiveBatch' => $isIntensiveBatch,
             'sessions' => $sessions,
             'exams' => $exams,
-            'attendanceSummary' => $enrollment->attendanceSummary(),
+            'attendanceSummary' => $isIntensiveBatch ? $enrollment->attendanceSummary() : null,
             'averageScore' => $enrollment->averageScore(),
+            'completedMaterialIds' => $completedMaterialIds,
+            'totalMaterialsCount' => $enrollment->getTotalMaterialsCount(),
+            'completedMaterialsCount' => $enrollment->getCompletedMaterialsCount(),
+            'progressPercentage' => $enrollment->getProgressPercentage(),
+            'nextMaterial' => $enrollment->getNextMaterial(),
+            'lastActivityAt' => $lastActivityAt ? \Illuminate\Support\Carbon::parse($lastActivityAt) : null,
+            'enrolledStudentsCount' => Enrollment::where('product_id', $enrollment->product_id)->count(),
         ];
     }
 }

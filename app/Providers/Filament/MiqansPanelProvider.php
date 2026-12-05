@@ -55,6 +55,7 @@ class MiqansPanelProvider extends PanelProvider
             ->widgets([
                 \App\Filament\Miqans\Widgets\MiqansWelcomeBannerWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansStatsOverviewWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansElearningWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansAnnouncementsWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansUpcomingSessionsWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansActiveExamsWidget::class,
