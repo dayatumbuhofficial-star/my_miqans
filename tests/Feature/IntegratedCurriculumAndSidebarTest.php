@@ -243,4 +243,93 @@ class IntegratedCurriculumAndSidebarTest extends TestCase
             ->set('activeTab', 'digital_product')
             ->assertSee('Kuis Khusus E-Learning Digital');
     }
+
+    public function test_manual_paid_status_update_on_digital_product_order_auto_enrolls_and_displays_in_miqans_enrollments_and_orders(): void
+    {
+        $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+
+        $digitalCourse = Product::create([
+            'name' => 'Kelas Digital Marketing',
+            'slug' => 'kelas-digital-marketing-test',
+            'type' => 'digital_product',
+            'price' => 250000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        $module = LearningSession::create([
+            'product_id' => $digitalCourse->id,
+            'batch_id' => null,
+            'mentor_id' => $superAdmin->id,
+            'title' => 'Modul 1: Fundamental Funnel Digital',
+            'scheduled_at' => null,
+        ]);
+
+        LearningMaterial::create([
+            'learning_session_id' => $module->id,
+            'title' => 'Video 1.1: Strategi Ads & Copywriting',
+            'type' => 'video',
+            'content_url' => 'https://youtube.com/watch?v=dQw4w9WgXcQ',
+            'uploaded_by' => $superAdmin->id,
+        ]);
+
+        $order = Order::create([
+            'order_number' => 'ORD-MANUAL-DIGITAL-001',
+            'user_id' => $superAdmin->id,
+            'subtotal' => 250000,
+            'discount_amount' => 0,
+            'shipping_cost' => 0,
+            'grand_total' => 250000,
+            'payment_status' => 'pending',
+            'fulfillment_status' => 'not_required',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $digitalCourse->id,
+            'batch_id' => null,
+            'quantity' => 1,
+            'unit_price' => 250000,
+            'subtotal' => 250000,
+            'payment_scheme' => 'full',
+        ]);
+
+        $this->assertDatabaseMissing('enrollments', [
+            'order_id' => $order->id,
+            'product_id' => $digitalCourse->id,
+        ]);
+
+        // Manual status update (e.g. from /admin/orders edit form) triggers OrderObserver -> auto-enrolls idempotently
+        $order->update(['payment_status' => 'paid']);
+
+        $enrollment = Enrollment::where('order_id', $order->id)
+            ->where('product_id', $digitalCourse->id)
+            ->where('user_id', $superAdmin->id)
+            ->first();
+
+        $this->assertNotNull($enrollment);
+        $this->assertNull($enrollment->batch_id);
+        $this->assertSame('active', $enrollment->status);
+
+        // Displays in /miqans/enrollments (200 OK)
+        $this->actingAs($superAdmin)
+            ->get('/miqans/enrollments')
+            ->assertStatus(200)
+            ->assertSee('Kelas Digital Marketing')
+            ->assertSee('E-Learning');
+
+        // Detail page renders module & material cleanly even with batch_id = null (200 OK)
+        $this->actingAs($superAdmin)
+            ->get("/miqans/enrollments/{$enrollment->id}")
+            ->assertStatus(200)
+            ->assertSee('Modul 1: Fundamental Funnel Digital')
+            ->assertSee('Video 1.1: Strategi Ads & Copywriting');
+
+        // /miqans/orders shows quick action 'Buka Kelas' next to invoice
+        $this->actingAs($superAdmin)
+            ->get('/miqans/orders')
+            ->assertStatus(200)
+            ->assertSee('ORD-MANUAL-DIGITAL-001')
+            ->assertSee('Buka Kelas');
+    }
 }

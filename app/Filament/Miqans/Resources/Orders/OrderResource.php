@@ -2,6 +2,7 @@
 
 namespace App\Filament\Miqans\Resources\Orders;
 
+use App\Filament\Miqans\Resources\Enrollments\EnrollmentResource;
 use App\Filament\Miqans\Resources\Orders\Pages\ListOrders;
 use App\Models\Order;
 use BackedEnum;
@@ -55,7 +56,7 @@ class OrderResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('user_id', Auth::id())
-            ->with(['items.product', 'latestPaymentTransaction.paymentChannel']);
+            ->with(['items.product', 'enrollments', 'latestPaymentTransaction.paymentChannel']);
     }
 
     public static function form(Schema $schema): Schema
@@ -122,6 +123,14 @@ class OrderResource extends Resource
                     ->dateTime('d M Y H:i'),
             ])
             ->recordActions([
+                Action::make('open_class')
+                    ->label('Buka Kelas')
+                    ->icon(Heroicon::OutlinedBookOpen)
+                    ->color('success')
+                    ->button()
+                    ->visible(fn (Order $record): bool => $record->payment_status === 'paid' && $record->enrollments->isNotEmpty())
+                    ->url(fn (Order $record): string => EnrollmentResource::getUrl('view', ['record' => $record->enrollments->first()])),
+
                 Action::make('download_invoice')
                     ->label('Unduh Invoice (PDF)')
                     ->icon(Heroicon::OutlinedDocumentText)

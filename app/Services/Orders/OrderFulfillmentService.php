@@ -20,6 +20,13 @@ use Illuminate\Support\Str;
 class OrderFulfillmentService
 {
     /**
+     * Guard against re-entrant recursive observer calls for the same Order ID.
+     *
+     * @var array<int, bool>
+     */
+    protected static array $fulfillingOrderIds = [];
+
+    /**
      * Mark a PaymentTransaction as paid and fulfill its associated Order or BillingInvoice idempotently.
      */
     public function markAsPaid(PaymentTransaction $transaction, ?User $verifier = null): void
@@ -47,9 +54,6 @@ class OrderFulfillmentService
             if ($payable instanceof Order) {
                 $isFirstPaid = ($payable->payment_status !== 'paid');
                 $this->fulfillOrder($payable, $wasAlreadyPaid, $verifier);
-                app(FinanceLedgerService::class)->recordOrderIncome($payable->fresh());
-                app(AffiliateCommissionService::class)->recordCommissionForPaidOrder($payable->fresh());
-                app(CreatorMarketplaceService::class)->recordEarningsForPaidOrder($payable->fresh());
                 if ($isFirstPaid || ! $wasAlreadyPaid) {
                     $shouldSendConfirmation = true;
                     $payableToNotify = $payable->fresh();
@@ -76,137 +80,154 @@ class OrderFulfillmentService
     }
 
     /**
-     * Fulfill an Order: update status, increment coupon usage, enroll student + generate SPP schedule, and deduct stock.
+     * Idempotently fulfill an Order:
+     * - Create active Enrollments for ALL learning types (batch_class, short_class, digital_product)
+     * - Auto-join community groups
+     * - Generate monthly SPP schedule if installment
+     * - Deduct merchandise stock once
+     * - Sync Cash Book income, Affiliate commission, and Creator revenue share
      */
-    protected function fulfillOrder(Order $order, bool $wasTransactionAlreadyPaid, ?User $verifier = null): void
+    public function fulfillOrder(Order $order, bool $wasTransactionAlreadyPaid = false, ?User $verifier = null): void
     {
-        /** @var Order $lockedOrder */
-        $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
-
-        if ($lockedOrder->payment_status === 'paid' && $wasTransactionAlreadyPaid) {
+        if (isset(self::$fulfillingOrderIds[$order->id])) {
             return;
         }
 
-        $isFirstTimeOrderPaid = ($lockedOrder->payment_status !== 'paid');
+        self::$fulfillingOrderIds[$order->id] = true;
 
-        $lockedOrder->load(['items.product', 'items.productVariant']);
+        try {
+            DB::transaction(function () use ($order, $verifier): void {
+                /** @var Order $lockedOrder */
+                $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
 
-        $hasMerchandise = false;
+                $isFirstTimeOrderPaid = ($lockedOrder->payment_status !== 'paid');
 
-        foreach ($lockedOrder->items as $item) {
-            $product = $item->product;
+                $lockedOrder->load(['items.product', 'items.productVariant']);
 
-            if (! $product) {
-                continue;
-            }
+                $hasMerchandise = false;
 
-            // 1. Class Enrollment (Kelas Full Stack & Short Class) & Flexible Installment / SPP Schedule
-            if (in_array($product->type, ['batch_class', 'short_class'], true)) {
-                $enrollment = Enrollment::firstOrCreate(
-                    [
-                        'user_id' => $lockedOrder->user_id,
-                        'product_id' => $product->id,
-                        'batch_id' => $item->batch_id,
-                        'order_id' => $lockedOrder->id,
-                    ],
-                    [
-                        'status' => 'active',
-                        'enrolled_at' => now(),
-                    ]
-                );
+                foreach ($lockedOrder->items as $item) {
+                    $product = $item->product;
 
-                app(CommunityMembershipService::class)->syncUserAfterEnrollment($enrollment);
+                    if (! $product) {
+                        continue;
+                    }
 
-                $isInstallment = ($item->payment_scheme === 'installment');
-                $months = $product->effectiveBillingMonths();
-
-                if (
-                    $isInstallment
-                    && $product->supportsInstallment()
-                    && $months > 0
-                    && (float) $product->monthly_fee > 0
-                ) {
-                    for ($month = 1; $month <= $months; $month++) {
-                        BillingInvoice::firstOrCreate(
+                    // 1. Class Enrollment (Kelas Full Stack & Short Class) & Flexible Installment / SPP Schedule
+                    if (in_array($product->type, ['batch_class', 'short_class'], true)) {
+                        $enrollment = Enrollment::firstOrCreate(
                             [
-                                'enrollment_id' => $enrollment->id,
-                                'month_number' => $month,
+                                'user_id' => $lockedOrder->user_id,
+                                'product_id' => $product->id,
+                                'batch_id' => $item->batch_id,
+                                'order_id' => $lockedOrder->id,
                             ],
                             [
-                                'invoice_number' => sprintf(
-                                    'INV-SPP-%d-M%02d-%s',
-                                    $enrollment->id,
-                                    $month,
-                                    strtoupper(Str::random(4))
-                                ),
-                                'user_id' => $lockedOrder->user_id,
-                                'amount' => $product->monthly_fee,
-                                'due_date' => now()->addMonths($month)->toDateString(),
-                                'status' => 'unpaid',
+                                'status' => 'active',
+                                'enrolled_at' => now(),
                             ]
                         );
+
+                        app(CommunityMembershipService::class)->syncUserAfterEnrollment($enrollment);
+
+                        $isInstallment = ($item->payment_scheme === 'installment');
+                        $months = $product->effectiveBillingMonths();
+
+                        if (
+                            $isInstallment
+                            && $product->supportsInstallment()
+                            && $months > 0
+                            && (float) $product->monthly_fee > 0
+                        ) {
+                            for ($month = 1; $month <= $months; $month++) {
+                                BillingInvoice::firstOrCreate(
+                                    [
+                                        'enrollment_id' => $enrollment->id,
+                                        'month_number' => $month,
+                                    ],
+                                    [
+                                        'invoice_number' => sprintf(
+                                            'INV-SPP-%d-M%02d-%s',
+                                            $enrollment->id,
+                                            $month,
+                                            strtoupper(Str::random(4))
+                                        ),
+                                        'user_id' => $lockedOrder->user_id,
+                                        'amount' => $product->monthly_fee,
+                                        'due_date' => now()->addMonths($month)->toDateString(),
+                                        'status' => 'unpaid',
+                                    ]
+                                );
+                            }
+                        }
+                    }
+
+                    // 1b. Digital Product / E-Learning Instant Auto-Fulfillment (Active Enrollment in /miqans)
+                    if ($product->type === 'digital_product') {
+                        $digitalEnrollment = Enrollment::firstOrCreate(
+                            [
+                                'user_id' => $lockedOrder->user_id,
+                                'product_id' => $product->id,
+                                'batch_id' => null,
+                                'order_id' => $lockedOrder->id,
+                            ],
+                            [
+                                'status' => 'active',
+                                'enrolled_at' => now(),
+                            ]
+                        );
+
+                        app(CommunityMembershipService::class)->syncUserAfterEnrollment($digitalEnrollment);
+                    }
+
+                    // 2. Merchandise Stock Deduction & StockMovement Log (idempotent per order + variant)
+                    if ($product->type === 'merchandise') {
+                        $hasMerchandise = true;
+
+                        if ($item->productVariant) {
+                            $alreadyRecorded = StockMovement::where('order_id', $lockedOrder->id)
+                                ->where('product_variant_id', $item->product_variant_id)
+                                ->where('type', 'out')
+                                ->exists();
+
+                            if (! $alreadyRecorded) {
+                                $item->productVariant->decrement('stock', $item->quantity);
+
+                                StockMovement::create([
+                                    'product_variant_id' => $item->product_variant_id,
+                                    'order_id' => $lockedOrder->id,
+                                    'type' => 'out',
+                                    'quantity' => -abs((int) $item->quantity),
+                                    'notes' => "Fulfillment Order #{$lockedOrder->order_number}",
+                                    'created_by' => $verifier?->id ?? $lockedOrder->user_id,
+                                ]);
+                            }
+                        }
                     }
                 }
-            }
 
-            // 1b. Digital Product Instant Auto-Fulfillment (Active Enrollment in /miqans)
-            if ($product->type === 'digital_product') {
-                $digitalEnrollment = Enrollment::firstOrCreate(
-                    [
-                        'user_id' => $lockedOrder->user_id,
-                        'product_id' => $product->id,
-                        'batch_id' => null,
-                        'order_id' => $lockedOrder->id,
-                    ],
-                    [
-                        'status' => 'active',
-                        'enrolled_at' => now(),
-                    ]
-                );
-
-                app(CommunityMembershipService::class)->syncUserAfterEnrollment($digitalEnrollment);
-            }
-
-            // 2. Merchandise Stock Deduction & StockMovement Log
-            if ($product->type === 'merchandise') {
-                $hasMerchandise = true;
-
-                if ($isFirstTimeOrderPaid && $item->productVariant) {
-                    $alreadyRecorded = StockMovement::where('order_id', $lockedOrder->id)
-                        ->where('product_variant_id', $item->product_variant_id)
-                        ->where('type', 'out')
-                        ->exists();
-
-                    if (! $alreadyRecorded) {
-                        $item->productVariant->decrement('stock', $item->quantity);
-
-                        StockMovement::create([
-                            'product_variant_id' => $item->product_variant_id,
-                            'order_id' => $lockedOrder->id,
-                            'type' => 'out',
-                            'quantity' => -abs((int) $item->quantity),
-                            'notes' => "Fulfillment Order #{$lockedOrder->order_number}",
-                            'created_by' => $verifier?->id ?? $lockedOrder->user_id,
-                        ]);
-                    }
+                if ($isFirstTimeOrderPaid && $lockedOrder->coupon_id) {
+                    Coupon::where('id', $lockedOrder->coupon_id)->increment('used_count');
                 }
-            }
-        }
 
-        if ($isFirstTimeOrderPaid && $lockedOrder->coupon_id) {
-            Coupon::where('id', $lockedOrder->coupon_id)->increment('used_count');
-        }
+                $newFulfillmentStatus = $lockedOrder->fulfillment_status;
+                if ($hasMerchandise && $newFulfillmentStatus === 'not_required') {
+                    $newFulfillmentStatus = 'unfulfilled';
+                }
 
-        $newFulfillmentStatus = $lockedOrder->fulfillment_status;
-        if ($hasMerchandise && $newFulfillmentStatus === 'not_required') {
-            $newFulfillmentStatus = 'unfulfilled';
-        }
+                $lockedOrder->payment_status = 'paid';
+                $lockedOrder->fulfillment_status = $newFulfillmentStatus;
+                $lockedOrder->paid_at = $lockedOrder->paid_at ?? now();
+                $lockedOrder->saveQuietly();
 
-        $lockedOrder->update([
-            'payment_status' => 'paid',
-            'fulfillment_status' => $newFulfillmentStatus,
-            'paid_at' => $lockedOrder->paid_at ?? now(),
-        ]);
+                $freshOrder = $lockedOrder->fresh();
+                app(FinanceLedgerService::class)->recordOrderIncome($freshOrder);
+                app(AffiliateCommissionService::class)->recordCommissionForPaidOrder($freshOrder);
+                app(CreatorMarketplaceService::class)->recordEarningsForPaidOrder($freshOrder);
+            });
+        } finally {
+            unset(self::$fulfillingOrderIds[$order->id]);
+        }
     }
 
     /**

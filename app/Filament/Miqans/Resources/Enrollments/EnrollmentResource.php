@@ -73,13 +73,15 @@ class EnrollmentResource extends Resource
                 TextColumn::make('product.name')
                     ->label('Program Kelas')
                     ->searchable()
-                    ->description(fn (Enrollment $record): ?string => $record->batch ? "Angkatan: {$record->batch->name} ({$record->batch->code})" : 'Short Class'),
+                    ->description(fn (Enrollment $record): ?string => $record->batch
+                        ? "Angkatan: {$record->batch->name} ({$record->batch->code})"
+                        : ($record->product?->type === 'digital_product' ? 'E-Learning / Produk Digital' : 'Short Class')),
 
                 TextColumn::make('batch.name')
-                    ->label('Batch')
+                    ->label('Batch / Format')
                     ->badge()
                     ->color('primary')
-                    ->placeholder('Short Class'),
+                    ->placeholder(fn (Enrollment $record): string => $record->product?->type === 'digital_product' ? 'E-Learning' : 'Short Class'),
 
                 TextColumn::make('attendance_summary')
                     ->label('Kehadiran Saya')
