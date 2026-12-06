@@ -220,6 +220,20 @@ class OrderFulfillmentService
                 $lockedOrder->paid_at = $lockedOrder->paid_at ?? now();
                 $lockedOrder->saveQuietly();
 
+                // Sync all linked PaymentTransactions to 'paid' so manual/pending payment views never stay stuck in PENDING
+                $lockedOrder->paymentTransactions()
+                    ->where('status', '!=', 'paid')
+                    ->get()
+                    ->each(function (PaymentTransaction $tx) use ($verifier): void {
+                        $tx->update([
+                            'status' => 'paid',
+                            'paid_at' => $tx->paid_at ?? now(),
+                            'verified_by' => $verifier?->id ?? $tx->verified_by,
+                            'verified_at' => $verifier ? now() : ($tx->verified_at ?? now()),
+                            'rejection_reason' => null,
+                        ]);
+                    });
+
                 $freshOrder = $lockedOrder->fresh();
                 app(FinanceLedgerService::class)->recordOrderIncome($freshOrder);
                 app(AffiliateCommissionService::class)->recordCommissionForPaidOrder($freshOrder);

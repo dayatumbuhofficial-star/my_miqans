@@ -20,6 +20,20 @@ class EditOrder extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('view_invoice')
+                ->label('Lihat Invoice Digital')
+                ->icon(Heroicon::OutlinedDocumentMagnifyingGlass)
+                ->color('info')
+                ->url(fn (): string => route('orders.invoice.view', $this->getRecord()))
+                ->openUrlInNewTab(),
+
+            Action::make('download_invoice')
+                ->label('Unduh Invoice (PDF)')
+                ->icon(Heroicon::OutlinedDocumentText)
+                ->color('gray')
+                ->url(fn (): string => route('orders.invoice', $this->getRecord()))
+                ->openUrlInNewTab(),
+
             Action::make('approve_manual_payment')
                 ->label('Verifikasi & Setujui Lunas')
                 ->icon(Heroicon::OutlinedCheckBadge)

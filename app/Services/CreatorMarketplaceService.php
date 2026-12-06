@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\CreatorEarning;
 use App\Models\CreatorPayout;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -245,6 +247,110 @@ class CreatorMarketplaceService
                 ->update(['payout_id' => null]);
 
             return $locked->fresh();
+        });
+    }
+
+    /**
+     * Build unified per-product analytics for a creator so top KPI cards and the
+     * product performance table stay 100% consistent.
+     *
+     * @return Collection<int, array{
+     *   product: Product,
+     *   buyers_count: int,
+     *   buyer_ids: list<int>,
+     *   gross_revenue: float,
+     *   net_creator: float,
+     *   edit_url: string
+     * }>
+     */
+    public function getCreatorProductAnalytics(User $creator): Collection
+    {
+        $products = Product::with('category')
+            ->withCount('learningSessions')
+            ->where('creator_id', $creator->id)
+            ->where('type', 'digital_product')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($products->isEmpty()) {
+            return collect();
+        }
+
+        $productIds = $products->pluck('id')->all();
+
+        $earningsByProduct = Schema::hasTable('creator_earnings')
+            ? CreatorEarning::where('creator_id', $creator->id)
+                ->whereIn('product_id', $productIds)
+                ->whereIn('status', ['approved', 'paid'])
+                ->get()
+                ->groupBy('product_id')
+            : collect();
+
+        $paidOrderItemsByProduct = OrderItem::with('order')
+            ->whereIn('product_id', $productIds)
+            ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid'))
+            ->get()
+            ->groupBy('product_id');
+
+        return $products->map(function (Product $product) use ($earningsByProduct, $paidOrderItemsByProduct): array {
+            /** @var Collection<int, CreatorEarning> $earnings */
+            $earnings = $earningsByProduct->get($product->id, collect());
+            /** @var Collection<int, OrderItem> $paidItems */
+            $paidItems = $paidOrderItemsByProduct->get($product->id, collect());
+
+            $recordedOrderIds = $earnings->pluck('order_id')->filter()->map(fn ($id): int => (int) $id)->unique()->all();
+
+            $gross = (float) $earnings->sum('gross_amount');
+            $net = (float) $earnings->sum('net_creator_amount');
+
+            $buyerIds = $earnings->pluck('buyer_user_id')
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $unrecordedCount = 0;
+            $feePercent = $product->platform_fee_percent !== null ? (float) $product->platform_fee_percent : 20.0;
+            $creatorRatio = max(0.0, 1.0 - ($feePercent / 100.0));
+
+            foreach ($paidItems->groupBy('order_id') as $orderId => $orderItems) {
+                $firstOrder = $orderItems->first()?->order;
+                if ($firstOrder && $firstOrder->user_id) {
+                    $buyerIds[] = (int) $firstOrder->user_id;
+                }
+
+                if (in_array((int) $orderId, $recordedOrderIds, true)) {
+                    continue;
+                }
+
+                $unrecordedCount++;
+                $itemsSubtotal = (float) $orderItems->sum('subtotal');
+                $orderSubtotal = (float) ($firstOrder?->subtotal ?? 0);
+                $orderDiscount = (float) ($firstOrder?->discount_amount ?? 0);
+                $netRatio = $orderSubtotal > 0 ? max(0.0, ($orderSubtotal - $orderDiscount) / $orderSubtotal) : 1.0;
+
+                $itemGross = round($itemsSubtotal * $netRatio, 2);
+                $itemNet = round($itemGross * $creatorRatio, 2);
+
+                $gross += $itemGross;
+                $net += $itemNet;
+            }
+
+            $uniqueBuyerIds = array_values(array_unique($buyerIds));
+            $buyersCount = count($uniqueBuyerIds);
+            if ($buyersCount === 0) {
+                $buyersCount = $earnings->count() + $unrecordedCount;
+            }
+
+            return [
+                'product' => $product,
+                'buyers_count' => $buyersCount,
+                'buyer_ids' => $uniqueBuyerIds,
+                'gross_revenue' => round($gross, 2),
+                'net_creator' => round($net, 2),
+                'edit_url' => url("/creator/products/{$product->id}/edit"),
+            ];
         });
     }
 }

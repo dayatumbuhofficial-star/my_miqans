@@ -2,8 +2,6 @@
 
 namespace App\Filament\Creator\Widgets;
 
-use App\Models\CreatorEarning;
-use App\Models\Product;
 use App\Services\CreatorMarketplaceService;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -23,23 +21,24 @@ class CreatorStatsOverviewWidget extends StatsOverviewWidget
             return [];
         }
 
-        $publishedCount = Product::where('creator_id', $user->id)
-            ->where('type', 'digital_product')
-            ->where('approval_status', 'approved')
-            ->where('is_active', true)
+        $service = app(CreatorMarketplaceService::class);
+        $analytics = $service->getCreatorProductAnalytics($user);
+
+        $publishedCount = $analytics
+            ->filter(fn (array $row): bool => $row['product']->approval_status === 'approved' && (bool) $row['product']->is_active)
             ->count();
 
-        $earnings = CreatorEarning::where('creator_id', $user->id)
-            ->whereIn('status', ['approved', 'paid'])
-            ->get();
+        $uniqueBuyerIds = $analytics
+            ->flatMap(fn (array $row): array => $row['buyer_ids'])
+            ->unique()
+            ->values();
 
-        $totalBuyers = $earnings->pluck('buyer_user_id')->filter()->unique()->count();
-        if ($totalBuyers === 0) {
-            $totalBuyers = $earnings->count();
-        }
+        $totalBuyers = $uniqueBuyerIds->isNotEmpty()
+            ? $uniqueBuyerIds->count()
+            : (int) $analytics->sum('buyers_count');
 
-        $grossRevenue = (float) $earnings->sum('gross_amount');
-        $availableBalance = app(CreatorMarketplaceService::class)->getAvailableBalance($user);
+        $grossRevenue = (float) $analytics->sum('gross_revenue');
+        $availableBalance = $service->getAvailableBalance($user);
 
         return [
             Stat::make('Total Produk Tayang', $publishedCount . ' Produk')

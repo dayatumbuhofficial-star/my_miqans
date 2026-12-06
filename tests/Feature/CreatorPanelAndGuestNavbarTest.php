@@ -335,4 +335,59 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
         $this->assertSame('3273012345670001', $creator->ktp_number);
         $this->assertNotNull($creator->ktp_image_path);
     }
+
+    public function test_creator_dashboard_kpi_and_product_performance_table_are_synchronized(): void
+    {
+        $creator = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $buyer = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
+
+        $product = Product::create([
+            'creator_id' => $creator->id,
+            'name' => 'Kursus Sync Analytics 2026',
+            'slug' => 'kursus-sync-analytics-2026',
+            'type' => 'digital_product',
+            'description' => '<p>Test sync</p>',
+            'price' => 150000,
+            'platform_fee_percent' => 20,
+            'approval_status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        // Create a paid order directly (even without pre-created CreatorEarning row)
+        $order = \App\Models\Order::create([
+            'order_number' => 'ORD-SYNC-CREATOR-01',
+            'user_id' => $buyer->id,
+            'subtotal' => 150000,
+            'discount_amount' => 0,
+            'shipping_cost' => 0,
+            'grand_total' => 150000,
+            'payment_status' => 'paid',
+            'fulfillment_status' => 'not_required',
+            'paid_at' => now(),
+        ]);
+
+        \App\Models\OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => 150000,
+            'subtotal' => 150000,
+        ]);
+
+        $analytics = app(\App\Services\CreatorMarketplaceService::class)->getCreatorProductAnalytics($creator);
+        $row = $analytics->firstWhere('product.id', $product->id);
+
+        $this->assertNotNull($row);
+        $this->assertSame(1, $row['buyers_count']);
+        $this->assertEquals(150000.0, $row['gross_revenue']);
+        $this->assertEquals(120000.0, $row['net_creator']);
+
+        $this->actingAs($creator)
+            ->get('/creator')
+            ->assertStatus(200)
+            ->assertSee('Kursus Sync Analytics 2026')
+            ->assertSee('1 Siswa')
+            ->assertSee('Rp 150.000')
+            ->assertSee('Rp 120.000');
+    }
 }

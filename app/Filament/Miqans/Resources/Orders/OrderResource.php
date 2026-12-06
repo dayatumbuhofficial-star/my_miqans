@@ -131,6 +131,14 @@ class OrderResource extends Resource
                     ->visible(fn (Order $record): bool => $record->payment_status === 'paid' && $record->enrollments->isNotEmpty())
                     ->url(fn (Order $record): string => EnrollmentResource::getUrl('view', ['record' => $record->enrollments->first()])),
 
+                Action::make('view_invoice')
+                    ->label('Invoice Digital')
+                    ->icon(Heroicon::OutlinedDocumentMagnifyingGlass)
+                    ->color('gray')
+                    ->button()
+                    ->url(fn (Order $record): string => route('orders.invoice.view', $record))
+                    ->openUrlInNewTab(),
+
                 Action::make('download_invoice')
                     ->label('Unduh Invoice (PDF)')
                     ->icon(Heroicon::OutlinedDocumentText)

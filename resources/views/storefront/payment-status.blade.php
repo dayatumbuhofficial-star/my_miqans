@@ -84,10 +84,23 @@
             @endif
 
             <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                <a href="{{ route('storefront.index') }}"
-                   class="px-5 py-3 rounded-xl border border-slate-300 text-sm font-bold text-[#061E3A] hover:border-[#D4AF37]">
-                    ← Kembali ke Katalog
-                </a>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('storefront.index') }}"
+                       class="px-5 py-3 rounded-xl border border-slate-300 text-sm font-bold text-[#061E3A] hover:border-[#D4AF37]">
+                        ← Kembali ke Katalog
+                    </a>
+
+                    @if ($order && ($transaction->status === 'paid' || $order->payment_status === 'paid'))
+                        <a href="{{ route('orders.invoice.view', $order) }}"
+                           class="px-4 py-3 rounded-xl border border-[#061E3A]/20 bg-white text-sm font-bold text-[#061E3A] hover:border-[#D4AF37]">
+                            🧾 Invoice Digital
+                        </a>
+                        <a href="{{ route('orders.invoice', $order) }}"
+                           class="px-4 py-3 rounded-xl bg-[#061E3A] text-[#F4D57B] text-sm font-bold hover:bg-[#08264A]">
+                            ⬇ Unduh PDF
+                        </a>
+                    @endif
+                </div>
 
                 <a href="{{ url('/miqans') }}"
                    class="px-6 py-3 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md hover:brightness-105 transition">

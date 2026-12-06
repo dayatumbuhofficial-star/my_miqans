@@ -100,6 +100,7 @@ class SiteSettingService
             'shipping_origin_city' => 'Bandung',
             'shipping_origin_city_id' => '23',
             'shipping_origin_postal_code' => '40111',
+            'shipping_enabled_couriers' => json_encode(['jne', 'jnt', 'sicepat', 'anteraja']),
 
             // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',

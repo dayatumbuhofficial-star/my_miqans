@@ -252,4 +252,72 @@ class HybridCheckoutAndFulfillmentTest extends TestCase
             'quantity' => -1,
         ]);
     }
+
+    public function test_updating_order_to_paid_syncs_paid_at_payment_transaction_enrollment_manual_view_and_digital_invoice(): void
+    {
+        $digitalProduct = Product::where('type', 'digital_product')->where('is_active', true)->firstOrFail();
+        $manualChannel = PaymentChannel::where('is_manual', true)->where('code', 'bsi_manual')->firstOrFail();
+        $buyer = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
+
+        $this->actingAs($buyer)
+            ->post('/cart/add', [
+                'product_id' => $digitalProduct->id,
+                'quantity' => 1,
+            ])
+            ->assertRedirect('/cart');
+
+        $this->actingAs($buyer)
+            ->post('/checkout', [
+                'payment_channel_id' => $manualChannel->id,
+            ]);
+
+        $order = Order::where('user_id', $buyer->id)->latest('id')->firstOrFail();
+        $transaction = $order->latestPaymentTransaction;
+        $this->assertNotNull($transaction);
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('pending', $transaction->status);
+        $this->assertNull($order->paid_at);
+
+        // Simulate admin changing Order status directly to 'paid' (e.g. via EditOrder)
+        $order->update(['payment_status' => 'paid']);
+
+        $order->refresh();
+        $transaction->refresh();
+
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertNotNull($order->paid_at);
+        $this->assertSame('paid', $transaction->status);
+        $this->assertNotNull($transaction->paid_at);
+
+        // Enrollment auto-created
+        $this->assertDatabaseHas('enrollments', [
+            'order_id' => $order->id,
+            'user_id' => $buyer->id,
+            'product_id' => $digitalProduct->id,
+            'status' => 'active',
+        ]);
+
+        // Manual payment instruction page now shows Paid Confirmation + Digital Invoice links (NO pending/upload form)
+        $this->actingAs($buyer)
+            ->get(route('payment.manual', $transaction->reference_code))
+            ->assertStatus(200)
+            ->assertSee('Pembayaran Lunas (Terverifikasi)')
+            ->assertSee(route('orders.invoice.view', $order), false)
+            ->assertSee(route('orders.invoice', $order), false)
+            ->assertDontSee('name="proof_file"', false)
+            ->assertDontSee('Status: PENDING');
+
+        // Digital Invoice Web View (200 OK)
+        $this->actingAs($buyer)
+            ->get(route('orders.invoice.view', $order))
+            ->assertStatus(200)
+            ->assertSee('INVOICE DIGITAL')
+            ->assertSee('LUNAS (PAID)')
+            ->assertSee($order->order_number);
+
+        // Digital Invoice PDF (200 OK application/pdf)
+        $pdfRes = $this->actingAs($buyer)->get(route('orders.invoice', $order));
+        $pdfRes->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
+    }
 }

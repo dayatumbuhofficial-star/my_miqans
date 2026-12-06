@@ -2,8 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\Shipping\ShippingService;
 use App\Services\SiteSettingService;
 use BackedEnum;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -53,6 +55,7 @@ class ShippingSettingsPage extends Page
             'shipping_origin_city' => (string) $settingService->get('shipping_origin_city', 'Bandung'),
             'shipping_origin_city_id' => (string) $settingService->get('shipping_origin_city_id', '23'),
             'shipping_origin_postal_code' => (string) $settingService->get('shipping_origin_postal_code', '40111'),
+            'shipping_enabled_couriers' => $settingService->array('shipping_enabled_couriers', ShippingService::defaultEnabledCouriers()),
         ]);
     }
 
@@ -61,21 +64,17 @@ class ShippingSettingsPage extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Provider Ekspedisi Modular (RajaOngkir / Biteship / Kalkulator Berat Lokal)')
-                    ->description('Jika API Key RajaOngkir atau Biteship diisi, tarif ongkir diambil secara real-time. Jika kosong, sistem otomatis menggunakan kalkulator berbasis berat gram & zona kota untuk JNE REG, J&T Express, SiCepat REG, dan AnterAja.')
+                Section::make('Provider Ekspedisi Modular (Lokal / RajaOngkir / Biteship / KiriminAja / Komship / Instan)')
+                    ->description('Pilih mode/provider pengiriman produk fisik. Jika API Key diisi untuk RajaOngkir atau Biteship, tarif diambil real-time; jika kosong atau memakai mode Lokal/Instan, sistem menghitung tarif & estimasi otomatis sesuai kurir aktif.')
                     ->schema([
                         Select::make('shipping_provider')
                             ->label('Mode / Provider Ekspedisi')
-                            ->options([
-                                'fallback' => 'Kalkulator Berat & Zona Lokal (Tanpa API Key)',
-                                'rajaongkir' => 'RajaOngkir API',
-                                'biteship' => 'Biteship API',
-                            ])
+                            ->options(ShippingService::availableProviders())
                             ->default('fallback')
                             ->required(),
 
                         TextInput::make('shipping_api_key')
-                            ->label('API Key Provider (RajaOngkir / Biteship)')
+                            ->label('API Key Provider (RajaOngkir / Biteship / KiriminAja / Komship)')
                             ->password()
                             ->revealable()
                             ->placeholder('Kosongkan untuk menggunakan kalkulator berat otomatis')
@@ -98,6 +97,19 @@ class ShippingSettingsPage extends Page
                             ->maxLength(20),
                     ])
                     ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Kurir Ekspedisi Aktif di Halaman Checkout')
+                    ->description('Centang kurir Reguler/Ekonomi, Kargo, maupun Instan/Same Day yang ingin ditampilkan kepada pembeli produk fisik saat checkout.')
+                    ->schema([
+                        CheckboxList::make('shipping_enabled_couriers')
+                            ->label('Pilih Kurir Ekspedisi Aktif')
+                            ->options(ShippingService::courierChecklistOptions())
+                            ->columns(3)
+                            ->bulkToggleable()
+                            ->required()
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
             ]);
     }

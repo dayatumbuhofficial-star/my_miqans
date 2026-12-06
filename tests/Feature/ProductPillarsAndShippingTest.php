@@ -260,4 +260,28 @@ class ProductPillarsAndShippingTest extends TestCase
         $this->assertEquals((165000 * 5) + 42000, (float) $order->grand_total);
         $this->assertSame('JNE REG', $order->courier);
     }
+
+    public function test_shipping_settings_provider_and_courier_checklist_filter_shipping_rates(): void
+    {
+        $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        $this->actingAs($superAdmin);
+
+        \Livewire\Livewire::test(\App\Filament\Pages\ShippingSettingsPage::class)
+            ->set('data.shipping_provider', 'kiriminaja')
+            ->set('data.shipping_enabled_couriers', ['pos', 'jtr', 'gosend'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $rates = app(ShippingService::class)->calculateRates(1000, 'bandung');
+
+        $this->assertArrayHasKey('Pos Indonesia', $rates);
+        $this->assertArrayHasKey('JNE Trucking (JTR)', $rates);
+        $this->assertArrayHasKey('GoSend', $rates);
+        $this->assertArrayHasKey('Pickup MIQA', $rates);
+
+        // Unchecked couriers must NOT appear
+        $this->assertArrayNotHasKey('JNE REG', $rates);
+        $this->assertArrayNotHasKey('J&T Express', $rates);
+    }
 }
