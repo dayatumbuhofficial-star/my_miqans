@@ -309,6 +309,10 @@ class SiteSettingService
      */
     public function resolveGroupForKey(string $key, string $fallback = 'brand'): string
     {
+        if (str_starts_with($key, 'social_login_')) {
+            return 'social_auth';
+        }
+
         if (str_starts_with($key, 'contact_') || str_starts_with($key, 'social_') || $key === 'website_url') {
             return 'contact';
         }

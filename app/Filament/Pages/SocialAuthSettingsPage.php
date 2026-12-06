@@ -11,6 +11,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -49,17 +50,26 @@ class SocialAuthSettingsPage extends Page
 
     public function mount(SiteSettingService $settingService): void
     {
+        $masterEnabled = $settingService->bool('social_login_enabled', true);
+        $googleEnabled = $settingService->bool('social_login_google_enabled', true);
+        $appleEnabled = $settingService->bool('social_login_apple_enabled', true);
+        $facebookEnabled = $settingService->bool('social_login_facebook_enabled', true);
+
         $this->form->fill([
-            'social_login_enabled' => $settingService->bool('social_login_enabled', true),
-            'social_login_google_enabled' => $settingService->bool('social_login_google_enabled', true),
+            'social_login_enabled' => $masterEnabled,
+            'quick_google_enabled' => $googleEnabled,
+            'quick_apple_enabled' => $appleEnabled,
+            'quick_facebook_enabled' => $facebookEnabled,
+
+            'social_login_google_enabled' => $googleEnabled,
             'social_login_google_client_id' => (string) $settingService->get('social_login_google_client_id', ''),
             'social_login_google_client_secret' => (string) $settingService->get('social_login_google_client_secret', ''),
 
-            'social_login_apple_enabled' => $settingService->bool('social_login_apple_enabled', true),
+            'social_login_apple_enabled' => $appleEnabled,
             'social_login_apple_client_id' => (string) $settingService->get('social_login_apple_client_id', ''),
             'social_login_apple_client_secret' => (string) $settingService->get('social_login_apple_client_secret', ''),
 
-            'social_login_facebook_enabled' => $settingService->bool('social_login_facebook_enabled', true),
+            'social_login_facebook_enabled' => $facebookEnabled,
             'social_login_facebook_client_id' => (string) $settingService->get('social_login_facebook_client_id', ''),
             'social_login_facebook_client_secret' => (string) $settingService->get('social_login_facebook_client_secret', ''),
         ]);
@@ -70,13 +80,33 @@ class SocialAuthSettingsPage extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Status Global Social Login (OAuth)')
-                    ->description('Master toggle untuk mengaktifkan atau menonaktifkan seluruh tombol login cepat (Google, Apple, Facebook) di halaman Login, Register, dan Checkout.')
+                Section::make('Status Global & Ringkasan Cepat Provider Social Login (OAuth)')
+                    ->description('Atur status aktif/nonaktif Social Login secara keseluruhan maupun per provider (Google, Apple, Facebook). Perubahan langsung berlaku di Login, Register, dan Checkout.')
                     ->schema([
                         Toggle::make('social_login_enabled')
-                            ->label('Aktifkan Social Login secara Keseluruhan')
-                            ->default(true),
-                    ]),
+                            ->label('Aktifkan Social Login secara Keseluruhan (Master Toggle)')
+                            ->default(true)
+                            ->columnSpanFull(),
+
+                        Toggle::make('quick_google_enabled')
+                            ->label('Google Sign-In Aktif')
+                            ->dehydrated(false)
+                            ->live()
+                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('social_login_google_enabled', $state)),
+
+                        Toggle::make('quick_apple_enabled')
+                            ->label('Apple Sign-In Aktif')
+                            ->dehydrated(false)
+                            ->live()
+                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('social_login_apple_enabled', $state)),
+
+                        Toggle::make('quick_facebook_enabled')
+                            ->label('Facebook Login Aktif')
+                            ->dehydrated(false)
+                            ->live()
+                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('social_login_facebook_enabled', $state)),
+                    ])
+                    ->columns(3),
 
                 Tabs::make('Pengaturan OAuth Social Providers')
                     ->tabs([
@@ -84,11 +114,13 @@ class SocialAuthSettingsPage extends Page
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
                                 Section::make('Google OAuth 2.0 Credentials')
-                                    ->description('Aktifkan tombol Sign in with Google di halaman Login & Register Portal MIQANS.')
+                                    ->description('Aktifkan tombol Sign in with Google di halaman Login, Register, dan Checkout.')
                                     ->schema([
                                         Toggle::make('social_login_google_enabled')
                                             ->label('Aktifkan Login dengan Google')
                                             ->default(true)
+                                            ->live()
+                                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('quick_google_enabled', $state))
                                             ->columnSpanFull(),
 
                                         TextInput::make('social_login_google_client_id')
@@ -114,6 +146,8 @@ class SocialAuthSettingsPage extends Page
                                         Toggle::make('social_login_apple_enabled')
                                             ->label('Aktifkan Login dengan Apple')
                                             ->default(true)
+                                            ->live()
+                                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('quick_apple_enabled', $state))
                                             ->columnSpanFull(),
 
                                         TextInput::make('social_login_apple_client_id')
@@ -139,6 +173,8 @@ class SocialAuthSettingsPage extends Page
                                         Toggle::make('social_login_facebook_enabled')
                                             ->label('Aktifkan Login dengan Facebook')
                                             ->default(true)
+                                            ->live()
+                                            ->afterStateUpdated(fn (bool $state, Set $set) => $set('quick_facebook_enabled', $state))
                                             ->columnSpanFull(),
 
                                         TextInput::make('social_login_facebook_client_id')
@@ -162,7 +198,18 @@ class SocialAuthSettingsPage extends Page
     public function save(SiteSettingService $settingService): void
     {
         $state = $this->form->getState();
+
+        foreach ([
+            'social_login_enabled',
+            'social_login_google_enabled',
+            'social_login_apple_enabled',
+            'social_login_facebook_enabled',
+        ] as $boolKey) {
+            $state[$boolKey] = filter_var($state[$boolKey] ?? false, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+        }
+
         $settingService->setMany($state, 'social_auth');
+        $settingService->clearCache();
 
         Notification::make()
             ->title('Pengaturan Social Login Google, Apple, & Facebook berhasil disimpan!')

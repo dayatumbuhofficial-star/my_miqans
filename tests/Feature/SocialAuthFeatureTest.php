@@ -262,4 +262,83 @@ class SocialAuthFeatureTest extends TestCase
             ->assertSee('pembeli.checkout@gmail.com')
             ->assertSee($product->name);
     }
+
+    public function test_social_auth_settings_save_google_only_and_all_disabled_updates_auth_checkout_and_redirect_guard(): void
+    {
+        $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+        $product = \App\Models\Product::where('is_active', true)
+            ->where('type', 'digital_product')
+            ->firstOrFail();
+
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        $this->actingAs($superAdmin);
+
+        // 1. Save via SocialAuthSettingsPage Livewire: Master ON, Google ON, Apple OFF, Facebook OFF
+        \Livewire\Livewire::test(\App\Filament\Pages\SocialAuthSettingsPage::class)
+            ->set('data.social_login_enabled', true)
+            ->set('data.social_login_google_enabled', true)
+            ->set('data.social_login_apple_enabled', false)
+            ->set('data.social_login_facebook_enabled', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('site_settings', ['key' => 'social_login_enabled', 'value' => '1']);
+        $this->assertDatabaseHas('site_settings', ['key' => 'social_login_google_enabled', 'value' => '1']);
+        $this->assertDatabaseHas('site_settings', ['key' => 'social_login_apple_enabled', 'value' => '0']);
+        $this->assertDatabaseHas('site_settings', ['key' => 'social_login_facebook_enabled', 'value' => '0']);
+
+        // Flush auth to test as guest on auth pages and checkout
+        auth()->logout();
+        $this->flushSession();
+
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect(route('cart.index'));
+
+        foreach (['/miqans/login', '/miqans/register', '/creator/login', '/creator/register'] as $authUrl) {
+            $this->get($authUrl)
+                ->assertStatus(200)
+                ->assertSee('Atau lanjutkan dengan')
+                ->assertSee('Google')
+                ->assertDontSee('/auth/social/apple/redirect')
+                ->assertDontSee('/auth/social/facebook/redirect');
+        }
+
+        $this->get('/checkout')
+            ->assertStatus(200)
+            ->assertSee('Daftar / Masuk Cepat dengan Akun Sosial')
+            ->assertSee('/auth/social/google/redirect')
+            ->assertDontSee('/auth/social/apple/redirect')
+            ->assertDontSee('/auth/social/facebook/redirect');
+
+        // Disabled provider redirect endpoint rejects with friendly error
+        $this->get('/auth/social/apple/redirect?panel=miqans')
+            ->assertRedirect('/miqans/login')
+            ->assertSessionHas('error', 'Metode login dengan Apple sedang tidak aktif.');
+
+        $this->get('/auth/social/facebook/redirect?panel=creator')
+            ->assertRedirect('/creator/login')
+            ->assertSessionHas('error', 'Metode login dengan Facebook sedang tidak aktif.');
+
+        // 2. Master ON, but all 3 providers OFF -> "Atau lanjutkan dengan" & checkout block completely hidden
+        $settings = app(SiteSettingService::class);
+        $settings->setMany([
+            'social_login_enabled' => '1',
+            'social_login_google_enabled' => '0',
+            'social_login_apple_enabled' => '0',
+            'social_login_facebook_enabled' => '0',
+        ], 'social_auth');
+
+        foreach (['/miqans/login', '/miqans/register', '/creator/login', '/creator/register'] as $authUrl) {
+            $this->get($authUrl)
+                ->assertStatus(200)
+                ->assertDontSee('Atau lanjutkan dengan')
+                ->assertDontSee('/auth/social/google/redirect');
+        }
+
+        $this->get('/checkout')
+            ->assertStatus(200)
+            ->assertDontSee('Daftar / Masuk Cepat dengan Akun Sosial');
+    }
 }
