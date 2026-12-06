@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'bank_name', 'bank_account_number', 'bank_account_name', 'avatar_path', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'bank_name', 'bank_account_number', 'bank_account_name', 'ktp_number', 'ktp_image_path', 'creator_bio', 'creator_specialty', 'avatar_path', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -51,6 +51,16 @@ class User extends Authenticatable implements FilamentUser
      */
     public const MIQANS_ROLES = [
         'miqans',
+        'super_admin',
+    ];
+
+    /**
+     * Roles allowed to access the Creator / Tutor Seller Center Panel (/creator).
+     *
+     * @var list<string>
+     */
+    public const CREATOR_ROLES = [
+        'creator',
         'super_admin',
     ];
 
@@ -137,6 +147,7 @@ class User extends Authenticatable implements FilamentUser
         return match ($panel->getId()) {
             'admin' => $this->hasAnyRole(self::INTERNAL_ROLES),
             'miqans' => $this->hasAnyRole(self::MIQANS_ROLES),
+            'creator' => $this->hasAnyRole(self::CREATOR_ROLES),
             default => false,
         };
     }
@@ -288,5 +299,10 @@ class User extends Authenticatable implements FilamentUser
     public function creatorPayouts(): HasMany
     {
         return $this->hasMany(CreatorPayout::class, 'creator_id');
+    }
+
+    public function creatorPixels(): HasMany
+    {
+        return $this->hasMany(CreatorPixel::class);
     }
 }

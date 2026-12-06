@@ -19,6 +19,41 @@
     $footerLinks = $siteSettings->footerLinks();
     $footerCopyright = (string) $siteSettings->get('footer_copyright', '© ' . date('Y') . " Muslim Qur'anic Academy Aqsyanna (MIQA). All rights reserved.");
     $footerShowSocials = $siteSettings->bool('footer_show_socials', true);
+
+    // Resolve per-creator pixel IDs for product detail, checkout, and payment status pages
+    $activeCreatorIds = [];
+    if (isset($product) && $product instanceof \App\Models\Product && $product->creator_id) {
+        $activeCreatorIds[] = (int) $product->creator_id;
+    } elseif (request()->routeIs('checkout.*')) {
+        $cartProdIds = collect(app(\App\Services\Cart\HybridCartService::class)->items())->pluck('product_id')->filter()->unique()->all();
+        if (! empty($cartProdIds)) {
+            $activeCreatorIds = \App\Models\Product::whereIn('id', $cartProdIds)
+                ->whereNotNull('creator_id')
+                ->pluck('creator_id')
+                ->unique()
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        }
+    } elseif (isset($transaction) && $transaction instanceof \App\Models\PaymentTransaction && $transaction->payable instanceof \App\Models\Order) {
+        $transaction->payable->loadMissing('items.product');
+        $activeCreatorIds = $transaction->payable->items
+            ->map(fn ($i) => $i->product?->creator_id)
+            ->filter()
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    } elseif (isset($order) && $order instanceof \App\Models\Order) {
+        $order->loadMissing('items.product');
+        $activeCreatorIds = $order->items
+            ->map(fn ($i) => $i->product?->creator_id)
+            ->filter()
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
@@ -59,7 +94,7 @@
             border-color: rgba(212, 175, 55, 0.45);
         }
     </style>
-    <x-tracking-head />
+    <x-tracking-head :creator-ids="$activeCreatorIds" />
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-[#041428]">
     <x-tracking-body />
@@ -96,29 +131,104 @@
                     @endforeach
                 </nav>
 
-                <!-- Right Actions: Cart & Configurable CTA Button -->
+                <!-- Right Actions: Cart (Auth Only) & Bergabung Dual-Choice / Role-Aware Panel CTA -->
                 <div class="flex items-center gap-3">
-                    @php
-                        $headerCartCount = $cartCount ?? app(\App\Services\Cart\HybridCartService::class)->count();
-                    @endphp
-                    <a href="{{ route('cart.index') }}"
-                       class="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#F4D57B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        <span class="hidden sm:inline">Keranjang</span>
-                        <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-extrabold rounded-full bg-miqa-gold-gradient text-[#041428]">
-                            {{ $headerCartCount }}
-                        </span>
-                    </a>
-
-                    @if ($navbarCtaVisible)
-                        <a href="{{ \App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl) ? $navbarCtaUrl : url($navbarCtaUrl) }}"
-                           @if (\App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl)) target="_blank" rel="noopener noreferrer" @endif
-                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
-                            <span>{{ auth()->check() ? 'Portal MIQANS' : $navbarCtaLabel }}</span>
+                    @auth
+                        @php
+                            $headerCartCount = $cartCount ?? app(\App\Services\Cart\HybridCartService::class)->count();
+                            $authUser = auth()->user();
+                            if ($authUser->hasAnyRole(\App\Models\User::INTERNAL_ROLES)) {
+                                $panelLabel = 'Panel Admin';
+                                $panelUrl = url('/admin');
+                            } elseif ($authUser->hasRole('creator')) {
+                                $panelLabel = 'Panel Kreator';
+                                $panelUrl = url('/creator');
+                            } else {
+                                $panelLabel = 'Portal MIQANS';
+                                $panelUrl = url('/miqans');
+                            }
+                        @endphp
+                        <a href="{{ route('cart.index') }}"
+                           class="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#F4D57B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span class="hidden sm:inline">Keranjang</span>
+                            <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-extrabold rounded-full bg-miqa-gold-gradient text-[#041428]">
+                                {{ $headerCartCount }}
+                            </span>
                         </a>
-                    @endif
+
+                        @if ($navbarCtaVisible)
+                            <a href="{{ $panelUrl }}"
+                               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
+                                <span>{{ $panelLabel }}</span>
+                            </a>
+                        @endif
+                    @else
+                        @if ($navbarCtaVisible)
+                            @if (\App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl))
+                                <a href="{{ $navbarCtaUrl }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#F4D57B] border border-[#D4AF37]/50 font-bold text-sm transition">
+                                    <span>{{ $navbarCtaLabel }}</span>
+                                </a>
+                            @endif
+                            @php
+                                $guestCtaText = in_array(trim($navbarCtaLabel), ['', 'Masuk / Panel MIQANS', 'Portal MIQANS'], true) || \App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl)
+                                    ? 'Bergabung'
+                                    : $navbarCtaLabel;
+                            @endphp
+                            <div class="relative" x-data="{ openJoin: false }" @click.outside="openJoin = false">
+                                <button type="button"
+                                        @click="openJoin = !openJoin"
+                                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md hover:brightness-105 transition">
+                                    <span>{{ $guestCtaText }}</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="openJoin ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+
+                                <div x-show="openJoin"
+                                     x-transition
+                                     style="display: none;"
+                                     class="absolute right-0 mt-3 w-80 rounded-2xl bg-white border border-[#D4AF37]/40 shadow-2xl p-3 space-y-2.5 z-50 text-[#061E3A]">
+                                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-[#061E3A]">🎓 Gabung sebagai MIQANS</p>
+                                            <p class="text-[11px] text-slate-500">Peserta kelas, Alumni & Pembeli produk MIQA</p>
+                                        </div>
+                                        <div class="flex items-center gap-2 pt-1">
+                                            <a href="{{ url('/miqans/register') }}"
+                                               class="flex-1 text-center px-3 py-2 rounded-lg text-xs font-extrabold bg-miqa-gold-gradient text-[#041428] hover:brightness-105 transition">
+                                                Daftar MIQANS
+                                            </a>
+                                            <a href="{{ url('/miqans/login') }}"
+                                               class="flex-1 text-center px-3 py-2 rounded-lg text-xs font-bold bg-[#061E3A] text-white hover:bg-[#08264A] transition">
+                                                Masuk
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl border border-[#D4AF37]/40 bg-amber-50/50 p-3.5 space-y-2">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-[#061E3A]">🎬 Gabung sebagai Kreator / Tutor</p>
+                                            <p class="text-[11px] text-slate-600">Jual E-Learning & E-Book di Creator Center</p>
+                                        </div>
+                                        <div class="flex items-center gap-2 pt-1">
+                                            <a href="{{ url('/creator/register') }}"
+                                               class="flex-1 text-center px-3 py-2 rounded-lg text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:bg-[#08264A] transition">
+                                                Daftar Kreator
+                                            </a>
+                                            <a href="{{ url('/creator/login') }}"
+                                               class="flex-1 text-center px-3 py-2 rounded-lg text-xs font-bold border border-[#061E3A]/20 text-[#061E3A] hover:bg-white transition">
+                                                Masuk
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    @endauth
                 </div>
             </div>
         </div>
@@ -241,6 +351,6 @@
     @endif
 
     @stack('scripts')
-    <x-tracking-footer />
+    <x-tracking-footer :creator-ids="$activeCreatorIds" />
 </body>
 </html>

@@ -8,6 +8,7 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -52,6 +53,7 @@ class BrandSettingsPage extends Page
     public function mount(SiteSettingService $settingService): void
     {
         $all = $settingService->all();
+        $all['creator_require_ktp'] = $settingService->bool('creator_require_ktp', false);
 
         $this->form->fill($all);
     }
@@ -126,6 +128,15 @@ class BrandSettingsPage extends Page
                                             ->required(),
                                     ])
                                     ->columns(3),
+
+                                Section::make('Pengaturan Portal Kreator / Tutor (/creator)')
+                                    ->description('Atur kebijakan verifikasi identitas (KTP) bagi Kreator / Tutor di MIQA Creator Center.')
+                                    ->schema([
+                                        Toggle::make('creator_require_ktp')
+                                            ->label('Wajibkan KTP / Identitas untuk Kreator')
+                                            ->helperText('Jika aktif, Kreator wajib melengkapi Nomor KTP & Upload Foto KTP pada halaman Profil Creator Center. Jika nonaktif, KTP bersifat opsional.')
+                                            ->default(false),
+                                    ]),
                             ]),
 
                         Tab::make('Kontak & Sosial Media')
@@ -185,6 +196,7 @@ class BrandSettingsPage extends Page
     public function save(SiteSettingService $settingService): void
     {
         $state = $this->form->getState();
+        $state['creator_require_ktp'] = ! empty($state['creator_require_ktp']) ? '1' : '0';
         $settingService->setMany($state);
 
         Notification::make()

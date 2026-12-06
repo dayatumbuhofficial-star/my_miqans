@@ -39,6 +39,9 @@ class RoleAndPermissionSeeder extends Seeder
 
             // Audience (Peserta / Murid & Alumni)
             'miqans',
+
+            // Creator / Tutor Marketplace Seller
+            'creator',
         ];
 
         foreach ($roles as $roleName) {
@@ -264,6 +267,18 @@ class RoleAndPermissionSeeder extends Seeder
             ]
         );
         $miqansUser->syncRoles(['miqans']);
+
+        // Buat akun demo kreator/tutor (creator@miqa.web.id) dengan role creator
+        $creatorUser = User::firstOrCreate(
+            ['email' => 'creator@miqa.web.id'],
+            [
+                'name' => 'Demo Kreator MIQA',
+                'password' => Hash::make('password'),
+                'creator_specialty' => 'E-Learning & Digital Dakwah',
+                'creator_bio' => 'Kreator & Tutor produk digital resmi di MIQA Creator Center.',
+            ]
+        );
+        $creatorUser->syncRoles(['creator']);
 
         // Backfill NIM & member_qr_token untuk semua user miqans yang sudah ada
         app(\App\Services\NimGeneratorService::class)->backfillMiqansUsers();

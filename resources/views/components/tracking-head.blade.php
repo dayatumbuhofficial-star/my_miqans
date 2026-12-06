@@ -1,14 +1,17 @@
+@props(['creatorIds' => []])
 @php
     /** @var \App\Services\SiteSettingService $settings */
     $settings = app(\App\Services\SiteSettingService::class);
     $activePixels = \App\Models\TrackingPixel::activePixels();
+    $creatorPixels = \App\Models\CreatorPixel::activeForCreatorIds(is_array($creatorIds) ? $creatorIds : []);
+    $combinedPixels = $activePixels->concat($creatorPixels);
 
-    // Multi-Pixel collections by platform (with filled pixel_id)
-    $gtmPixels = $activePixels->where('platform', 'google_tag_manager');
-    $metaPixels = $activePixels->where('platform', 'meta_pixel');
-    $tiktokPixels = $activePixels->where('platform', 'tiktok_pixel');
-    $snackPixels = $activePixels->where('platform', 'snackvideo_pixel');
-    $gaPixels = $activePixels->where('platform', 'google_analytics');
+    // Multi-Pixel collections by platform (Global MIQA + Active Creator Pixels)
+    $gtmPixels = $combinedPixels->where('platform', 'google_tag_manager');
+    $metaPixels = $combinedPixels->where('platform', 'meta_pixel');
+    $tiktokPixels = $combinedPixels->where('platform', 'tiktok_pixel');
+    $snackPixels = $combinedPixels->where('platform', 'snackvideo_pixel');
+    $gaPixels = $combinedPixels->where('platform', 'google_analytics');
 
     // Legacy fallback from site_settings if enabled
     $legacyGtmEnabled = $settings->bool('gtm_enabled') && filled($settings->get('gtm_container_id'));
@@ -123,7 +126,7 @@ kwaiq.page();
 <!-- End SnackVideo Pixel Code -->
 @endif
 
-@foreach ($activePixels as $pixel)
+@foreach ($combinedPixels as $pixel)
 @if (filled($pixel->header_script))
 <!-- Custom Header Script: {{ e($pixel->name) }} -->
 {!! $pixel->header_script !!}

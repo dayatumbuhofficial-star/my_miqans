@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Creator\Pages\Auth\Register as CreatorRegister;
+use App\Filament\Creator\Pages\CreatorProfileAndPayoutPage;
+use App\Filament\Creator\Resources\Products\Pages\CreateCreatorProduct;
+use App\Models\CreatorPixel;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\SiteSettingService;
+use Database\Seeders\DatabaseSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class CreatorPanelAndGuestNavbarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_guest_navbar_hides_cart_and_shows_bergabung_dual_choice_while_auth_shows_cart(): void
+    {
+        // 1. Guest opening / -> NO Cart button, sees Bergabung + MIQANS & Kreator links
+        $guestRes = $this->get('/');
+        $guestRes->assertStatus(200)
+            ->assertDontSee('Keranjang')
+            ->assertSee('Bergabung')
+            ->assertSee('/miqans/register')
+            ->assertSee('/miqans/login')
+            ->assertSee('/creator/register')
+            ->assertSee('/creator/login');
+
+        // 2. Logged-in MIQANS opening / -> sees Keranjang & Portal MIQANS
+        $miqans = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
+        $this->actingAs($miqans)
+            ->get('/')
+            ->assertStatus(200)
+            ->assertSee('Keranjang')
+            ->assertSee('Portal MIQANS');
+
+        // 3. Logged-in Creator opening / -> sees Keranjang & Panel Kreator
+        $creator = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $this->flushSession();
+        $this->actingAs($creator)
+            ->get('/')
+            ->assertStatus(200)
+            ->assertSee('Keranjang')
+            ->assertSee('Panel Kreator');
+    }
+
+    public function test_creator_self_registration_assigns_creator_role_allows_creator_panel_and_forbids_admin(): void
+    {
+        $this->get('/creator/login')->assertStatus(200);
+        $this->get('/creator/register')->assertStatus(200);
+
+        Filament::setCurrentPanel(Filament::getPanel('creator'));
+
+        Livewire::test(CreatorRegister::class)
+            ->fillForm([
+                'name' => 'Tutor Baru MIQA',
+                'email' => 'tutor.baru@miqa.web.id',
+                'phone' => '081234567891',
+                'creator_specialty' => 'Desain Grafis Islami',
+                'password' => 'Password123!',
+                'passwordConfirmation' => 'Password123!',
+            ])
+            ->call('register')
+            ->assertHasNoFormErrors();
+
+        $newCreator = User::where('email', 'tutor.baru@miqa.web.id')->first();
+        $this->assertNotNull($newCreator);
+        $this->assertTrue($newCreator->hasRole('creator'));
+
+        // Can access /creator (200 OK)
+        $this->actingAs($newCreator)
+            ->get('/creator')
+            ->assertStatus(200)
+            ->assertSee('Analitik Performa Produk Digital Saya');
+
+        // Forbidden (403) on /admin
+        $this->actingAs($newCreator)
+            ->get('/admin')
+            ->assertStatus(403);
+    }
+
+    public function test_creator_creates_strictly_digital_product_and_submits_to_admin_review_queue(): void
+    {
+        $creator = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $admin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+
+        Filament::setCurrentPanel(Filament::getPanel('creator'));
+        $this->actingAs($creator);
+
+        Livewire::test(CreateCreatorProduct::class)
+            ->fillForm([
+                'name' => 'E-Book Strategi Konten Dakwah 2026',
+                'slug' => 'e-book-strategi-konten-dakwah-2026',
+                'price' => 129000,
+                'description' => '<p>Panduan lengkap produksi konten dakwah viral.</p>',
+                'type' => 'batch_class', // Attempted override must be ignored & forced to digital_product
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $product = Product::where('slug', 'e-book-strategi-konten-dakwah-2026')->first();
+        $this->assertNotNull($product);
+        $this->assertSame($creator->id, $product->creator_id);
+        $this->assertSame('digital_product', $product->type);
+        $this->assertSame('draft', $product->approval_status);
+        $this->assertFalse($product->is_active);
+
+        // Submit for review -> visible in /admin/products
+        $product->update(['approval_status' => 'pending_review']);
+
+        $this->flushSession();
+        $this->actingAs($admin)
+            ->get('/admin/products')
+            ->assertStatus(200)
+            ->assertSee('E-Book Strategi Konten Dakwah 2026');
+    }
+
+    public function test_creator_meta_pixel_auto_injects_on_own_product_and_does_not_leak_to_other_products(): void
+    {
+        $creatorA = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $creatorB = User::create([
+            'name' => 'Kreator Lain B',
+            'email' => 'creator.b@miqa.web.id',
+            'password' => Hash::make('password'),
+        ]);
+        $creatorB->assignRole('creator');
+
+        CreatorPixel::create([
+            'user_id' => $creatorA->id,
+            'name' => 'Meta Pixel Creator A',
+            'platform' => 'meta_pixel',
+            'pixel_id' => '999888777666555',
+            'header_script' => '<script>window.__creatorAHeadPixel = true;</script>',
+            'footer_script' => '<script>window.__creatorAFooterPixel = true;</script>',
+            'is_active' => true,
+        ]);
+
+        $productA = Product::create([
+            'creator_id' => $creatorA->id,
+            'name' => 'E-Learning Milik Kreator A',
+            'slug' => 'e-learning-milik-kreator-a',
+            'type' => 'digital_product',
+            'description' => '<p>Produk A</p>',
+            'price' => 199000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        $productB = Product::create([
+            'creator_id' => $creatorB->id,
+            'name' => 'E-Learning Milik Kreator B',
+            'slug' => 'e-learning-milik-kreator-b',
+            'type' => 'digital_product',
+            'description' => '<p>Produk B</p>',
+            'price' => 199000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        // Product A page fires Creator A's Meta Pixel + custom scripts
+        $this->get(route('storefront.show', $productA->slug))
+            ->assertStatus(200)
+            ->assertSee("fbq('init', '999888777666555')", false)
+            ->assertSee('window.__creatorAHeadPixel = true;', false)
+            ->assertSee('window.__creatorAFooterPixel = true;', false);
+
+        // Product B page does NOT leak Creator A's pixel!
+        $this->get(route('storefront.show', $productB->slug))
+            ->assertStatus(200)
+            ->assertDontSee('999888777666555')
+            ->assertDontSee('window.__creatorAHeadPixel = true;')
+            ->assertDontSee('window.__creatorAFooterPixel = true;');
+    }
+
+    public function test_admin_creator_require_ktp_toggle_controls_ktp_validation_on_creator_profile(): void
+    {
+        Storage::fake('public');
+
+        $creator = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $settings = app(SiteSettingService::class);
+
+        Filament::setCurrentPanel(Filament::getPanel('creator'));
+        $this->actingAs($creator);
+
+        // 1. creator_require_ktp = false -> KTP is optional, save succeeds without KTP
+        $settings->setMany(['creator_require_ktp' => '0']);
+
+        Livewire::test(CreatorProfileAndPayoutPage::class)
+            ->set('name', 'Demo Kreator MIQA')
+            ->set('creator_specialty', 'Public Speaking')
+            ->set('ktp_number', '')
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        // 2. creator_require_ktp = true -> KTP becomes required, empty KTP fails validation
+        $settings->setMany(['creator_require_ktp' => '1']);
+
+        Livewire::test(CreatorProfileAndPayoutPage::class)
+            ->set('name', 'Demo Kreator MIQA')
+            ->set('ktp_number', '')
+            ->call('saveProfile')
+            ->assertHasErrors(['ktp_number', 'ktp_image']);
+
+        // 3. Providing valid NIK & KTP image (1x1 valid PNG, no GD required) passes validation and persists
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        Livewire::test(CreatorProfileAndPayoutPage::class)
+            ->set('name', 'Demo Kreator MIQA')
+            ->set('ktp_number', '3273012345670001')
+            ->set('ktp_image', UploadedFile::fake()->createWithContent('ktp.png', $tinyPng))
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        $creator->refresh();
+        $this->assertSame('3273012345670001', $creator->ktp_number);
+        $this->assertNotNull($creator->ktp_image_path);
+    }
+}
