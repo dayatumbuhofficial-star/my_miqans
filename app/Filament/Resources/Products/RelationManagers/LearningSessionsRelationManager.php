@@ -19,6 +19,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
@@ -98,6 +99,34 @@ class LearningSessionsRelationManager extends RelationManager
                     ->label('Daftar Isi Materi (Video, PDF, Tautan, atau Teks)')
                     ->collapsible()
                     ->itemLabel(fn (array $state): ?string => $state['title'] ?? 'Materi Baru')
+                    ->mutateRelationshipDataBeforeFillUsing(function (array $data): array {
+                        if (($data['type'] ?? '') === 'pdf') {
+                            $data['pdf_file'] = $data['content_url'] ?? null;
+                        }
+                        if (blank($data['video_source'] ?? null)) {
+                            $data['video_source'] = 'url';
+                        }
+
+                        return $data;
+                    })
+                    ->mutateRelationshipDataBeforeCreateUsing(function (array $data): array {
+                        if (($data['type'] ?? '') === 'pdf' && ! empty($data['pdf_file'])) {
+                            $data['content_url'] = $data['pdf_file'];
+                        }
+                        unset($data['pdf_file']);
+                        $data['video_source'] = $data['video_source'] ?? 'url';
+
+                        return $data;
+                    })
+                    ->mutateRelationshipDataBeforeSaveUsing(function (array $data): array {
+                        if (($data['type'] ?? '') === 'pdf' && ! empty($data['pdf_file'])) {
+                            $data['content_url'] = $data['pdf_file'];
+                        }
+                        unset($data['pdf_file']);
+                        $data['video_source'] = $data['video_source'] ?? 'url';
+
+                        return $data;
+                    })
                     ->schema([
                         Hidden::make('uploaded_by')->default(fn (): ?int => Auth::id()),
 
@@ -110,7 +139,7 @@ class LearningSessionsRelationManager extends RelationManager
                         Select::make('type')
                             ->label('Tipe Materi')
                             ->options([
-                                'video' => 'Link Video (YouTube / Vimeo / Zoom)',
+                                'video' => 'Video Pembelajaran (Link / Upload MP4 / Embed)',
                                 'pdf' => 'File Dokumen PDF (Upload)',
                                 'link' => 'Tautan Eksternal / Google Drive',
                                 'text' => 'Artikel / Catatan Teks',
@@ -119,13 +148,44 @@ class LearningSessionsRelationManager extends RelationManager
                             ->required()
                             ->live(),
 
-                        TextInput::make('content_url')
-                            ->label('URL Video / Tautan Materi')
-                            ->placeholder('https://...')
-                            ->visible(fn (Get $get): bool => in_array($get('type'), ['video', 'link'], true))
+                        Select::make('video_source')
+                            ->label('Sumber Video')
+                            ->options([
+                                'url' => 'Link Video (YouTube / Vimeo / Google Drive)',
+                                'upload' => 'Upload File Video (MP4 / WebM)',
+                                'embed' => 'Embed Code (<iframe>)',
+                            ])
+                            ->default('url')
+                            ->required()
+                            ->live()
+                            ->visible(fn (Get $get): bool => $get('type') === 'video')
                             ->columnSpanFull(),
 
-                        FileUpload::make('content_url')
+                        TextInput::make('content_url')
+                            ->label(fn (Get $get): string => $get('type') === 'video'
+                                ? 'URL Video (YouTube / Vimeo / Google Drive)'
+                                : 'URL Tautan Materi')
+                            ->placeholder('https://www.youtube.com/watch?v=...')
+                            ->visible(fn (Get $get): bool => $get('type') === 'link' || ($get('type') === 'video' && ($get('video_source') ?? 'url') === 'url'))
+                            ->columnSpanFull(),
+
+                        FileUpload::make('video_file_path')
+                            ->label('Upload File Video (MP4 / WebM)')
+                            ->disk('public')
+                            ->directory('lms/videos')
+                            ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                            ->maxSize(102400)
+                            ->visible(fn (Get $get): bool => $get('type') === 'video' && $get('video_source') === 'upload')
+                            ->columnSpanFull(),
+
+                        Textarea::make('video_embed_code')
+                            ->label('Kode Embed Video (<iframe>)')
+                            ->placeholder('<iframe src="https://..." width="100%" height="400" allowfullscreen></iframe>')
+                            ->rows(3)
+                            ->visible(fn (Get $get): bool => $get('type') === 'video' && $get('video_source') === 'embed')
+                            ->columnSpanFull(),
+
+                        FileUpload::make('pdf_file')
                             ->label('Upload File PDF Materi')
                             ->disk('public')
                             ->directory('lms/materials')

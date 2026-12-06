@@ -15,6 +15,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -72,10 +73,41 @@ class MaterialsRelationManager extends RelationManager
                     ->default(1)
                     ->minValue(0),
 
+                Select::make('video_source')
+                    ->label('Sumber Video')
+                    ->options([
+                        'url' => 'Link Video (YouTube / Vimeo / Google Drive)',
+                        'upload' => 'Upload File Video (MP4 / WebM)',
+                        'embed' => 'Embed Code (<iframe>)',
+                    ])
+                    ->default('url')
+                    ->required()
+                    ->live()
+                    ->visible(fn (Get $get): bool => $get('type') === 'video')
+                    ->columnSpanFull(),
+
                 TextInput::make('content_url')
-                    ->label('URL Video / Tautan Materi')
-                    ->placeholder('https://...')
-                    ->visible(fn (Get $get): bool => in_array($get('type'), ['video', 'link'], true))
+                    ->label(fn (Get $get): string => $get('type') === 'video'
+                        ? 'URL Video (YouTube / Vimeo / Google Drive)'
+                        : 'URL Tautan Materi')
+                    ->placeholder('https://www.youtube.com/watch?v=...')
+                    ->visible(fn (Get $get): bool => $get('type') === 'link' || ($get('type') === 'video' && ($get('video_source') ?? 'url') === 'url'))
+                    ->columnSpanFull(),
+
+                FileUpload::make('video_file_path')
+                    ->label('Upload File Video (MP4 / WebM)')
+                    ->disk('public')
+                    ->directory('lms/videos')
+                    ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                    ->maxSize(102400)
+                    ->visible(fn (Get $get): bool => $get('type') === 'video' && $get('video_source') === 'upload')
+                    ->columnSpanFull(),
+
+                Textarea::make('video_embed_code')
+                    ->label('Kode Embed Video (<iframe>)')
+                    ->placeholder('<iframe src="https://..." width="100%" height="400" allowfullscreen></iframe>')
+                    ->rows(3)
+                    ->visible(fn (Get $get): bool => $get('type') === 'video' && $get('video_source') === 'embed')
                     ->columnSpanFull(),
 
                 FileUpload::make('pdf_file')

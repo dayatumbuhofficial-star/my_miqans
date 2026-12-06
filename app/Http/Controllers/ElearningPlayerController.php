@@ -32,7 +32,7 @@ class ElearningPlayerController extends Controller
     }
 
     /**
-     * Convert YouTube / Vimeo URLs into responsive embed URLs.
+     * Convert YouTube / Vimeo / Google Drive URLs into responsive embed URLs.
      */
     public static function resolveVideoEmbedUrl(?string $url): ?string
     {
@@ -52,7 +52,29 @@ class ElearningPlayerController extends Controller
             return 'https://player.vimeo.com/video/' . $matches[1];
         }
 
+        // Google Drive (/file/d/{id}/view or /preview)
+        if (preg_match('~drive\.google\.com/file/d/([A-Za-z0-9_-]+)~i', $trimmed, $matches)) {
+            return 'https://drive.google.com/file/d/' . $matches[1] . '/preview';
+        }
+
         return null;
+    }
+
+    /**
+     * Resolve a PDF URL: supports both external http(s) URLs and local public disk storage paths.
+     */
+    public static function resolvePdfUrl(?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return $trimmed;
+        }
+
+        return asset('storage/' . ltrim($trimmed, '/'));
     }
 
     /**
@@ -99,8 +121,20 @@ class ElearningPlayerController extends Controller
         $completedCount = count(array_intersect($orderedMaterials->pluck('id')->all(), $completedMaterialIds));
         $progressPercentage = $totalMaterials > 0 ? (int) min(100, round(($completedCount / $totalMaterials) * 100)) : 0;
 
-        $embedUrl = $currentMaterial->type === 'video'
+        $videoSource = (string) ($currentMaterial->video_source ?: 'url');
+        $embedUrl = ($currentMaterial->type === 'video' && $videoSource === 'url')
             ? self::resolveVideoEmbedUrl($currentMaterial->content_url)
+            : null;
+        $videoFileUrl = ($currentMaterial->type === 'video' && filled($currentMaterial->video_file_path))
+            ? (str_starts_with((string) $currentMaterial->video_file_path, 'http')
+                ? (string) $currentMaterial->video_file_path
+                : asset('storage/' . ltrim((string) $currentMaterial->video_file_path, '/')))
+            : null;
+        $videoEmbedCode = ($currentMaterial->type === 'video' && filled($currentMaterial->video_embed_code))
+            ? (string) $currentMaterial->video_embed_code
+            : null;
+        $pdfUrl = $currentMaterial->type === 'pdf'
+            ? self::resolvePdfUrl($currentMaterial->content_url)
             : null;
 
         $exams = Exam::with([
@@ -129,6 +163,10 @@ class ElearningPlayerController extends Controller
             'prevMaterial' => $prevMaterial,
             'nextMaterial' => $nextMaterial,
             'embedUrl' => $embedUrl,
+            'videoSource' => $videoSource,
+            'videoFileUrl' => $videoFileUrl,
+            'videoEmbedCode' => $videoEmbedCode,
+            'pdfUrl' => $pdfUrl,
             'exams' => $exams,
             'overviewUrl' => url("/miqans/enrollments/{$enrollment->id}"),
         ]);

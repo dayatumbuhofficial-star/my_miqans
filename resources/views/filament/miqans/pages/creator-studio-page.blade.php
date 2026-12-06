@@ -172,9 +172,9 @@
                                                     </div>
                                                     <div class="sm:col-span-3">
                                                         <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1">Tipe</label>
-                                                        <select wire:model="modules.{{ $sIdx }}.materials.{{ $mIdx }}.type"
+                                                        <select wire:model.live="modules.{{ $sIdx }}.materials.{{ $mIdx }}.type"
                                                                 class="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#041428] px-3 py-2 text-xs text-[#061E3A] dark:text-white">
-                                                            <option value="video">Video (YouTube / URL)</option>
+                                                            <option value="video">Video (Link / Embed)</option>
                                                             <option value="pdf">Modul PDF (URL)</option>
                                                             <option value="link">Tautan / Referensi</option>
                                                             <option value="text">Artikel / Teks</option>
@@ -192,6 +192,26 @@
                                                         </button>
                                                     </div>
                                                 </div>
+
+                                                @if (($mat['type'] ?? 'video') === 'video')
+                                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                                        <div class="sm:col-span-4">
+                                                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1">Sumber Video</label>
+                                                            <select wire:model.live="modules.{{ $sIdx }}.materials.{{ $mIdx }}.video_source"
+                                                                    class="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#041428] px-3 py-2 text-xs text-[#061E3A] dark:text-white">
+                                                                <option value="url">Link (YouTube / Vimeo / Drive)</option>
+                                                                <option value="embed">Embed Code (&lt;iframe&gt;)</option>
+                                                            </select>
+                                                        </div>
+                                                        @if (($mat['video_source'] ?? 'url') === 'embed')
+                                                            <div class="sm:col-span-8">
+                                                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1">Kode Embed (&lt;iframe&gt;)</label>
+                                                                <textarea wire:model="modules.{{ $sIdx }}.materials.{{ $mIdx }}.video_embed_code" rows="2" placeholder="<iframe src=&quot;...&quot;></iframe>"
+                                                                          class="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#041428] px-3 py-2 text-xs font-mono text-[#061E3A] dark:text-white"></textarea>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endif
 
                                                 <div>
                                                     <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1">Catatan / Isi Teks Materi (Opsional)</label>

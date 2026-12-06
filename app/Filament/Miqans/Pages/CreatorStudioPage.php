@@ -109,7 +109,9 @@ class CreatorStudioPage extends Page
                         'id' => null,
                         'title' => 'Materi 1.1: Pembukaan Kelas',
                         'type' => 'video',
+                        'video_source' => 'url',
                         'content_url' => '',
+                        'video_embed_code' => '',
                         'body' => '',
                     ],
                 ],
@@ -154,7 +156,9 @@ class CreatorStudioPage extends Page
                             'id' => $mat->id,
                             'title' => (string) $mat->title,
                             'type' => (string) ($mat->type ?? 'video'),
+                            'video_source' => (string) ($mat->video_source ?? 'url'),
                             'content_url' => (string) ($mat->content_url ?? ''),
+                            'video_embed_code' => (string) ($mat->video_embed_code ?? ''),
                             'body' => (string) ($mat->body ?? ''),
                         ])
                         ->all(),
@@ -189,7 +193,9 @@ class CreatorStudioPage extends Page
                     'id' => null,
                     'title' => "Materi {$next}.1",
                     'type' => 'video',
+                    'video_source' => 'url',
                     'content_url' => '',
+                    'video_embed_code' => '',
                     'body' => '',
                 ],
             ],
@@ -217,7 +223,9 @@ class CreatorStudioPage extends Page
             'id' => null,
             'title' => "Materi {$mNum}.{$nextMat}",
             'type' => 'video',
+            'video_source' => 'url',
             'content_url' => '',
+            'video_embed_code' => '',
             'body' => '',
         ];
     }
@@ -260,7 +268,9 @@ class CreatorStudioPage extends Page
             'modules.*.materials' => ['nullable', 'array'],
             'modules.*.materials.*.title' => ['required', 'string', 'max:255'],
             'modules.*.materials.*.type' => ['required', 'in:video,pdf,link,text'],
+            'modules.*.materials.*.video_source' => ['nullable', 'in:url,upload,embed'],
             'modules.*.materials.*.content_url' => ['nullable', 'string', 'max:1000'],
+            'modules.*.materials.*.video_embed_code' => ['nullable', 'string', 'max:10000'],
             'modules.*.materials.*.body' => ['nullable', 'string'],
         ];
 
@@ -360,7 +370,9 @@ class CreatorStudioPage extends Page
                         'mentor_id' => $user->id,
                         'title' => trim($matData['title']),
                         'type' => $matData['type'],
+                        'video_source' => $matData['video_source'] ?? 'url',
                         'content_url' => filled($matData['content_url'] ?? null) ? trim((string) $matData['content_url']) : null,
+                        'video_embed_code' => filled($matData['video_embed_code'] ?? null) ? trim((string) $matData['video_embed_code']) : null,
                         'body' => filled($matData['body'] ?? null) ? trim((string) $matData['body']) : null,
                         'sort_order' => $mIdx + 1,
                     ];

@@ -238,9 +238,20 @@
                     </div>
 
                     {{-- Primary Media / Content Viewer --}}
-                    @if ($currentMaterial->type === 'video' && filled($currentMaterial->content_url))
-                        @if ($embedUrl)
-                            <div class="relative w-full aspect-video rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-black">
+                    @if ($currentMaterial->type === 'video')
+                        @if ($videoSource === 'upload' && filled($videoFileUrl))
+                            <div class="relative w-full aspect-video min-h-[340px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-black">
+                                <video controls controlsList="nodownload" class="w-full h-full object-contain bg-black">
+                                    <source src="{{ $videoFileUrl }}" type="video/mp4">
+                                    Browser Anda tidak mendukung pemutar video HTML5.
+                                </video>
+                            </div>
+                        @elseif ($videoSource === 'embed' && filled($videoEmbedCode))
+                            <div class="relative w-full aspect-video min-h-[340px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-black [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0">
+                                {!! $videoEmbedCode !!}
+                            </div>
+                        @elseif ($embedUrl)
+                            <div class="relative w-full aspect-video min-h-[340px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-black">
                                 <iframe src="{{ $embedUrl }}"
                                         title="{{ $currentMaterial->title }}"
                                         class="absolute inset-0 w-full h-full"
@@ -248,7 +259,7 @@
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                         allowfullscreen></iframe>
                             </div>
-                        @else
+                        @elseif (filled($currentMaterial->content_url))
                             <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 flex flex-wrap items-center justify-between gap-4">
                                 <div>
                                     <p class="text-sm font-extrabold text-[#061E3A]">▶ Tautan Video Pembelajaran</p>
@@ -259,19 +270,32 @@
                                     Buka Video ↗
                                 </a>
                             </div>
+                        @else
+                            <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-8 text-center space-y-2">
+                                <p class="text-base font-extrabold text-[#061E3A]">🎬 Video Pembelajaran Belum Tersedia</p>
+                                <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
+                                    URL atau file video untuk materi ini belum ditambahkan oleh Instruktur/Admin. Silakan pelajari catatan materi di bawah atau hubungi Admin MIQA.
+                                </p>
+                            </div>
                         @endif
-                    @elseif ($currentMaterial->type === 'pdf' && filled($currentMaterial->content_url))
-                        <div class="space-y-3">
-                            <div class="w-full h-[540px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
-                                <iframe src="{{ $currentMaterial->content_url }}" class="w-full h-full" title="{{ $currentMaterial->title }}"></iframe>
+                    @elseif ($currentMaterial->type === 'pdf')
+                        @if (filled($pdfUrl))
+                            <div class="space-y-3">
+                                <div class="w-full h-[540px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+                                    <iframe src="{{ $pdfUrl }}" class="w-full h-full" title="{{ $currentMaterial->title }}"></iframe>
+                                </div>
+                                <div class="flex justify-end">
+                                    <a href="{{ $pdfUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:bg-[#08264A] transition">
+                                        📥 Unduh / Buka Dokumen PDF ↗
+                                    </a>
+                                </div>
                             </div>
-                            <div class="flex justify-end">
-                                <a href="{{ $currentMaterial->content_url }}" target="_blank" rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:bg-[#08264A] transition">
-                                    📥 Unduh / Buka Dokumen PDF ↗
-                                </a>
+                        @else
+                            <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                                <p class="text-sm font-bold text-slate-600">📄 File PDF untuk materi ini belum diunggah.</p>
                             </div>
-                        </div>
+                        @endif
                     @elseif ($currentMaterial->type === 'link' && filled($currentMaterial->content_url))
                         <div class="rounded-2xl border-2 border-[#D4AF37]/40 bg-amber-50/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div class="space-y-1">

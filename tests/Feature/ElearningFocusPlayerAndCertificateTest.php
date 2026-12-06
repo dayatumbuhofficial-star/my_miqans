@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Products\RelationManagers\LearningSessionsRelationManager;
 use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\Exam;
@@ -13,6 +15,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ElearningFocusPlayerAndCertificateTest extends TestCase
@@ -294,5 +297,163 @@ class ElearningFocusPlayerAndCertificateTest extends TestCase
         $cert = Certificate::where('enrollment_id', $enrollment->id)->first();
         $this->assertNotNull($cert);
         $this->assertSame('graduated', $enrollment->fresh()->status);
+    }
+
+    public function test_saving_video_material_in_product_learning_sessions_relation_manager_preserves_content_url(): void
+    {
+        $admin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+
+        $product = Product::create([
+            'name' => 'Kelas Video Integrity Test',
+            'slug' => 'kelas-video-integrity-test',
+            'type' => 'digital_product',
+            'price' => 150000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(LearningSessionsRelationManager::class, [
+            'ownerRecord' => $product,
+            'pageClass' => EditProduct::class,
+        ])
+            ->callTableAction('create', data: [
+                'title' => 'Modul 1: Channel Digital',
+                'mentor_id' => $admin->id,
+                'materials' => [
+                    [
+                        'uploaded_by' => $admin->id,
+                        'title' => 'Channel Digital Marketing',
+                        'type' => 'video',
+                        'video_source' => 'url',
+                        'content_url' => 'https://www.youtube.com/watch?v=rNpi3uDvOH4',
+                        'body' => '<p>Catatan materi video.</p>',
+                    ],
+                ],
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $savedMaterial = LearningMaterial::where('title', 'Channel Digital Marketing')->first();
+        $this->assertNotNull($savedMaterial);
+        $this->assertSame('video', $savedMaterial->type);
+        $this->assertSame('url', $savedMaterial->video_source);
+        $this->assertSame('https://www.youtube.com/watch?v=rNpi3uDvOH4', $savedMaterial->content_url);
+    }
+
+    public function test_focus_lesson_player_supports_three_video_sources_empty_notice_and_local_pdf_storage_url(): void
+    {
+        $admin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+        $student = User::create([
+            'name' => 'Peserta Multi Video & PDF',
+            'email' => 'multivideo.pdf@miqa.web.id',
+            'password' => Hash::make('password'),
+        ]);
+        $student->assignRole('miqans');
+
+        $product = Product::create([
+            'name' => 'Kelas Multi Media E-Learning',
+            'slug' => 'kelas-multi-media-e-learning',
+            'type' => 'digital_product',
+            'price' => 200000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        $session = LearningSession::create([
+            'product_id' => $product->id,
+            'batch_id' => null,
+            'mentor_id' => $admin->id,
+            'title' => 'Modul 1: Semua Format Media',
+            'meeting_number' => 1,
+        ]);
+
+        $driveVideo = LearningMaterial::create([
+            'learning_session_id' => $session->id,
+            'uploaded_by' => $admin->id,
+            'title' => 'Video Google Drive',
+            'type' => 'video',
+            'video_source' => 'url',
+            'content_url' => 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing',
+            'sort_order' => 1,
+        ]);
+
+        $uploadVideo = LearningMaterial::create([
+            'learning_session_id' => $session->id,
+            'uploaded_by' => $admin->id,
+            'title' => 'Video Upload MP4',
+            'type' => 'video',
+            'video_source' => 'upload',
+            'video_file_path' => 'lms/videos/demo-lesson.mp4',
+            'sort_order' => 2,
+        ]);
+
+        $embedVideo = LearningMaterial::create([
+            'learning_session_id' => $session->id,
+            'uploaded_by' => $admin->id,
+            'title' => 'Video Embed Code',
+            'type' => 'video',
+            'video_source' => 'embed',
+            'video_embed_code' => '<iframe src="https://player.vimeo.com/video/123456789" allowfullscreen></iframe>',
+            'sort_order' => 3,
+        ]);
+
+        $emptyVideo = LearningMaterial::create([
+            'learning_session_id' => $session->id,
+            'uploaded_by' => $admin->id,
+            'title' => 'Video Belum Diisi',
+            'type' => 'video',
+            'video_source' => 'url',
+            'content_url' => null,
+            'sort_order' => 4,
+        ]);
+
+        $localPdf = LearningMaterial::create([
+            'learning_session_id' => $session->id,
+            'uploaded_by' => $admin->id,
+            'title' => 'Modul PDF Upload Lokal',
+            'type' => 'pdf',
+            'content_url' => 'lms/materials/modul-panduan.pdf',
+            'sort_order' => 5,
+        ]);
+
+        $enrollment = Enrollment::create([
+            'user_id' => $student->id,
+            'product_id' => $product->id,
+            'batch_id' => null,
+            'status' => 'active',
+            'enrolled_at' => now(),
+        ]);
+
+        // 1. Google Drive URL -> /preview iframe
+        $this->actingAs($student)
+            ->get(route('miqans.learn', ['enrollment' => $enrollment, 'material' => $driveVideo->id]))
+            ->assertStatus(200)
+            ->assertSee('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview');
+
+        // 2. Upload MP4 -> HTML5 <video controls> with storage URL
+        $this->actingAs($student)
+            ->get(route('miqans.learn', ['enrollment' => $enrollment, 'material' => $uploadVideo->id]))
+            ->assertStatus(200)
+            ->assertSee('<video controls', false)
+            ->assertSee('storage/lms/videos/demo-lesson.mp4');
+
+        // 3. Embed Code -> renders custom iframe
+        $this->actingAs($student)
+            ->get(route('miqans.learn', ['enrollment' => $enrollment, 'material' => $embedVideo->id]))
+            ->assertStatus(200)
+            ->assertSee('https://player.vimeo.com/video/123456789');
+
+        // 4. Empty Video -> friendly notice instead of blank white box
+        $this->actingAs($student)
+            ->get(route('miqans.learn', ['enrollment' => $enrollment, 'material' => $emptyVideo->id]))
+            ->assertStatus(200)
+            ->assertSee('Video Pembelajaran Belum Tersedia');
+
+        // 5. Local PDF -> resolved to asset('storage/lms/materials/modul-panduan.pdf')
+        $this->actingAs($student)
+            ->get(route('miqans.learn', ['enrollment' => $enrollment, 'material' => $localPdf->id]))
+            ->assertStatus(200)
+            ->assertSee('storage/lms/materials/modul-panduan.pdf');
     }
 }
