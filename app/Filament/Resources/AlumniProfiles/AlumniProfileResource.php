@@ -45,7 +45,7 @@ class AlumniProfileResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Database Alumni MIQANS';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     protected static ?string $recordTitleAttribute = 'graduation_batch';
 

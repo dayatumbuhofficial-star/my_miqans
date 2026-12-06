@@ -29,7 +29,7 @@ class BillingCountdownPage extends Page
 
     protected static ?string $title = 'Papan Hitung Mundur Pengingat Tagihan SPP (H-7)';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected string $view = 'filament.pages.billing-countdown-page';
 

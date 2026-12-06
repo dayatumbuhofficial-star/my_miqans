@@ -30,19 +30,25 @@ class DemoCommunitySeeder extends Seeder
             $lobby->update(['created_by' => $superAdmin->id]);
         }
 
-        $batch9Group = CommunityGroup::firstOrCreate(
-            ['slug' => 'kelas-full-stack-batch-9'],
-            [
-                'name' => 'Kelas Full Stack — Batch 9',
-                'type' => 'batch',
-                'product_id' => $batch9?->product_id,
-                'batch_id' => $batch9?->id,
-                'description' => 'Ruang diskusi resmi peserta Kelas Full Stack Batch 9 bersama Mentor & Protokoler MIQA.',
-                'is_active' => true,
-                'is_locked' => false,
-                'created_by' => $superAdmin?->id,
-            ]
-        );
+        $batch9Group = $batch9
+            ? $service->ensureBatchGroup($batch9)
+            : CommunityGroup::firstOrCreate(
+                ['slug' => 'kelas-full-stack-batch-9'],
+                [
+                    'name' => 'Kelas Full Stack — Batch 9',
+                    'type' => 'batch',
+                    'product_id' => null,
+                    'batch_id' => null,
+                    'description' => 'Ruang diskusi resmi peserta Kelas Full Stack Batch 9 bersama Mentor & Protokoler MIQA.',
+                    'is_active' => true,
+                    'is_locked' => false,
+                    'created_by' => $superAdmin?->id,
+                ]
+            );
+
+        if ($batch9 && $superAdmin && ! $batch9Group->created_by) {
+            $batch9Group->update(['created_by' => $superAdmin->id]);
+        }
 
         $alumniGroup = $service->ensureAlumniForum();
         if (! $alumniGroup->created_by && $superAdmin) {

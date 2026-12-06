@@ -41,7 +41,7 @@ class CertificateResource extends Resource
 
     protected static ?string $pluralModelLabel = 'E-Sertifikat Kelulusan & Rapor Akhir Batch';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'certificate_number';
 

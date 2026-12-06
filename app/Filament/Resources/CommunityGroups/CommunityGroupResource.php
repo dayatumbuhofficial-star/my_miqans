@@ -48,7 +48,7 @@ class CommunityGroupResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Grup Komunitas MIQANS';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 8;
 
     protected static ?string $recordTitleAttribute = 'name';
 

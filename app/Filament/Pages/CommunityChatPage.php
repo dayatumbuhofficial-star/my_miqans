@@ -25,7 +25,7 @@ class CommunityChatPage extends Page
 
     protected static ?string $title = 'Ruang Chat & Moderasi Komunitas MIQANS';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.pages.community-chat-page';
 

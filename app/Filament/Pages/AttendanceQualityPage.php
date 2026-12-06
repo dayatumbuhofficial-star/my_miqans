@@ -23,7 +23,7 @@ class AttendanceQualityPage extends Page
 
     protected static ?string $title = 'Kualitas Absensi MIQANS (Per Pertemuan, Materi & Peserta)';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.pages.attendance-quality-page';
 
