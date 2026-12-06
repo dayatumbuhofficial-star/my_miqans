@@ -9,10 +9,12 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -39,6 +41,12 @@ class MiqansPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Akademi'),
                 NavigationGroup::make('Transaksi'),
+            ])
+            ->navigationItems([
+                NavigationItem::make('Beranda / Katalog')
+                    ->url('/')
+                    ->icon(Heroicon::OutlinedGlobeAlt)
+                    ->sort(-10),
             ])
             ->login()
             ->registration(Register::class)

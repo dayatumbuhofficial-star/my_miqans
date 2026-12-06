@@ -110,6 +110,7 @@ class ViewEnrollment extends ViewRecord
         ]);
 
         $isIntensiveBatch = $enrollment->isIntensiveBatch();
+        $isEbookProduct = $enrollment->isEbookProduct();
 
         $sessions = LearningSession::with([
             'mentor',
@@ -141,6 +142,59 @@ class ViewEnrollment extends ViewRecord
             ->orderBy('id', 'asc')
             ->get();
 
+        $openAttendanceSessions = $isIntensiveBatch
+            ? $sessions->filter(function (LearningSession $session): bool {
+                $myAtt = $session->attendances->first();
+                if (($session->attendance_mode ?? 'per_meeting') === 'per_material') {
+                    return $session->materials->contains(function ($mat) use ($session): bool {
+                        $matAtt = $session->attendances->firstWhere('learning_material_id', $mat->id);
+
+                        return (bool) $mat->is_attendance_open && ! $matAtt;
+                    });
+                }
+
+                return (bool) $session->is_attendance_open && ! $myAtt;
+            })->values()
+            : collect();
+
+        $completedSessionsCount = $isIntensiveBatch
+            ? $sessions->filter(fn (LearningSession $s): bool => $s->attendances->isNotEmpty() || ($s->scheduled_at && $s->scheduled_at->isPast() && ! $s->is_attendance_open))->count()
+            : 0;
+
+        $calendarEvents = [];
+        if ($isIntensiveBatch) {
+            foreach ($sessions as $session) {
+                if (! $session->scheduled_at) {
+                    continue;
+                }
+                $calendarEvents[] = [
+                    'date' => $session->scheduled_at->format('Y-m-d'),
+                    'time' => $session->scheduled_at->format('H:i') . ' WIB',
+                    'type' => 'session',
+                    'title' => $session->title,
+                    'meta' => $session->mentor ? 'Mentor: ' . $session->mentor->name : 'Sesi Pertemuan Kelas',
+                    'is_open' => (bool) $session->is_attendance_open,
+                    'anchor' => 'session-' . $session->id,
+                ];
+            }
+
+            foreach ($exams as $exam) {
+                if (! $exam->due_at) {
+                    continue;
+                }
+                $calendarEvents[] = [
+                    'date' => $exam->due_at->format('Y-m-d'),
+                    'time' => $exam->due_at->format('H:i') . ' WIB',
+                    'type' => 'exam',
+                    'title' => $exam->title,
+                    'meta' => ($exam->type === 'quiz' ? 'Tenggat Kuis' : ($exam->type === 'assignment' ? 'Tenggat Tugas Online' : 'Jadwal Ujian')),
+                    'is_open' => false,
+                    'anchor' => 'exam-' . $exam->id,
+                    'url' => $exam->type === 'quiz' ? route('miqans.exams.quiz.show', $exam) : null,
+                ];
+            }
+        }
+
         $completedMaterialIds = \Illuminate\Support\Facades\Schema::hasTable('learning_material_completions')
             ? $enrollment->materialCompletions()->pluck('learning_material_id')->all()
             : [];
@@ -152,7 +206,11 @@ class ViewEnrollment extends ViewRecord
         return [
             'enrollment' => $enrollment,
             'isIntensiveBatch' => $isIntensiveBatch,
+            'isEbookProduct' => $isEbookProduct,
             'sessions' => $sessions,
+            'openAttendanceSessions' => $openAttendanceSessions,
+            'completedSessionsCount' => $completedSessionsCount,
+            'calendarEvents' => $calendarEvents,
             'exams' => $exams,
             'attendanceSummary' => $isIntensiveBatch ? $enrollment->attendanceSummary() : null,
             'averageScore' => $enrollment->averageScore(),

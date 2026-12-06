@@ -65,7 +65,7 @@
 
                 <a href="{{ url('/') }}"
                    class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
-                    <span>🛍️ Katalog & Merch</span>
+                    <span>🌐 Beranda / Katalog</span>
                 </a>
             </div>
         </div>

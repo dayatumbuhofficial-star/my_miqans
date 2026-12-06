@@ -86,6 +86,31 @@ class Enrollment extends Model
     }
 
     /**
+     * Determine whether this enrollment is an E-Book (digital download product without video/curriculum modules).
+     */
+    public function isEbookProduct(): bool
+    {
+        $this->loadMissing(['product.category']);
+
+        if ($this->product?->type !== 'digital_product') {
+            return false;
+        }
+
+        $categoryName = strtolower((string) ($this->product->category?->name ?? ''));
+        $productName = strtolower((string) ($this->product->name ?? ''));
+
+        $looksLikeEbook = str_contains($categoryName, 'e-book')
+            || str_contains($categoryName, 'ebook')
+            || str_contains($productName, 'e-book')
+            || str_contains($productName, 'ebook');
+
+        $hasDigitalFile = filled($this->product->digital_file_path);
+        $hasModules = $this->getTotalMaterialsCount() > 0;
+
+        return ! $hasModules && ($looksLikeEbook || $hasDigitalFile);
+    }
+
+    /**
      * Get ordered learning sessions (modules) for this enrollment.
      *
      * @return Collection<int, LearningSession>

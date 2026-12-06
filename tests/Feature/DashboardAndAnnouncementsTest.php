@@ -68,7 +68,7 @@ class DashboardAndAnnouncementsTest extends TestCase
         $response->assertSee($student->name);
         $response->assertSee($student->nim);
         $response->assertSee('Kartu & QR Saya', false);
-        $response->assertSee('Katalog & Merch', false);
+        $response->assertSee('Beranda / Katalog', false);
 
         // Widget 2: Stats Overview
         $response->assertSee('Kelas Aktif');

@@ -1,117 +1,221 @@
 <x-filament-panels::page>
     @if ($isIntensiveBatch)
-    <div class="space-y-8">
-        <!-- 1. Executive Header Card & Personal Attendance / Grade Summary -->
-        <div class="rounded-2xl overflow-hidden border border-[#D4AF37]/40 shadow-md"
-             style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #08264A 100%); color: #FFFFFF;">
-            <div class="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider"
-                              style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
-                            @if ($enrollment->batch)
-                                {{ $enrollment->batch->name }} ({{ $enrollment->batch->code }})
-                            @elseif ($enrollment->product?->type === 'digital_product')
-                                Produk Digital{{ $enrollment->product?->category ? ' • ' . $enrollment->product->category->name : '' }}
-                            @else
-                                Program Short Class
-                            @endif
-                        </span>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            Status: {{ strtoupper($enrollment->status) }}
-                        </span>
-                    </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
-                        {{ $enrollment->product?->name }}
-                    </h2>
-                    @if ($enrollment->batch?->ketuaProtokoler)
-                        <p class="text-xs sm:text-sm text-slate-300">
-                            Wali Kelas (Ketua Protokoler): <strong class="text-[#F4D57B]">{{ $enrollment->batch->ketuaProtokoler->name }}</strong>
-                        </p>
-                    @endif
+    <div class="space-y-6"
+         x-data="{
+            activeTab: 'sessions',
+            events: @js($calendarEvents),
+            currentYear: {{ now()->year }},
+            currentMonth: {{ now()->month - 1 }},
+            selectedDate: '{{ now()->format('Y-m-d') }}',
+            monthNames: ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],
+            get monthLabel() {
+                return this.monthNames[this.currentMonth] + ' ' + this.currentYear;
+            },
+            get calendarDays() {
+                const firstDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
+                const daysInMonth = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+                const cells = [];
+                for (let i = 0; i < firstDay; i++) {
+                    cells.push({ empty: true });
+                }
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const mm = String(this.currentMonth + 1).padStart(2, '0');
+                    const dd = String(d).padStart(2, '0');
+                    const iso = this.currentYear + '-' + mm + '-' + dd;
+                    const dayEvents = this.events.filter(e => e.date === iso);
+                    cells.push({
+                        empty: false,
+                        day: d,
+                        iso,
+                        hasSession: dayEvents.some(e => e.type === 'session'),
+                        hasExam: dayEvents.some(e => e.type === 'exam'),
+                        count: dayEvents.length,
+                    });
+                }
+                return cells;
+            },
+            get selectedDayEvents() {
+                return this.events.filter(e => e.date === this.selectedDate);
+            },
+            prevMonth() {
+                if (this.currentMonth === 0) {
+                    this.currentMonth = 11;
+                    this.currentYear--;
+                } else {
+                    this.currentMonth--;
+                }
+            },
+            nextMonth() {
+                if (this.currentMonth === 11) {
+                    this.currentMonth = 0;
+                    this.currentYear++;
+                } else {
+                    this.currentMonth++;
+                }
+            },
+            goToday() {
+                const now = new Date();
+                this.currentYear = now.getFullYear();
+                this.currentMonth = now.getMonth();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                this.selectedDate = now.getFullYear() + '-' + mm + '-' + dd;
+            },
+            jumpToAnchor(tab, anchor) {
+                this.activeTab = tab;
+                this.$nextTick(() => {
+                    const el = document.getElementById(anchor);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            }
+         }">
 
-                    <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                        @if ($enrollment->product?->type === 'digital_product')
-                            @if ($enrollment->product->digital_file_path)
-                                <a href="{{ route('miqans.enrollments.digital-download', $enrollment) }}"
-                                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
-                                   style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
-                                    <span>📥 Unduh File E-Book / Produk Digital</span>
-                                </a>
-                            @endif
-                            @if ($enrollment->product->digital_access_url)
-                                <a href="{{ $enrollment->product->digital_access_url }}" target="_blank" rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition">
-                                    <span>🚀 Buka Akses E-Learning →</span>
-                                </a>
-                            @endif
+        <!-- 1. Modern Intensive Header & 4 Metric Cards -->
+        <div class="rounded-3xl overflow-hidden border border-[#D4AF37]/45 shadow-lg"
+             style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #0A2E5C 100%); color: #FFFFFF;">
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider"
+                                  style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                {{ $enrollment->batch ? $enrollment->batch->name . ' (' . $enrollment->batch->code . ')' : 'Kelas Intensive / Full Stack' }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                Status: {{ strtoupper($enrollment->status) }}
+                            </span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                            {{ $enrollment->product?->name }}
+                        </h2>
+                        @if ($enrollment->batch?->ketuaProtokoler)
+                            <p class="text-xs sm:text-sm text-slate-300">
+                                Wali Kelas (Ketua Protokoler): <strong class="text-[#F4D57B]">{{ $enrollment->batch->ketuaProtokoler->name }}</strong>
+                            </p>
                         @endif
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
                         @if ($enrollment->certificate)
                             <a href="{{ route('miqans.certificates.download', $enrollment->certificate) }}"
-                               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
                                style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
                                 <span>🏆 Unduh E-Sertifikat (PDF)</span>
                             </a>
                         @endif
-                        <a href="{{ route('miqans.enrollments.transcript', $enrollment) }}"
-                           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
-                            <span>📄 Unduh Rapor / Transkrip (PDF)</span>
-                        </a>
                     </div>
                 </div>
 
-                <!-- Summary Metrics -->
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
-                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Hadir</span>
-                        <span class="text-xl font-extrabold text-emerald-400">{{ $attendanceSummary['hadir'] }}</span>
+                <!-- 4 Executive Metric Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="rounded-2xl bg-white/10 border border-white/15 p-4">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Kehadiran</span>
+                        <span class="mt-1 block text-2xl font-extrabold text-emerald-400">
+                            {{ number_format((float) ($attendanceSummary['percentage'] ?? 0), 0) }}%
+                        </span>
+                        <span class="text-[11px] text-slate-300">
+                            Hadir {{ $attendanceSummary['hadir'] ?? 0 }} • Izin {{ $attendanceSummary['izin'] ?? 0 }} • Sakit {{ $attendanceSummary['sakit'] ?? 0 }} • Alpha {{ $attendanceSummary['alpha'] ?? 0 }}
+                        </span>
                     </div>
-                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
-                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Izin</span>
-                        <span class="text-xl font-extrabold text-sky-300">{{ $attendanceSummary['izin'] }}</span>
+
+                    <div class="rounded-2xl bg-white/10 border border-white/15 p-4">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Sesi Selesai</span>
+                        <span class="mt-1 block text-2xl font-extrabold text-white">
+                            {{ $completedSessionsCount }} <span class="text-sm font-semibold text-slate-300">/ {{ $sessions->count() }} Sesi</span>
+                        </span>
+                        <span class="text-[11px] text-slate-300">Total pertemuan terjadwal</span>
                     </div>
-                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
-                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Sakit</span>
-                        <span class="text-xl font-extrabold text-amber-300">{{ $attendanceSummary['sakit'] }}</span>
-                    </div>
-                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
-                        <span class="block text-[11px] uppercase tracking-wider text-slate-300">Alpha</span>
-                        <span class="text-xl font-extrabold text-rose-400">{{ $attendanceSummary['alpha'] }}</span>
-                    </div>
-                    <div class="col-span-2 sm:col-span-1 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 px-4 py-3">
-                        <span class="block text-[11px] uppercase tracking-wider text-[#F4D57B]">Nilai Rata2</span>
-                        <span class="text-xl font-extrabold text-[#F4D57B]">
+
+                    <div class="rounded-2xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 p-4">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-[#F4D57B]">Nilai Rata-rata</span>
+                        <span class="mt-1 block text-2xl font-extrabold text-[#F4D57B]">
                             {{ $averageScore !== null ? number_format($averageScore, 1) : '-' }}
                         </span>
+                        <span class="text-[11px] text-slate-200">Akumulasi ujian &amp; tugas</span>
+                    </div>
+
+                    <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex flex-col justify-between gap-2">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Rapor &amp; Transkrip</span>
+                        <a href="{{ route('miqans.enrollments.transcript', $enrollment) }}"
+                           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl font-extrabold text-xs bg-white text-[#061E3A] hover:bg-[#F4D57B] transition shadow">
+                            <span>📄 Unduh Transkrip (PDF)</span>
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. Daftar Sesi Pembelajaran, Materi Mentor & Absensi Mandiri -->
-        <div class="space-y-4">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Daftar Sesi Pembelajaran & Materi</h3>
-                    <p class="text-sm text-gray-500">Ikuti update materi dari Mentor dan lakukan absensi mandiri saat sesi dibuka oleh Protokoler.</p>
+        <!-- 2. Quick Action Banner: Absensi Sedang Dibuka -->
+        @if ($openAttendanceSessions->isNotEmpty())
+            @php $firstOpen = $openAttendanceSessions->first(); @endphp
+            <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white text-lg font-extrabold shadow">✓</span>
+                    <div>
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Absensi Sedang Dibuka</p>
+                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">{{ $firstOpen->title }}</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">
+                            Segera lakukan presensi kehadiran sebelum ditutup oleh Protokoler.
+                        </p>
+                    </div>
                 </div>
-            </div>
 
+                <button type="button"
+                        @click="jumpToAnchor('sessions', 'session-{{ $firstOpen->id }}')"
+                        class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition hover:brightness-105 shrink-0"
+                        style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                    <span>⚡ Isi Absen Sekarang →</span>
+                </button>
+            </div>
+        @endif
+
+        <!-- 3. 3-Tab Navigation Bar -->
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200 dark:border-[#D4AF37]/25 p-2 shadow-sm">
+            <button type="button"
+                    @click="activeTab = 'sessions'"
+                    :class="activeTab === 'sessions' ? 'bg-[#061E3A] text-[#F4D57B] shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
+                    class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                📚 Daftar Sesi &amp; Materi ({{ $sessions->count() }})
+            </button>
+            <button type="button"
+                    @click="activeTab = 'calendar'"
+                    :class="activeTab === 'calendar' ? 'bg-[#061E3A] text-[#F4D57B] shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
+                    class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                📅 Kalender Belajar Interaktif
+            </button>
+            <button type="button"
+                    @click="activeTab = 'exams'"
+                    :class="activeTab === 'exams' ? 'bg-[#061E3A] text-[#F4D57B] shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
+                    class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                📝 Ujian &amp; Tugas ({{ $exams->count() }})
+            </button>
+        </div>
+
+        <!-- TAB 1: Daftar Sesi & Materi -->
+        <div x-show="activeTab === 'sessions'" class="space-y-4">
             @if ($sessions->isEmpty())
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-white/10 p-8 text-center">
                     <p class="text-sm font-semibold text-gray-500">Belum ada sesi pembelajaran yang dijadwalkan untuk kelas ini.</p>
                 </div>
             @else
-                <div class="space-y-6">
+                <div class="space-y-5">
                     @foreach ($sessions as $session)
                         @php
                             $myAttendance = $session->attendances->first();
+                            $sessionStatus = $session->is_attendance_open
+                                ? ['label' => 'Berlangsung', 'class' => 'bg-emerald-100 text-emerald-800']
+                                : (($session->scheduled_at && $session->scheduled_at->isFuture())
+                                    ? ['label' => 'Akan Datang', 'class' => 'bg-sky-100 text-sky-800']
+                                    : ['label' => 'Selesai', 'class' => 'bg-slate-100 text-slate-700']);
                         @endphp
-                        <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 shadow-sm overflow-hidden">
-                            <!-- Session Header -->
+                        <div id="session-{{ $session->id }}"
+                             class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 shadow-sm overflow-hidden">
                             <div class="p-6 border-b border-gray-100 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div>
-                                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold {{ $sessionStatus['class'] }}">
+                                            {{ $sessionStatus['label'] }}
+                                        </span>
                                         <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900">
                                             {{ $session->scheduled_at ? $session->scheduled_at->format('d M Y • H:i') . ' WIB' : 'Jadwal Fleksibel' }}
                                         </span>
@@ -260,13 +364,88 @@
             @endif
         </div>
 
-        <!-- 3. Ujian, Tugas Online (Assignment), Kuis Pilihan Ganda & Feedback Mentor -->
-        <div class="space-y-4">
-            <div>
-                <h3 class="text-xl font-extrabold text-[#061E3A] dark:text-white">Ujian, Tugas Online, Kuis & Penilaian Mentor</h3>
-                <p class="text-sm text-gray-500">Kumpulkan tugas praktik, kerjakan kuis pilihan ganda interaktif, dan simak catatan evaluasi dari Mentor pengajar.</p>
+        <!-- TAB 2: Kalender Belajar Interaktif (Alpine.js) -->
+        <div x-show="activeTab === 'calendar'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200 dark:border-[#D4AF37]/25 p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-lg font-extrabold text-[#061E3A] dark:text-white" x-text="monthLabel">Kalender Belajar</h3>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="prevMonth()" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/20 text-xs font-bold hover:border-[#D4AF37]">← Prev</button>
+                        <button type="button" @click="goToday()" class="px-3 py-1.5 rounded-lg bg-[#061E3A] text-[#F4D57B] text-xs font-extrabold">Hari Ini</button>
+                        <button type="button" @click="nextMonth()" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/20 text-xs font-bold hover:border-[#D4AF37]">Next →</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-slate-400 uppercase pb-1">
+                    <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1.5">
+                    <template x-for="(cell, idx) in calendarDays" :key="idx">
+                        <div>
+                            <template x-if="!cell.empty">
+                                <button type="button"
+                                        @click="selectedDate = cell.iso"
+                                        :class="selectedDate === cell.iso
+                                            ? 'bg-[#061E3A] text-[#F4D57B] border-[#D4AF37] shadow'
+                                            : (cell.count > 0 ? 'bg-amber-50 dark:bg-white/10 text-[#061E3A] dark:text-white border-[#D4AF37]/50 font-extrabold' : 'bg-slate-50/70 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-transparent hover:border-slate-300')"
+                                        class="w-full aspect-square rounded-xl border flex flex-col items-center justify-center gap-1 text-xs transition">
+                                    <span x-text="cell.day"></span>
+                                    <div class="flex items-center gap-1">
+                                        <span x-show="cell.hasSession" class="h-1.5 w-1.5 rounded-full bg-[#D4AF37]"></span>
+                                        <span x-show="cell.hasExam" class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                    </div>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-[#D4AF37]"></span> Jadwal Sesi Pertemuan</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Tenggat Ujian / Tugas</span>
+                </div>
             </div>
 
+            <!-- Selected Day Agenda Panel -->
+            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200 dark:border-[#D4AF37]/25 p-6 shadow-sm space-y-4">
+                <div>
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-[#C89B2B]">Detail Agenda Harian</p>
+                    <h4 class="text-lg font-extrabold text-[#061E3A] dark:text-white" x-text="selectedDate"></h4>
+                </div>
+
+                <template x-if="selectedDayEvents.length === 0">
+                    <div class="rounded-xl border border-dashed border-slate-300 dark:border-white/20 p-6 text-center text-xs text-slate-500 dark:text-slate-300">
+                        Tidak ada jadwal pertemuan atau tenggat ujian pada tanggal ini. Klik tanggal bertanda titik warna untuk melihat agenda.
+                    </div>
+                </template>
+
+                <div class="space-y-3">
+                    <template x-for="(ev, eIdx) in selectedDayEvents" :key="eIdx">
+                        <div class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span :class="ev.type === 'session' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800'"
+                                      class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                      x-text="ev.type === 'session' ? 'Sesi Kelas' : 'Ujian / Tugas'"></span>
+                                <span class="text-xs font-bold text-slate-500" x-text="ev.time"></span>
+                            </div>
+                            <p class="text-sm font-extrabold text-[#061E3A] dark:text-white" x-text="ev.title"></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-300" x-text="ev.meta"></p>
+                            <div class="pt-1">
+                                <button type="button"
+                                        @click="jumpToAnchor(ev.type === 'session' ? 'sessions' : 'exams', ev.anchor)"
+                                        class="text-xs font-extrabold text-[#C89B2B] hover:underline">
+                                    Buka Detail Agenda →
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Ujian & Tugas -->
+        <div x-show="activeTab === 'exams'" style="display: none;" class="space-y-4">
             @if ($exams->isEmpty())
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-white/10 p-8 text-center">
                     <p class="text-sm font-semibold text-gray-500">Belum ada ujian, kuis, atau tugas untuk kelas ini.</p>
@@ -279,7 +458,7 @@
                             $mySubmission = $exam->submissions->first();
                             $examType = $exam->type ?? 'offline';
                         @endphp
-                        <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 p-6 shadow-sm flex flex-col justify-between gap-4">
+                        <div id="exam-{{ $exam->id }}" class="rounded-2xl bg-white dark:bg-[#061E3A] border border-gray-200 dark:border-[#D4AF37]/25 p-6 shadow-sm flex flex-col justify-between gap-4">
                             <div class="space-y-3">
                                 <div class="flex items-start justify-between gap-4">
                                     <div>
@@ -320,7 +499,6 @@
                                     </div>
                                 @endif
 
-                                {{-- Action Area Based on Exam Type --}}
                                 @if ($examType === 'quiz')
                                     <div class="pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-3">
                                         <div class="text-xs text-gray-500 dark:text-gray-300">
@@ -352,52 +530,32 @@
                                                 @endif
                                                 <div class="flex flex-wrap items-center gap-3 pt-1">
                                                     @if ($mySubmission->submission_url)
-                                                        <a href="{{ $mySubmission->submission_url }}" target="_blank" class="font-bold text-[#C89B2B] hover:underline">
-                                                            Buka Link Tugas ↗
-                                                        </a>
+                                                        <a href="{{ $mySubmission->submission_url }}" target="_blank" class="font-bold text-[#C89B2B] hover:underline">Buka Link Tugas ↗</a>
                                                     @endif
                                                     @if ($mySubmission->attachment_path)
-                                                        <a href="{{ asset('storage/' . ltrim($mySubmission->attachment_path, '/')) }}" target="_blank" class="font-bold text-sky-600 hover:underline">
-                                                            Unduh Lampiran File ↗
-                                                        </a>
+                                                        <a href="{{ asset('storage/' . ltrim($mySubmission->attachment_path, '/')) }}" target="_blank" class="font-bold text-sky-600 hover:underline">Unduh Lampiran File ↗</a>
                                                     @endif
                                                 </div>
                                             </div>
                                         @endif
 
                                         @if (! $mySubmission || $mySubmission->status !== 'graded')
-                                            <form action="{{ route('miqans.exams.assignment.submit', $exam) }}"
-                                                  method="POST"
-                                                  enctype="multipart/form-data"
+                                            <form action="{{ route('miqans.exams.assignment.submit', $exam) }}" method="POST" enctype="multipart/form-data"
                                                   class="rounded-xl bg-gray-50/80 dark:bg-white/5 border border-gray-200 dark:border-white/15 p-4 space-y-3">
                                                 @csrf
                                                 <div class="text-xs font-extrabold text-[#061E3A] dark:text-white">
                                                     {{ $mySubmission ? 'Perbarui Kiriman Tugas' : 'Form Kumpulkan Tugas Online' }}
                                                 </div>
-
-                                                <div>
-                                                    <textarea name="submission_text"
-                                                              rows="2"
-                                                              placeholder="Tuliskan jawaban atau catatan tugas Anda di sini..."
-                                                              class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">{{ old('submission_text', $mySubmission?->submission_text) }}</textarea>
-                                                </div>
-
+                                                <textarea name="submission_text" rows="2" placeholder="Tuliskan jawaban atau catatan tugas Anda di sini..."
+                                                          class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">{{ old('submission_text', $mySubmission?->submission_text) }}</textarea>
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                                    <input type="url"
-                                                           name="submission_url"
-                                                           value="{{ old('submission_url', $mySubmission?->submission_url) }}"
-                                                           placeholder="Link Video / Google Drive (Opsional)"
+                                                    <input type="url" name="submission_url" value="{{ old('submission_url', $mySubmission?->submission_url) }}" placeholder="Link Video / Google Drive (Opsional)"
                                                            class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">
-
-                                                    <input type="file"
-                                                           name="attachment"
-                                                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip"
+                                                    <input type="file" name="attachment" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip"
                                                            class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
                                                 </div>
-
                                                 <div class="flex justify-end">
-                                                    <button type="submit"
-                                                            class="px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
+                                                    <button type="submit" class="px-4 py-2 rounded-xl font-extrabold text-xs shadow transition hover:brightness-110"
                                                             style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
                                                         Kumpulkan Tugas
                                                     </button>
@@ -423,6 +581,105 @@
                 </div>
             @endif
         </div>
+    </div>
+    @elseif ($isEbookProduct)
+    {{-- Dedicated Digital E-Book Library & Reader View (NO 0% Complete, NO 0 Modul, NO empty certificate badge) --}}
+    @php
+        $ebook = $enrollment->product;
+        $ebookAuthor = $ebook?->creator?->name ?? 'Tim Akademi MIQA';
+        $ebookFilePath = (string) ($ebook?->digital_file_path ?? '');
+        $isPdfEbook = filled($ebookFilePath) && str_ends_with(strtolower($ebookFilePath), '.pdf');
+        $ebookPdfUrl = $isPdfEbook ? asset('storage/' . ltrim($ebookFilePath, '/')) : null;
+    @endphp
+    <div class="space-y-6" x-data="{ showReader: false }">
+        <div class="rounded-3xl bg-white dark:bg-[#061E3A] border border-slate-200 dark:border-[#D4AF37]/30 shadow-lg overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+                <!-- E-Book Cover -->
+                <div class="lg:col-span-4 p-8 flex items-center justify-center"
+                     style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #0A2E5C 100%);">
+                    @if ($ebook?->thumbnail)
+                        <img src="{{ asset('storage/' . ltrim($ebook->thumbnail, '/')) }}"
+                             alt="{{ $ebook->name }}"
+                             class="max-h-80 w-auto object-contain rounded-xl shadow-2xl border border-[#D4AF37]/40">
+                    @else
+                        <img src="{{ asset('images/logo-miqa.png') }}"
+                             alt="{{ $ebook?->name }}"
+                             class="h-40 w-auto drop-shadow-xl">
+                    @endif
+                </div>
+
+                <!-- E-Book Details & Actions -->
+                <div class="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                📖 E-Book Digital • Akses Selamanya
+                            </span>
+                            @if ($ebook?->category)
+                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-white/10 text-[#061E3A] dark:text-[#F4D57B]">
+                                    {{ $ebook->category->name }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#061E3A] dark:text-white tracking-tight">
+                            {{ $ebook?->name }}
+                        </h2>
+
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-300">
+                            Penulis / Kreator: <strong class="text-[#061E3A] dark:text-[#F4D57B]">{{ $ebookAuthor }}</strong>
+                        </p>
+
+                        @if ($ebook?->description)
+                            <div class="pt-2 prose prose-sm max-w-none text-slate-600 dark:text-slate-300 leading-relaxed">
+                                {!! $ebook->description !!}
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-3">
+                        @if (filled($ebookFilePath))
+                            <a href="{{ route('miqans.enrollments.digital-download', $enrollment) }}"
+                               class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-extrabold text-sm shadow-md transition hover:brightness-105"
+                               style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                <span>📥 Unduh File E-Book / Produk Digital</span>
+                            </a>
+                        @endif
+
+                        @if ($isPdfEbook)
+                            <button type="button"
+                                    @click="showReader = !showReader"
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-extrabold text-sm bg-[#061E3A] text-[#F4D57B] hover:bg-[#08264A] border border-[#D4AF37]/40 transition">
+                                <span x-text="showReader ? '✕ Tutup Pembaca PDF' : '📖 Baca Langsung (PDF Reader)'">📖 Baca Langsung (PDF Reader)</span>
+                            </button>
+                        @endif
+
+                        @if ($ebook?->digital_access_url)
+                            <a href="{{ $ebook->digital_access_url }}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm border border-slate-300 dark:border-white/20 text-[#061E3A] dark:text-white hover:border-[#D4AF37] transition">
+                                <span>🔗 Buka Tautan Tambahan ↗</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if ($isPdfEbook && $ebookPdfUrl)
+            <div x-show="showReader" x-transition style="display: none;"
+                 class="rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200 dark:border-[#D4AF37]/30 shadow-lg overflow-hidden">
+                <div class="px-5 py-3.5 bg-[#061E3A] text-white flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#F4D57B]">📖 Pembaca E-Book Digital — {{ $ebook->name }}</span>
+                    <a href="{{ route('miqans.enrollments.digital-download', $enrollment) }}"
+                       class="text-xs font-bold text-white hover:text-[#F4D57B] underline">
+                        Unduh PDF ↗
+                    </a>
+                </div>
+                <iframe src="{{ $ebookPdfUrl }}#toolbar=1"
+                        title="Pembaca E-Book {{ $ebook->name }}"
+                        class="w-full h-[75vh] min-h-[540px] border-0 bg-slate-100"></iframe>
+            </div>
+        @endif
     </div>
     @else
     {{-- Modern Habiskerja/Udemy-Style E-Learning Course Overview (NO Attendance UI) --}}
