@@ -37,10 +37,10 @@ class AcademicLmsAndAttendanceTest extends TestCase
         $this->actingAs($mentor);
 
         // Mentor can access LearningSessionResource & ExamResource in /admin
-        $this->get('/admin/learning-sessions')->assertStatus(200);
-        $this->get('/admin/learning-sessions/create')->assertStatus(200);
-        $this->get('/admin/exams')->assertStatus(200);
-        $this->get('/admin/exams/create')->assertStatus(200);
+        $this->get($this->adminUrl('learning-sessions'))->assertStatus(200);
+        $this->get($this->adminUrl('learning-sessions/create'))->assertStatus(200);
+        $this->get($this->adminUrl('exams'))->assertStatus(200);
+        $this->get($this->adminUrl('exams/create'))->assertStatus(200);
 
         // Create new LearningSession & Material
         $session = LearningSession::create([
@@ -62,7 +62,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
             'content_url' => 'lms/materials/pertemuan-2.pdf',
         ]);
 
-        $this->get("/admin/learning-sessions/{$session->id}/edit")->assertStatus(200);
+        $this->get($this->adminUrl("learning-sessions/{$session->id}/edit"))->assertStatus(200);
 
         // Create Exam & Grade student with Feedback
         $exam = Exam::create([
@@ -84,7 +84,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
             'graded_at' => now(),
         ]);
 
-        $this->get("/admin/exams/{$exam->id}/edit")->assertStatus(200);
+        $this->get($this->adminUrl("exams/{$exam->id}/edit"))->assertStatus(200);
 
         $this->assertDatabaseHas('learning_materials', [
             'id' => $material->id,
@@ -108,7 +108,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
 
         // Protokoler can access LearningSessions in /admin
         $this->actingAs($protokoler)
-            ->get('/admin/learning-sessions')
+            ->get($this->adminUrl('learning-sessions'))
             ->assertStatus(200)
             ->assertSee('MIQA01');
 
@@ -164,7 +164,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
         );
 
         $this->actingAs($ketuaProtokoler)
-            ->get('/admin/enrollments')
+            ->get($this->adminUrl('enrollments'))
             ->assertStatus(200)
             ->assertSee($student->name)
             ->assertSee('100% (4/4 Hadir)')
@@ -199,7 +199,7 @@ class AcademicLmsAndAttendanceTest extends TestCase
         $this->actingAs($superAdmin);
 
         // Verify /admin dashboard renders all menu labels in sidebar navigation
-        $dashboard = $this->get('/admin');
+        $dashboard = $this->get($this->adminUrl());
         $dashboard->assertStatus(200);
         $dashboard->assertSee('Sesi & Materi Belajar');
         $dashboard->assertSee('Ujian & Penilaian');
@@ -209,22 +209,22 @@ class AcademicLmsAndAttendanceTest extends TestCase
         $dashboard->assertSee('Content Planner');
 
         $adminMenuUrls = [
-            '/admin',
-            '/admin/products',
-            '/admin/batches',
-            '/admin/learning-sessions',
-            '/admin/exams',
-            '/admin/enrollments',
-            '/admin/payment-gateways',
-            '/admin/orders',
-            '/admin/billing-invoices',
-            '/admin/notification-logs',
-            '/admin/stock-movements',
-            '/admin/staff-profiles',
-            '/admin/coupons',
-            '/admin/content-plans',
-            '/admin/users',
-            '/admin/shield/roles',
+            $this->adminUrl(),
+            $this->adminUrl('products'),
+            $this->adminUrl('batches'),
+            $this->adminUrl('learning-sessions'),
+            $this->adminUrl('exams'),
+            $this->adminUrl('enrollments'),
+            $this->adminUrl('payment-gateways'),
+            $this->adminUrl('orders'),
+            $this->adminUrl('billing-invoices'),
+            $this->adminUrl('notification-logs'),
+            $this->adminUrl('stock-movements'),
+            $this->adminUrl('staff-profiles'),
+            $this->adminUrl('coupons'),
+            $this->adminUrl('content-plans'),
+            $this->adminUrl('users'),
+            $this->adminUrl('shield/roles'),
         ];
 
         foreach ($adminMenuUrls as $url) {

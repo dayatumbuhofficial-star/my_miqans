@@ -36,7 +36,7 @@ class ProductPillarsAndShippingTest extends TestCase
 
         // Authorized roles can access ProductCategoryResource list & create (200 OK)
         $this->actingAs($superAdmin)
-            ->get('/admin/product-categories')
+            ->get($this->adminUrl('product-categories'))
             ->assertStatus(200)
             ->assertSee('Sub-Kategori Produk')
             ->assertSee('E-Book')
@@ -45,18 +45,18 @@ class ProductPillarsAndShippingTest extends TestCase
             ->assertSee('Apparel');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/product-categories/create')
+            ->get($this->adminUrl('product-categories/create'))
             ->assertStatus(200);
 
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/product-categories')
+            ->get($this->adminUrl('product-categories'))
             ->assertStatus(200);
 
         // Unauthorized role is blocked (403)
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/product-categories')
+            ->get($this->adminUrl('product-categories'))
             ->assertStatus(403);
 
         // Create & update & relate sub-category under digital_product pillar
@@ -71,7 +71,7 @@ class ProductPillarsAndShippingTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($superAdmin)
-            ->get("/admin/product-categories/{$category->id}/edit")
+            ->get($this->adminUrl("product-categories/{$category->id}/edit"))
             ->assertStatus(200)
             ->assertSee('Template Dakwah');
 

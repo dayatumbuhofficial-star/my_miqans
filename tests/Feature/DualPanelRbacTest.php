@@ -47,7 +47,7 @@ class DualPanelRbacTest extends TestCase
 
     public function test_admin_and_miqans_login_and_register_pages_load(): void
     {
-        $adminLogin = $this->get('/admin/login');
+        $adminLogin = $this->get($this->adminUrl('login'));
         $adminLogin->assertStatus(200);
         $adminLogin->assertSee('MIQA Internal ERP');
 
@@ -66,15 +66,15 @@ class DualPanelRbacTest extends TestCase
         $this->assertTrue($admin->hasRole('super_admin'));
 
         $this->actingAs($admin)
-            ->get('/admin')
+            ->get($this->adminUrl())
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/users')
+            ->get($this->adminUrl('users'))
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/shield/roles')
+            ->get($this->adminUrl('shield/roles'))
             ->assertStatus(200);
 
         $this->actingAs($admin)
@@ -82,7 +82,7 @@ class DualPanelRbacTest extends TestCase
             ->assertStatus(200);
     }
 
-    public function test_miqans_user_can_access_miqans_panel_but_receives_403_on_admin_panel(): void
+    public function test_miqans_user_can_access_miqans_panel_but_receives_404_on_admin_panel(): void
     {
         $miqans = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
 
@@ -93,8 +93,8 @@ class DualPanelRbacTest extends TestCase
             ->assertStatus(200);
 
         $this->actingAs($miqans)
-            ->get('/admin')
-            ->assertStatus(403);
+            ->get($this->adminUrl())
+            ->assertStatus(404);
     }
 
     public function test_user_can_have_multiple_internal_roles_and_access_admin_panel(): void
@@ -109,7 +109,7 @@ class DualPanelRbacTest extends TestCase
         $this->assertTrue($staff->hasAllRoles(['finance', 'mentor']));
 
         $this->actingAs($staff)
-            ->get('/admin')
+            ->get($this->adminUrl())
             ->assertStatus(200);
     }
 

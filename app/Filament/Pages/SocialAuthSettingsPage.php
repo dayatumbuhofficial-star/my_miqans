@@ -50,6 +50,7 @@ class SocialAuthSettingsPage extends Page
     public function mount(SiteSettingService $settingService): void
     {
         $this->form->fill([
+            'social_login_enabled' => $settingService->bool('social_login_enabled', true),
             'social_login_google_enabled' => $settingService->bool('social_login_google_enabled', true),
             'social_login_google_client_id' => (string) $settingService->get('social_login_google_client_id', ''),
             'social_login_google_client_secret' => (string) $settingService->get('social_login_google_client_secret', ''),
@@ -69,6 +70,14 @@ class SocialAuthSettingsPage extends Page
         return $schema
             ->statePath('data')
             ->components([
+                Section::make('Status Global Social Login (OAuth)')
+                    ->description('Master toggle untuk mengaktifkan atau menonaktifkan seluruh tombol login cepat (Google, Apple, Facebook) di halaman Login, Register, dan Checkout.')
+                    ->schema([
+                        Toggle::make('social_login_enabled')
+                            ->label('Aktifkan Social Login secara Keseluruhan')
+                            ->default(true),
+                    ]),
+
                 Tabs::make('Pengaturan OAuth Social Providers')
                     ->tabs([
                         Tab::make('Google Sign-In')

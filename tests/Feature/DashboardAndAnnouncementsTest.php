@@ -29,30 +29,30 @@ class DashboardAndAnnouncementsTest extends TestCase
 
         // 1. Super Admin can access list, create, and edit pages
         $this->actingAs($superAdmin)
-            ->get('/admin/announcements')
+            ->get($this->adminUrl('announcements'))
             ->assertStatus(200)
             ->assertSee('Papan Pengumuman Akademi')
             ->assertSee('Agenda Silaturahmi & Orientasi Akbar Komunitas MIQANS 2026');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/announcements/create')
+            ->get($this->adminUrl('announcements/create'))
             ->assertStatus(200);
 
         $this->actingAs($superAdmin)
-            ->get("/admin/announcements/{$announcement->id}/edit")
+            ->get($this->adminUrl("announcements/{$announcement->id}/edit"))
             ->assertStatus(200);
 
         // 2. Ketua Protokoler can access AnnouncementResource
         $this->flushSession();
         $this->actingAs($ketuaProtokoler)
-            ->get('/admin/announcements')
+            ->get($this->adminUrl('announcements'))
             ->assertStatus(200)
             ->assertSee('Panduan Absensi QR & Tenggat Kuis Evaluasi Batch 9');
 
         // 3. General Affair (GA) is forbidden from AnnouncementResource
         $this->flushSession();
         $this->actingAs($ga)
-            ->get('/admin/announcements')
+            ->get($this->adminUrl('announcements'))
             ->assertStatus(403);
     }
 
@@ -99,7 +99,7 @@ class DashboardAndAnnouncementsTest extends TestCase
         $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
         $mentor = User::where('email', 'mentor@miqa.web.id')->firstOrFail();
 
-        $adminResponse = $this->actingAs($superAdmin)->get('/admin');
+        $adminResponse = $this->actingAs($superAdmin)->get($this->adminUrl());
         $adminResponse->assertStatus(200)
             ->assertSee('Total Murid MIQANS Aktif')
             ->assertSee('Tugas Online Menunggu Dinilai')
@@ -109,7 +109,7 @@ class DashboardAndAnnouncementsTest extends TestCase
             ->assertSee('Antrean Pengiriman Merchandise (GA)');
 
         $this->flushSession();
-        $mentorResponse = $this->actingAs($mentor)->get('/admin');
+        $mentorResponse = $this->actingAs($mentor)->get($this->adminUrl());
         $mentorResponse->assertStatus(200)
             ->assertSee('Total Murid MIQANS Aktif')
             ->assertSee('Antrean Tugas Menunggu Penilaian Mentor');

@@ -12,7 +12,7 @@
     // Dynamic Navbar & Footer configuration from Web Setup -> Navbar & Footer
     $navbarItems = $siteSettings->navbarItems();
     $navbarCtaVisible = $siteSettings->bool('navbar_cta_visible', true);
-    $navbarCtaLabel = (string) $siteSettings->get('navbar_cta_label', 'Masuk / Panel MIQANS');
+    $navbarCtaLabel = (string) $siteSettings->get('navbar_cta_label', 'Bergabung');
     $navbarCtaUrl = $siteSettings->navbarCtaUrl();
 
     $footerDescription = (string) $siteSettings->get('footer_description', 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS');
@@ -139,13 +139,13 @@
                             $authUser = auth()->user();
                             if ($authUser->hasAnyRole(\App\Models\User::INTERNAL_ROLES)) {
                                 $panelLabel = 'Panel Admin';
-                                $panelUrl = url('/admin');
+                                $panelUrl = \Filament\Facades\Filament::getPanel('admin')->getUrl();
                             } elseif ($authUser->hasRole('creator')) {
                                 $panelLabel = 'Panel Kreator';
-                                $panelUrl = url('/creator');
+                                $panelUrl = \Filament\Facades\Filament::getPanel('creator')->getUrl();
                             } else {
                                 $panelLabel = 'Portal MIQANS';
-                                $panelUrl = url('/miqans');
+                                $panelUrl = \Filament\Facades\Filament::getPanel('miqans')->getUrl();
                             }
                         @endphp
                         <a href="{{ route('cart.index') }}"
@@ -167,20 +167,14 @@
                         @endif
                     @else
                         @if ($navbarCtaVisible)
-                            @if (\App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl))
-                                <a href="{{ $navbarCtaUrl }}" target="_blank" rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#F4D57B] border border-[#D4AF37]/50 font-bold text-sm transition">
-                                    <span>{{ $navbarCtaLabel }}</span>
-                                </a>
-                            @endif
                             @php
-                                $guestCtaText = in_array(trim($navbarCtaLabel), ['', 'Masuk / Panel MIQANS', 'Portal MIQANS'], true) || \App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl)
-                                    ? 'Bergabung'
-                                    : $navbarCtaLabel;
+                                $isExternalCta = \App\Services\InternalLinkOptionsService::isExternalUrl($navbarCtaUrl);
+                                $resolvedCtaHref = $isExternalCta ? $navbarCtaUrl : url($navbarCtaUrl);
                             @endphp
-                            <a href="{{ url('/miqans/login') }}"
+                            <a href="{{ $resolvedCtaHref }}"
+                               @if ($isExternalCta) target="_blank" rel="noopener noreferrer" @endif
                                class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md hover:brightness-105 transition">
-                                <span>{{ $guestCtaText }}</span>
+                                <span>{{ $navbarCtaLabel }}</span>
                             </a>
                         @endif
                     @endauth
@@ -278,7 +272,18 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    @foreach ($footerLinks as $idx => $link)
+                    @php
+                        $adminPanelPath = '/' . ltrim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
+                        $safeFooterLinks = array_values(array_filter($footerLinks, static function (array $link) use ($adminPanelPath): bool {
+                            $u = '/' . ltrim((string) ($link['url'] ?? '/'), '/');
+
+                            return $u !== '/admin'
+                                && ! str_starts_with($u, '/admin/')
+                                && $u !== $adminPanelPath
+                                && ! str_starts_with($u, $adminPanelPath . '/');
+                        }));
+                    @endphp
+                    @foreach ($safeFooterLinks as $idx => $link)
                         @php
                             $footerUrl = (string) ($link['url'] ?? '/');
                             $isExternalFooter = \App\Services\InternalLinkOptionsService::isExternalUrl($footerUrl);

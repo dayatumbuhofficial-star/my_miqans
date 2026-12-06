@@ -31,19 +31,19 @@ class CmsPageBuilderTest extends TestCase
 
         // 1. Super Admin access Create & Edit Page
         $this->actingAs($superAdmin)
-            ->get('/admin/pages')
+            ->get($this->adminUrl('pages'))
             ->assertStatus(200)
             ->assertSee('Halaman CMS')
             ->assertSee('Beranda My MIQANS');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/pages/create')
+            ->get($this->adminUrl('pages/create'))
             ->assertStatus(200)
             ->assertSee('Editor CMS')
             ->assertSee('Live Preview');
 
         $this->actingAs($superAdmin)
-            ->get("/admin/pages/{$page->id}/edit")
+            ->get($this->adminUrl("pages/{$page->id}/edit"))
             ->assertStatus(200)
             ->assertSee('Editor CMS')
             ->assertSee('Live Preview')
@@ -100,19 +100,19 @@ class CmsPageBuilderTest extends TestCase
         // 3. Marketing access
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/pages/create')
+            ->get($this->adminUrl('pages/create'))
             ->assertStatus(200)
             ->assertSee('Editor CMS')
             ->assertSee('Live Preview');
 
         $this->actingAs($marketing)
-            ->get("/admin/pages/{$page->id}/edit")
+            ->get($this->adminUrl("pages/{$page->id}/edit"))
             ->assertStatus(200);
 
         // 4. Protokoler forbidden
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/pages')
+            ->get($this->adminUrl('pages'))
             ->assertStatus(403);
     }
 

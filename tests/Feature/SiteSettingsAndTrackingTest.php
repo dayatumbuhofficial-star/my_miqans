@@ -26,19 +26,19 @@ class SiteSettingsAndTrackingTest extends TestCase
         $protokoler = User::where('email', 'protokoler@miqa.web.id')->firstOrFail();
 
         $this->actingAs($superAdmin)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(200)
             ->assertSee('Identitas Brand')
             ->assertSee('Kontak & Sosial Media');
 
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(200);
 
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(403);
     }
 

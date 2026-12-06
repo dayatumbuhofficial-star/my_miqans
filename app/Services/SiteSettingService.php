@@ -36,8 +36,7 @@ class SiteSettingService
     {
         return [
             ['label' => 'Katalog', 'link_type' => 'internal', 'internal_url' => '/', 'external_url' => null, 'url' => '/'],
-            ['label' => 'Portal Peserta (/miqans)', 'link_type' => 'internal', 'internal_url' => '/miqans', 'external_url' => null, 'url' => '/miqans'],
-            ['label' => 'Internal ERP (/admin)', 'link_type' => 'internal', 'internal_url' => '/admin', 'external_url' => null, 'url' => '/admin'],
+            ['label' => 'Bergabung', 'link_type' => 'internal', 'internal_url' => '/miqans/login', 'external_url' => null, 'url' => '/miqans/login'],
         ];
     }
 
@@ -72,11 +71,11 @@ class SiteSettingService
 
             // Navigation (Navbar & Footer) Group
             'navbar_items' => json_encode(static::defaultNavbarItems()),
-            'navbar_cta_label' => 'Masuk / Panel MIQANS',
+            'navbar_cta_label' => 'Bergabung',
             'navbar_cta_link_type' => 'internal',
-            'navbar_cta_internal_url' => '/miqans',
+            'navbar_cta_internal_url' => '/miqans/login',
             'navbar_cta_external_url' => '',
-            'navbar_cta_url' => '/miqans',
+            'navbar_cta_url' => '/miqans/login',
             'navbar_cta_visible' => '1',
             'footer_description' => 'Platform Akademi, Kelas Batch, Short Class & Official Merchandise MIQANS',
             'footer_links' => json_encode(static::defaultFooterLinks()),
@@ -84,6 +83,7 @@ class SiteSettingService
             'footer_show_socials' => '1',
 
             // Social Login Group (Default aktif = true / '1')
+            'social_login_enabled' => '1',
             'social_login_google_enabled' => '1',
             'social_login_google_client_id' => '',
             'social_login_google_client_secret' => '',
@@ -232,7 +232,7 @@ class SiteSettingService
             $this->get('navbar_cta_internal_url') ? (string) $this->get('navbar_cta_internal_url') : null,
             $this->get('navbar_cta_external_url') ? (string) $this->get('navbar_cta_external_url') : null,
             $this->get('navbar_cta_url') ? (string) $this->get('navbar_cta_url') : null,
-            '/miqans'
+            '/miqans/login'
         );
     }
 

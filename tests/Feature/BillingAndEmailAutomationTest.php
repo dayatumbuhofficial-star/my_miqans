@@ -223,8 +223,8 @@ class BillingAndEmailAutomationTest extends TestCase
         // Super Admin & Finance on /admin/billing-invoices and /admin/notification-logs
         foreach ([$superAdmin, $finance] as $adminUser) {
             $this->flushSession();
-            $this->actingAs($adminUser)->get('/admin/billing-invoices')->assertStatus(200);
-            $this->actingAs($adminUser)->get('/admin/notification-logs')->assertStatus(200);
+            $this->actingAs($adminUser)->get($this->adminUrl('billing-invoices'))->assertStatus(200);
+            $this->actingAs($adminUser)->get($this->adminUrl('notification-logs'))->assertStatus(200);
         }
 
         // Student on /miqans/billing-invoices and /miqans/orders

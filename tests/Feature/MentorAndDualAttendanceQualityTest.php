@@ -33,7 +33,7 @@ class MentorAndDualAttendanceQualityTest extends TestCase
         $batch9 = Batch::where('code', 'MIQA-B9')->firstOrFail();
 
         $this->actingAs($superAdmin)
-            ->get('/admin/mentors')
+            ->get($this->adminUrl('mentors'))
             ->assertStatus(200)
             ->assertSee('Manajemen Mentor & Coach');
 
@@ -174,22 +174,22 @@ class MentorAndDualAttendanceQualityTest extends TestCase
 
         // 1. Mentor can access Learning Sessions & Materials
         $this->actingAs($mentor)
-            ->get('/admin/learning-sessions')
+            ->get($this->adminUrl('learning-sessions'))
             ->assertStatus(200);
 
         // 2. Mentor can view all MIQANS in CRM & Rekap MIQANS
         $this->actingAs($mentor)
-            ->get('/admin/miqans-crms')
+            ->get($this->adminUrl('miqans-crms'))
             ->assertStatus(200)
             ->assertSee('Demo Peserta MIQANS');
 
         $this->actingAs($mentor)
-            ->get('/admin/enrollments')
+            ->get($this->adminUrl('enrollments'))
             ->assertStatus(200);
 
         // 3. Mentor AttendanceQualityPage is 200 OK and scoped ONLY to mentor's own materials/sessions
         $this->actingAs($mentor)
-            ->get('/admin/attendance-quality')
+            ->get($this->adminUrl('attendance-quality'))
             ->assertStatus(200)
             ->assertSee('Mode Mentor Aktif');
 
@@ -207,7 +207,7 @@ class MentorAndDualAttendanceQualityTest extends TestCase
         $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
 
         $this->actingAs($superAdmin)
-            ->get('/admin/attendance-quality')
+            ->get($this->adminUrl('attendance-quality'))
             ->assertStatus(200)
             ->assertSee('Kualitas per Pertemuan')
             ->assertSee('Kualitas per Materi / Pelajaran')

@@ -103,7 +103,7 @@ class IntegratedCurriculumAndSidebarTest extends TestCase
 
         // Admin EditProduct page responds 200 OK with E-Learning relation tab
         $this->actingAs($superAdmin)
-            ->get("/admin/products/{$elearning->id}/edit")
+            ->get($this->adminUrl("products/{$elearning->id}/edit"))
             ->assertStatus(200)
             ->assertSee('Modul & Materi E-Learning');
 
@@ -216,14 +216,14 @@ class IntegratedCurriculumAndSidebarTest extends TestCase
 
         // List pages respond 200 OK with tabs
         $this->actingAs($superAdmin)
-            ->get('/admin/learning-sessions')
+            ->get($this->adminUrl('learning-sessions'))
             ->assertStatus(200)
             ->assertSee('Kelas Full Stack')
             ->assertSee('Short Class')
             ->assertSee('E-Learning / Produk Digital');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/exams')
+            ->get($this->adminUrl('exams'))
             ->assertStatus(200)
             ->assertSee('Kelas Full Stack')
             ->assertSee('Short Class')

@@ -134,7 +134,7 @@ class SidebarAnalyticsAndSmartLinkTest extends TestCase
 
         // Dashboard renders 200 OK with ProductPerformanceAnalyticsWidget & expected metrics (Rp 3.300.000, 2 Orang, 1 Aktif)
         $this->actingAs($superAdmin)
-            ->get('/admin')
+            ->get($this->adminUrl())
             ->assertStatus(200)
             ->assertSee('Analitik Produk Terlaris & Performa Layanan')
             ->assertSee('Program Full Stack Super Laris')

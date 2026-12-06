@@ -219,12 +219,12 @@ class HybridCheckoutAndFulfillmentTest extends TestCase
         $financeUser->assignRole('finance');
 
         $this->actingAs($financeUser)
-            ->get('/admin/orders')
+            ->get($this->adminUrl('orders'))
             ->assertStatus(200)
             ->assertSee($order->order_number);
 
         $this->actingAs($financeUser)
-            ->get("/admin/orders/{$order->id}/edit")
+            ->get($this->adminUrl("orders/{$order->id}/edit"))
             ->assertStatus(200);
 
         // Execute verification via OrderFulfillmentService

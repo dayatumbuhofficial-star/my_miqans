@@ -51,7 +51,7 @@ class SocialAuthFeatureTest extends TestCase
 
     public function test_social_login_buttons_do_not_render_on_admin_login(): void
     {
-        $adminResponse = $this->get('/admin/login');
+        $adminResponse = $this->get($this->adminUrl('login'));
         $adminResponse->assertStatus(200);
         $adminResponse->assertDontSee('Atau lanjutkan dengan');
         $adminResponse->assertDontSee('/auth/social/google/redirect');
@@ -66,7 +66,7 @@ class SocialAuthFeatureTest extends TestCase
         $protokoler = User::where('email', 'protokoler@miqa.web.id')->firstOrFail();
 
         $this->actingAs($superAdmin)
-            ->get('/admin/social-auth-settings')
+            ->get($this->adminUrl('social-auth-settings'))
             ->assertStatus(200)
             ->assertSee('Social Login (OAuth)')
             ->assertSee('Google Sign-In')
@@ -75,12 +75,12 @@ class SocialAuthFeatureTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/social-auth-settings')
+            ->get($this->adminUrl('social-auth-settings'))
             ->assertStatus(200);
 
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/social-auth-settings')
+            ->get($this->adminUrl('social-auth-settings'))
             ->assertStatus(403);
     }
 
@@ -179,5 +179,87 @@ class SocialAuthFeatureTest extends TestCase
             'provider' => 'google',
             'provider_id' => 'google-creator-id-999',
         ]);
+    }
+
+    public function test_social_login_master_and_provider_toggles_control_visibility_on_auth_and_checkout(): void
+    {
+        $product = \App\Models\Product::where('is_active', true)
+            ->where('type', 'digital_product')
+            ->firstOrFail();
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect(route('cart.index'));
+
+        // 1. All enabled -> checkout shows Google, Apple, Facebook quick login with redirect=checkout
+        $this->get('/checkout')
+            ->assertStatus(200)
+            ->assertSee('Daftar / Masuk Cepat dengan Akun Sosial')
+            ->assertSee('/auth/social/google/redirect?panel=miqans&amp;redirect=checkout', false)
+            ->assertSee('/auth/social/apple/redirect?panel=miqans&amp;redirect=checkout', false)
+            ->assertSee('/auth/social/facebook/redirect?panel=miqans&amp;redirect=checkout', false);
+
+        // 2. Disable Facebook only -> Facebook hidden on login & checkout, Google & Apple remain
+        $settings = app(SiteSettingService::class);
+        $settings->set('social_login_facebook_enabled', '0', 'social_auth');
+
+        $this->get('/miqans/login')->assertStatus(200)->assertSee('Google')->assertDontSee('Facebook');
+        $this->get('/creator/login')->assertStatus(200)->assertSee('Google')->assertDontSee('Facebook');
+        $this->get('/checkout')->assertStatus(200)->assertSee('Google')->assertDontSee('/auth/social/facebook/redirect');
+
+        // 3. Disable master toggle -> ALL social buttons hidden everywhere
+        $settings->set('social_login_enabled', '0', 'social_auth');
+
+        $this->get('/miqans/login')->assertStatus(200)->assertDontSee('Atau lanjutkan dengan')->assertDontSee('/auth/social/google/redirect');
+        $this->get('/miqans/register')->assertStatus(200)->assertDontSee('Atau lanjutkan dengan');
+        $this->get('/creator/login')->assertStatus(200)->assertDontSee('Atau lanjutkan dengan');
+        $this->get('/creator/register')->assertStatus(200)->assertDontSee('Atau lanjutkan dengan');
+        $this->get('/checkout')->assertStatus(200)->assertDontSee('Daftar / Masuk Cepat dengan Akun Sosial');
+    }
+
+    public function test_social_redirect_and_callback_from_checkout_preserves_cart_and_returns_to_checkout(): void
+    {
+        $product = \App\Models\Product::where('is_active', true)
+            ->where('type', 'digital_product')
+            ->firstOrFail();
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect(route('cart.index'));
+
+        config()->set('services.google.client_id', null);
+        config()->set('services.google.client_secret', null);
+
+        // Missing credentials from checkout redirects back to /checkout and stores checkout redirect in session
+        $redirectRes = $this->get('/auth/social/google/redirect?panel=miqans&redirect=checkout');
+        $redirectRes->assertRedirect('/checkout');
+        $redirectRes->assertSessionHas('social_auth_redirect', 'checkout');
+
+        // Simulate successful OAuth callback from checkout
+        $abstractUser = Mockery::mock(SocialiteUser::class);
+        $abstractUser->shouldReceive('getId')->andReturn('google-checkout-id-777');
+        $abstractUser->shouldReceive('getEmail')->andReturn('pembeli.checkout@gmail.com');
+        $abstractUser->shouldReceive('getName')->andReturn('Pembeli Cepat OAuth');
+        $abstractUser->shouldReceive('getNickname')->andReturn('Pembeli');
+        $abstractUser->shouldReceive('getAvatar')->andReturn('https://lh3.googleusercontent.com/buyer.jpg');
+        $abstractUser->token = 'mock-checkout-token';
+        $abstractUser->refreshToken = 'mock-checkout-refresh';
+
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andReturn($abstractUser);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $callbackRes = $this->withSession(['social_auth_panel' => 'miqans', 'social_auth_redirect' => 'checkout'])
+            ->get('/auth/social/google/callback');
+
+        $callbackRes->assertRedirect('/checkout');
+        $this->assertAuthenticated();
+
+        // Cart remains intact and /checkout renders authenticated user's name & email
+        $this->get('/checkout')
+            ->assertStatus(200)
+            ->assertSee('Pembeli Cepat OAuth')
+            ->assertSee('pembeli.checkout@gmail.com')
+            ->assertSee($product->name);
     }
 }

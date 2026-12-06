@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'admin_panel_path' => trim((string) env('ADMIN_PANEL_PATH', 'miqa-console-9x72'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

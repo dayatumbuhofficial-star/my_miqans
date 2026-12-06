@@ -6,9 +6,9 @@ use App\Filament\Widgets\AcademicOverviewStatsWidget;
 use App\Filament\Widgets\FinancialOverviewWidget;
 use App\Filament\Widgets\PendingActionsWidget;
 use App\Filament\Widgets\ProductPerformanceAnalyticsWidget;
+use App\Http\Middleware\AdminAuthenticate;
 use App\Services\SiteSettingService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
-use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -32,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path((string) config('app.admin_panel_path', 'miqa-console-9x72'))
             ->brandName(fn (): string => (string) app(SiteSettingService::class)->get('admin_brand_name', 'MIQA Internal ERP'))
             ->brandLogo(fn (): string => app(SiteSettingService::class)->logoUrl())
             ->brandLogoHeight('2.5rem')
@@ -94,7 +94,7 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                AdminAuthenticate::class,
             ]);
     }
 }

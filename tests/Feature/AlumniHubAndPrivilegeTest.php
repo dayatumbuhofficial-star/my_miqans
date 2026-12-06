@@ -70,7 +70,7 @@ class AlumniHubAndPrivilegeTest extends TestCase
         // 3. Super Admin accessing /admin/alumni-profiles responds 200 OK
         $this->flushSession();
         $this->actingAs($superAdmin)
-            ->get('/admin/alumni-profiles')
+            ->get($this->adminUrl('alumni-profiles'))
             ->assertStatus(200)
             ->assertSee('Alumni Batch 7 MIQA')
             ->assertSee('Alumni Batch 8 MIQA');

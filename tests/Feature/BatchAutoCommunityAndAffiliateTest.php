@@ -277,7 +277,7 @@ class BatchAutoCommunityAndAffiliateTest extends TestCase
         // 2. Admin / Finance accesses /admin/affiliate-payouts (200 OK) and approves payout
         $this->flushSession();
         $this->actingAs($financeUser)
-            ->get('/admin/affiliate-payouts')
+            ->get($this->adminUrl('affiliate-payouts'))
             ->assertStatus(200)
             ->assertSee($payout->payout_number);
 

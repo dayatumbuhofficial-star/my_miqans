@@ -132,17 +132,17 @@ class FinanceLedgerAndProfitLossTest extends TestCase
 
         // Super Admin: pages + PDF + CSV
         $this->actingAs($superAdmin)
-            ->get('/admin/cash-accounts')
+            ->get($this->adminUrl('cash-accounts'))
             ->assertStatus(200)
             ->assertSee('Bank BSI Operasional');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/cash-transactions')
+            ->get($this->adminUrl('cash-transactions'))
             ->assertStatus(200)
             ->assertSee('Buku Kas & Arus Kas');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/financial-report')
+            ->get($this->adminUrl('financial-report'))
             ->assertStatus(200)
             ->assertSee('Laporan Laba Rugi (Profit & Loss)');
 
@@ -167,15 +167,15 @@ class FinanceLedgerAndProfitLossTest extends TestCase
         // Finance role: allowed (200 OK)
         $this->flushSession();
         $this->actingAs($finance)
-            ->get('/admin/cash-accounts')
+            ->get($this->adminUrl('cash-accounts'))
             ->assertStatus(200);
 
         $this->actingAs($finance)
-            ->get('/admin/cash-transactions')
+            ->get($this->adminUrl('cash-transactions'))
             ->assertStatus(200);
 
         $this->actingAs($finance)
-            ->get('/admin/financial-report')
+            ->get($this->adminUrl('financial-report'))
             ->assertStatus(200);
 
         $this->actingAs($finance)
@@ -185,11 +185,11 @@ class FinanceLedgerAndProfitLossTest extends TestCase
         // Protokoler role: forbidden (403)
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/cash-accounts')
+            ->get($this->adminUrl('cash-accounts'))
             ->assertStatus(403);
 
         $this->actingAs($protokoler)
-            ->get('/admin/financial-report')
+            ->get($this->adminUrl('financial-report'))
             ->assertStatus(403);
 
         $this->actingAs($protokoler)

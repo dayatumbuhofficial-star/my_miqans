@@ -36,40 +36,40 @@ class CrmBulkBillingAndCountdownTest extends TestCase
 
         // Super Admin: CRM List, CRM View Detail, and Billing Countdown Page
         $this->actingAs($superAdmin)
-            ->get('/admin/miqans-crms')
+            ->get($this->adminUrl('miqans-crms'))
             ->assertStatus(200)
             ->assertSee('CRM Database MIQANS Terpusat')
             ->assertSee('Demo Peserta MIQANS');
 
         $this->actingAs($superAdmin)
-            ->get("/admin/miqans-crms/{$demoStudent->id}")
+            ->get($this->adminUrl("miqans-crms/{$demoStudent->id}"))
             ->assertStatus(200)
             ->assertSee('Detail CRM')
             ->assertSee('Demo Peserta MIQANS');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/billing-countdown')
+            ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
             ->assertSee('Papan Hitung Mundur Pengingat Tagihan SPP (H-7)');
 
         // Finance: CRM List & Billing Countdown Page
         $this->flushSession();
         $this->actingAs($finance)
-            ->get('/admin/miqans-crms')
+            ->get($this->adminUrl('miqans-crms'))
             ->assertStatus(200);
 
         $this->actingAs($finance)
-            ->get('/admin/billing-countdown')
+            ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200);
 
         // Protokoler: forbidden (403)
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/miqans-crms')
+            ->get($this->adminUrl('miqans-crms'))
             ->assertStatus(403);
 
         $this->actingAs($protokoler)
-            ->get('/admin/billing-countdown')
+            ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(403);
     }
 
@@ -240,7 +240,7 @@ class CrmBulkBillingAndCountdownTest extends TestCase
         // Verify Countdown Board page renders all badges & WA button
         $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
         $this->actingAs($superAdmin)
-            ->get('/admin/billing-countdown')
+            ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
             ->assertSee('H-7')
             ->assertSee('H-5')

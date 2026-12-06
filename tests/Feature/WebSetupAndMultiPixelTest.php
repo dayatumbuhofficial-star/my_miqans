@@ -28,53 +28,53 @@ class WebSetupAndMultiPixelTest extends TestCase
 
         // 1. Super Admin can access all 3 sub-menus under Web Setup
         $this->actingAs($superAdmin)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(200)
             ->assertSee('Web Setup')
             ->assertSee('Pengaturan Brand');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/navigation-settings')
+            ->get($this->adminUrl('navigation-settings'))
             ->assertStatus(200)
             ->assertSee('Navbar & Footer');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/tracking-pixels')
+            ->get($this->adminUrl('tracking-pixels'))
             ->assertStatus(200)
             ->assertSee('Tracking Pixel & Tag Manager')
             ->assertSee('Google Tag Manager Utama MIQA')
             ->assertSee('Meta Pixel Utama MIQA (FB & IG)');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/tracking-pixels/create')
+            ->get($this->adminUrl('tracking-pixels/create'))
             ->assertStatus(200);
 
         // 2. Marketing can access all 3 sub-menus under Web Setup
         $this->flushSession();
         $this->actingAs($marketing)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(200);
 
         $this->actingAs($marketing)
-            ->get('/admin/navigation-settings')
+            ->get($this->adminUrl('navigation-settings'))
             ->assertStatus(200);
 
         $this->actingAs($marketing)
-            ->get('/admin/tracking-pixels')
+            ->get($this->adminUrl('tracking-pixels'))
             ->assertStatus(200);
 
         // 3. Protokoler is forbidden from Web Setup menus
         $this->flushSession();
         $this->actingAs($protokoler)
-            ->get('/admin/brand-settings')
+            ->get($this->adminUrl('brand-settings'))
             ->assertStatus(403);
 
         $this->actingAs($protokoler)
-            ->get('/admin/navigation-settings')
+            ->get($this->adminUrl('navigation-settings'))
             ->assertStatus(403);
 
         $this->actingAs($protokoler)
-            ->get('/admin/tracking-pixels')
+            ->get($this->adminUrl('tracking-pixels'))
             ->assertStatus(403);
     }
 

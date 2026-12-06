@@ -117,7 +117,7 @@ class CommunityCrmAndInvoiceTest extends TestCase
 
         // CRM page 200 OK with KPI Cards
         $this->actingAs($superAdmin)
-            ->get('/admin/miqans-crms')
+            ->get($this->adminUrl('miqans-crms'))
             ->assertStatus(200)
             ->assertSee('Total Database MIQANS Unik')
             ->assertSee('MIQANS Full Stack Aktif')
@@ -125,7 +125,7 @@ class CommunityCrmAndInvoiceTest extends TestCase
 
         // Orders page 200 OK with KPI Cards + Follow Up & Invoice buttons
         $this->actingAs($superAdmin)
-            ->get('/admin/orders')
+            ->get($this->adminUrl('orders'))
             ->assertStatus(200)
             ->assertSee('Total Pesanan')
             ->assertSee('Total Omzet Lunas')
@@ -228,14 +228,14 @@ class CommunityCrmAndInvoiceTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($superAdmin)
-            ->get('/admin/alumni-profiles')
+            ->get($this->adminUrl('alumni-profiles'))
             ->assertStatus(200)
             ->assertSee('6281777888999')
             ->assertSee('Chat WA');
 
         // Rekap MIQANS label check
         $this->actingAs($superAdmin)
-            ->get('/admin/enrollments')
+            ->get($this->adminUrl('enrollments'))
             ->assertStatus(200)
             ->assertSee('Rekap MIQANS');
     }

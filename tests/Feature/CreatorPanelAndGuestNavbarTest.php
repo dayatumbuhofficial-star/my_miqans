@@ -31,14 +31,16 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
 
     public function test_guest_navbar_hides_cart_and_links_bergabung_directly_to_miqans_login_while_auth_shows_cart(): void
     {
-        // 1. Guest opening / -> NO Cart button, sees direct Bergabung link to /miqans/login without dropdown
+        // 1. Guest opening / -> NO Cart button, sees direct Bergabung link to /miqans/login without dropdown, footer has Bergabung and NO /admin
         $guestRes = $this->get('/');
         $guestRes->assertStatus(200)
             ->assertDontSee('Keranjang')
             ->assertSee('Bergabung')
             ->assertSee('href="' . url('/miqans/login') . '"', false)
             ->assertDontSee('openJoin')
-            ->assertDontSee('Daftar Kreator');
+            ->assertDontSee('Daftar Kreator')
+            ->assertDontSee('Internal ERP')
+            ->assertDontSee('href="' . url('/admin') . '"', false);
 
         // 2. Logged-in MIQANS opening / -> sees Keranjang & Portal MIQANS
         $miqans = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
@@ -56,6 +58,15 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Keranjang')
             ->assertSee('Panel Kreator');
+
+        // 4. Logged-in Super Admin opening / -> sees Panel Admin pointing to dynamic admin panel URL
+        $admin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+        $this->flushSession();
+        $this->actingAs($admin)
+            ->get('/')
+            ->assertStatus(200)
+            ->assertSee('Panel Admin')
+            ->assertSee('href="' . Filament::getPanel('admin')->getUrl() . '"', false);
     }
 
     public function test_login_and_register_pages_for_miqans_and_creator_render_role_switcher_and_social_buttons(): void
@@ -137,10 +148,56 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Analitik Performa Produk Digital Saya');
 
-        // Forbidden (403) on /admin
+        // Non-staff gets 404 Not Found on dynamic admin URL (hides panel existence)
         $this->actingAs($newCreator)
-            ->get('/admin')
-            ->assertStatus(403);
+            ->get($this->adminUrl())
+            ->assertStatus(404);
+    }
+
+    public function test_legacy_admin_path_returns_404_and_dynamic_admin_path_returns_404_for_non_staff_and_200_for_super_admin(): void
+    {
+        $this->get('/admin')->assertStatus(404);
+        $this->get('/admin/login')->assertStatus(404);
+
+        $miqans = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
+        $this->actingAs($miqans)
+            ->get($this->adminUrl())
+            ->assertStatus(404);
+
+        $creator = User::where('email', 'creator@miqa.web.id')->firstOrFail();
+        $this->flushSession();
+        $this->actingAs($creator)
+            ->get($this->adminUrl())
+            ->assertStatus(404);
+
+        $superAdmin = User::where('email', 'admin@miqa.web.id')->firstOrFail();
+        $this->flushSession();
+        $this->actingAs($superAdmin)
+            ->get($this->adminUrl())
+            ->assertStatus(200);
+    }
+
+    public function test_cms_navbar_cta_changes_reflect_immediately_on_storefront_for_guests(): void
+    {
+        $settings = app(SiteSettingService::class);
+        $settings->setMany([
+            'navbar_cta_visible' => '1',
+            'navbar_cta_label' => 'Daftar Batch 10',
+            'navbar_cta_link_type' => 'internal',
+            'navbar_cta_internal_url' => '/creator/login',
+            'navbar_cta_url' => '/creator/login',
+        ], 'navigation');
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Daftar Batch 10')
+            ->assertSee('href="' . url('/creator/login') . '"', false);
+
+        $settings->setMany(['navbar_cta_visible' => '0'], 'navigation');
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertDontSee('Daftar Batch 10');
     }
 
     public function test_creator_creates_strictly_digital_product_and_submits_to_admin_review_queue(): void
@@ -174,7 +231,7 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($admin)
-            ->get('/admin/products')
+            ->get($this->adminUrl('products'))
             ->assertStatus(200)
             ->assertSee('E-Book Strategi Konten Dakwah 2026');
     }

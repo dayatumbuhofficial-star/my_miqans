@@ -43,10 +43,12 @@ class InternalLinkOptionsService
             '/?type=digital_product' => 'Halaman Sistem: Katalog Produk Digital (/?type=digital_product)',
             '/?type=merchandise' => 'Halaman Sistem: Katalog Produk Fisik (/?type=merchandise)',
             '/cart' => 'Halaman Sistem: Keranjang Belanja (/cart)',
-            '/miqans' => 'Halaman Sistem: Panel MIQANS (/miqans)',
-            '/miqans/login' => 'Halaman Sistem: Login MIQANS (/miqans/login)',
+            '/miqans/login' => 'Halaman Gabung / Login (MIQANS & Kreator) (/miqans/login)',
+            '/creator/login' => 'Halaman Login Khusus Kreator / Tutor (/creator/login)',
+            '/miqans' => 'Portal MIQANS (/miqans)',
+            '/creator' => 'Creator Center (/creator)',
             '/miqans/register' => 'Halaman Sistem: Daftar MIQANS (/miqans/register)',
-            '/admin' => 'Halaman Sistem: Panel Internal ERP (/admin)',
+            '/creator/register' => 'Halaman Sistem: Daftar Kreator / Tutor (/creator/register)',
         ];
     }
 

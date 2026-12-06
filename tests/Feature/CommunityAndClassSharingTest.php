@@ -111,18 +111,18 @@ class CommunityAndClassSharingTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($superAdmin)
-            ->get('/admin/community-groups')
+            ->get($this->adminUrl('community-groups'))
             ->assertStatus(200)
             ->assertSee('Lobby Umum MIQANS');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/community-chat')
+            ->get($this->adminUrl('community-chat'))
             ->assertStatus(200)
             ->assertSee('Lobby Umum MIQANS');
 
         $this->flushSession();
         $this->actingAs($mentor)
-            ->get('/admin/community-groups')
+            ->get($this->adminUrl('community-groups'))
             ->assertStatus(200);
     }
 

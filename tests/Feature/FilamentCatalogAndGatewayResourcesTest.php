@@ -64,18 +64,18 @@ class FilamentCatalogAndGatewayResourcesTest extends TestCase
         $coupon = Coupon::where('code', 'MIQANS10')->firstOrFail();
 
         $urls = [
-            '/admin/products',
-            '/admin/products/create',
-            "/admin/products/{$product->id}/edit",
-            '/admin/batches',
-            '/admin/batches/create',
-            "/admin/batches/{$batch->id}/edit",
-            '/admin/payment-gateways',
-            '/admin/payment-gateways/create',
-            "/admin/payment-gateways/{$gateway->id}/edit",
-            '/admin/coupons',
-            '/admin/coupons/create',
-            "/admin/coupons/{$coupon->id}/edit",
+            $this->adminUrl('products'),
+            $this->adminUrl('products/create'),
+            $this->adminUrl("products/{$product->id}/edit"),
+            $this->adminUrl('batches'),
+            $this->adminUrl('batches/create'),
+            $this->adminUrl("batches/{$batch->id}/edit"),
+            $this->adminUrl('payment-gateways'),
+            $this->adminUrl('payment-gateways/create'),
+            $this->adminUrl("payment-gateways/{$gateway->id}/edit"),
+            $this->adminUrl('coupons'),
+            $this->adminUrl('coupons/create'),
+            $this->adminUrl("coupons/{$coupon->id}/edit"),
         ];
 
         foreach ([$superAdmin, $adminInternal] as $user) {
@@ -125,17 +125,17 @@ class FilamentCatalogAndGatewayResourcesTest extends TestCase
 
         // Finance can access PaymentGateways, denied on Coupons
         $this->flushSession();
-        $this->actingAs($finance)->get('/admin/payment-gateways')->assertStatus(200);
-        $this->actingAs($finance)->get('/admin/coupons')->assertStatus(403);
+        $this->actingAs($finance)->get($this->adminUrl('payment-gateways'))->assertStatus(200);
+        $this->actingAs($finance)->get($this->adminUrl('coupons'))->assertStatus(403);
 
         // Marketing can access Coupons, denied on PaymentGateways
         $this->flushSession();
-        $this->actingAs($marketing)->get('/admin/coupons')->assertStatus(200);
-        $this->actingAs($marketing)->get('/admin/payment-gateways')->assertStatus(403);
+        $this->actingAs($marketing)->get($this->adminUrl('coupons'))->assertStatus(200);
+        $this->actingAs($marketing)->get($this->adminUrl('payment-gateways'))->assertStatus(403);
 
         // Ketua Protokoler can access Batches, denied on PaymentGateways
         $this->flushSession();
-        $this->actingAs($ketuaProtokoler)->get('/admin/batches')->assertStatus(200);
-        $this->actingAs($ketuaProtokoler)->get('/admin/payment-gateways')->assertStatus(403);
+        $this->actingAs($ketuaProtokoler)->get($this->adminUrl('batches'))->assertStatus(200);
+        $this->actingAs($ketuaProtokoler)->get($this->adminUrl('payment-gateways'))->assertStatus(403);
     }
 }

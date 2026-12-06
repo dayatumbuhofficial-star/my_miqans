@@ -125,7 +125,7 @@ class UdemyMarketplaceCreatorTest extends TestCase
 
         // Admin Products page renders 200 OK with review tabs
         $this->actingAs($admin)
-            ->get('/admin/products')
+            ->get($this->adminUrl('products'))
             ->assertStatus(200)
             ->assertSee('Menunggu Review Kreator');
 
@@ -308,7 +308,7 @@ class UdemyMarketplaceCreatorTest extends TestCase
         // 2. Admin / Finance accesses /admin/creator-payouts (200 OK) & approves payout
         $this->flushSession();
         $this->actingAs($financeUser)
-            ->get('/admin/creator-payouts')
+            ->get($this->adminUrl('creator-payouts'))
             ->assertStatus(200)
             ->assertSee($payout->payout_number);
 

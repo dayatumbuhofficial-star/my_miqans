@@ -18,6 +18,7 @@ use Throwable;
 class SocialAuthController extends Controller
 {
     public const SESSION_PANEL_KEY = 'social_auth_panel';
+    public const SESSION_REDIRECT_KEY = 'social_auth_redirect';
 
     /**
      * Supported social providers.
@@ -59,6 +60,11 @@ class SocialAuthController extends Controller
             return false;
         }
 
+        // Check global master toggle first
+        if (! $settings->bool('social_login_enabled', true)) {
+            return false;
+        }
+
         // Check if enabled in settings
         $enabled = $settings->bool("social_login_{$provider}_enabled", true);
         if (! $enabled) {
@@ -96,14 +102,23 @@ class SocialAuthController extends Controller
         $panel = $this->resolvePanel($request->query('panel'));
         $request->session()->put(self::SESSION_PANEL_KEY, $panel);
 
-        $loginUrl = $this->loginUrlForPanel($panel);
+        $redirectTarget = $request->query('redirect') === 'checkout' ? 'checkout' : null;
+        if ($redirectTarget !== null) {
+            $request->session()->put(self::SESSION_REDIRECT_KEY, $redirectTarget);
+        } else {
+            $request->session()->forget(self::SESSION_REDIRECT_KEY);
+        }
+
+        $fallbackUrl = $redirectTarget === 'checkout'
+            ? route('checkout.index')
+            : $this->loginUrlForPanel($panel);
 
         if (! $this->configureProvider($provider, $settings)) {
-            return redirect()->to($loginUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
+            return redirect()->to($fallbackUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
         }
 
         if (! $this->hasProviderCredentials($provider)) {
-            return redirect()->to($loginUrl)->with(
+            return redirect()->to($fallbackUrl)->with(
                 'error',
                 'Login dengan ' . ucfirst($provider) . ' belum dikonfigurasi di server ini. Silakan gunakan email & kata sandi atau hubungi admin.'
             );
@@ -112,7 +127,7 @@ class SocialAuthController extends Controller
         try {
             return Socialite::driver($provider)->redirect();
         } catch (Throwable $e) {
-            return redirect()->to($loginUrl)->with('error', 'Gagal menghubungkan ke ' . ucfirst($provider) . ': ' . $e->getMessage());
+            return redirect()->to($fallbackUrl)->with('error', 'Gagal menghubungkan ke ' . ucfirst($provider) . ': ' . $e->getMessage());
         }
     }
 
@@ -124,17 +139,20 @@ class SocialAuthController extends Controller
         $panel = $this->resolvePanel(
             $request->session()->pull(self::SESSION_PANEL_KEY, $request->query('panel'))
         );
+        $redirectTarget = $request->session()->pull(self::SESSION_REDIRECT_KEY);
 
-        $loginUrl = $this->loginUrlForPanel($panel);
+        $fallbackUrl = $redirectTarget === 'checkout'
+            ? route('checkout.index')
+            : $this->loginUrlForPanel($panel);
 
         if (! $this->configureProvider($provider, $settings)) {
-            return redirect()->to($loginUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
+            return redirect()->to($fallbackUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
         }
 
         try {
             $socialUser = Socialite::driver($provider)->user();
         } catch (Throwable $e) {
-            return redirect()->to($loginUrl)->with('error', 'Autentikasi ' . ucfirst($provider) . ' dibatalkan atau gagal: ' . $e->getMessage());
+            return redirect()->to($fallbackUrl)->with('error', 'Autentikasi ' . ucfirst($provider) . ' dibatalkan atau gagal: ' . $e->getMessage());
         }
 
         $email = $socialUser->getEmail();
@@ -190,6 +208,11 @@ class SocialAuthController extends Controller
 
         // Login user
         Auth::login($user, true);
+
+        if ($redirectTarget === 'checkout') {
+            return redirect()->route('checkout.index')
+                ->with('success', 'Berhasil masuk! Data akun Anda telah terisi dan keranjang tetap tersimpan.');
+        }
 
         return redirect()->to($this->dashboardUrlForPanel($panel));
     }

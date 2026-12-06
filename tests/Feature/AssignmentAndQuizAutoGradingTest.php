@@ -168,18 +168,18 @@ class AssignmentAndQuizAutoGradingTest extends TestCase
 
         // Admin / Mentor ExamResource index & edit pages
         $this->actingAs($superAdmin)
-            ->get('/admin/exams')
+            ->get($this->adminUrl('exams'))
             ->assertStatus(200)
             ->assertSee($quiz->title)
             ->assertSee($assignment->title);
 
         $this->actingAs($superAdmin)
-            ->get("/admin/exams/{$quiz->id}/edit")
+            ->get($this->adminUrl("exams/{$quiz->id}/edit"))
             ->assertStatus(200)
             ->assertSee('Daftar Soal Kuis Pilihan Ganda');
 
         $this->actingAs($superAdmin)
-            ->get("/admin/exams/{$assignment->id}/edit")
+            ->get($this->adminUrl("exams/{$assignment->id}/edit"))
             ->assertStatus(200)
             ->assertSee('Kiriman Tugas & Hasil Pengerjaan Kuis Murid');
 

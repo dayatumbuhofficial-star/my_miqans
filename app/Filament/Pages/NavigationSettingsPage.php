@@ -66,14 +66,14 @@ class NavigationSettingsPage extends Page
             $rawFooterLinks
         );
 
-        $legacyCtaUrl = (string) $settingService->get('navbar_cta_url', '/miqans');
+        $legacyCtaUrl = (string) $settingService->get('navbar_cta_url', '/miqans/login');
         $ctaLinkType = InternalLinkOptionsService::detectLinkType(
             $legacyCtaUrl,
             $settingService->get('navbar_cta_link_type') ? (string) $settingService->get('navbar_cta_link_type') : null
         );
         $ctaInternalUrl = (string) $settingService->get(
             'navbar_cta_internal_url',
-            $ctaLinkType === 'internal' ? $legacyCtaUrl : '/miqans'
+            $ctaLinkType === 'internal' ? $legacyCtaUrl : '/miqans/login'
         );
         $ctaExternalUrl = (string) $settingService->get(
             'navbar_cta_external_url',
@@ -82,7 +82,7 @@ class NavigationSettingsPage extends Page
 
         $this->form->fill([
             'navbar_items' => $navbarItems,
-            'navbar_cta_label' => (string) $settingService->get('navbar_cta_label', 'Masuk / Panel MIQANS'),
+            'navbar_cta_label' => (string) $settingService->get('navbar_cta_label', 'Bergabung'),
             'navbar_cta_link_type' => $ctaLinkType,
             'navbar_cta_internal_url' => $ctaInternalUrl,
             'navbar_cta_external_url' => $ctaExternalUrl,
@@ -169,7 +169,7 @@ class NavigationSettingsPage extends Page
 
                                         TextInput::make('navbar_cta_label')
                                             ->label('Teks Tombol CTA')
-                                            ->placeholder('Masuk / Panel MIQANS')
+                                            ->placeholder('Bergabung')
                                             ->required()
                                             ->maxLength(100),
 
