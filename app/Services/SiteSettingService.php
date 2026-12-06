@@ -102,6 +102,10 @@ class SiteSettingService
             'shipping_origin_postal_code' => '40111',
             'shipping_enabled_couriers' => json_encode(['jne', 'jnt', 'sicepat', 'anteraja']),
 
+            // Certificate & Graduation Settings
+            'certificate_number_format' => 'CERT-MIQA-{BATCH}-{YEAR}-{SEQ}',
+            'certificate_predicate_rules' => json_encode(\App\Services\CertificateIssuanceService::defaultPredicateRules()),
+
             // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',
             'gtm_container_id' => '',

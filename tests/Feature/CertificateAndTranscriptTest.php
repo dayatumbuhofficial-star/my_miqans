@@ -53,7 +53,7 @@ class CertificateAndTranscriptTest extends TestCase
 
         $enrollment->refresh();
         $this->assertEquals('graduated', $enrollment->status);
-        $this->assertMatchesRegularExpression('/^CERT-MIQA-\d{4}-\d{4}$/', $certificate->certificate_number);
+        $this->assertMatchesRegularExpression('/^CERT-MIQA-[A-Z0-9-]+-\d{4}-\d{4}$/', $certificate->certificate_number);
         $this->assertEquals(92.50, (float) $certificate->final_score);
         $this->assertEquals(100.00, (float) $certificate->attendance_rate);
         $this->assertEquals('Mumtaz', $certificate->predicate);

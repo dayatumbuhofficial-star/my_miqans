@@ -20,12 +20,15 @@ class Enrollment extends Model
         'batch_id',
         'order_id',
         'status',
+        'bonus_score',
+        'bonus_notes',
         'enrolled_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'bonus_score' => 'decimal:2',
             'enrolled_at' => 'datetime',
         ];
     }
@@ -284,8 +287,21 @@ class Enrollment extends Model
      */
     public function averageScore(): ?float
     {
-        $avg = $this->studentGrades()->avg('score');
+        $grades = $this->studentGrades()->get(['score', 'bonus_score']);
+        if ($grades->isEmpty()) {
+            return null;
+        }
+
+        $avg = $grades->avg(fn (StudentGrade $g): float => min(100.0, (float) $g->score + (float) ($g->bonus_score ?? 0)));
 
         return $avg !== null ? round((float) $avg, 2) : null;
+    }
+
+    public function finalScoreWithBonus(?float $overrideBonus = null): float
+    {
+        $avg = $this->averageScore() ?? 0.0;
+        $bonus = $overrideBonus !== null ? $overrideBonus : (float) ($this->bonus_score ?? 0.0);
+
+        return min(100.0, round($avg + $bonus, 2));
     }
 }

@@ -533,25 +533,28 @@
                                                         <a href="{{ $mySubmission->submission_url }}" target="_blank" class="font-bold text-[#C89B2B] hover:underline">Buka Link Tugas ↗</a>
                                                     @endif
                                                     @if ($mySubmission->attachment_path)
-                                                        <a href="{{ asset('storage/' . ltrim($mySubmission->attachment_path, '/')) }}" target="_blank" class="font-bold text-sky-600 hover:underline">Unduh Lampiran File ↗</a>
+                                                        <a href="{{ asset('storage/' . ltrim($mySubmission->attachment_path, '/')) }}" target="_blank" class="font-bold text-sky-600 hover:underline">
+                                                            📎 {{ basename($mySubmission->attachment_path) }} (Unduh ↗)
+                                                        </a>
                                                     @endif
                                                 </div>
                                             </div>
                                         @endif
 
-                                        @if (! $mySubmission || $mySubmission->status !== 'graded')
+                                        @php $isPastDue = $exam->due_at && $exam->due_at->isPast(); @endphp
+                                        @if ((! $mySubmission || $mySubmission->status !== 'graded') && ! $isPastDue)
                                             <form action="{{ route('miqans.exams.assignment.submit', $exam) }}" method="POST" enctype="multipart/form-data"
                                                   class="rounded-xl bg-gray-50/80 dark:bg-white/5 border border-gray-200 dark:border-white/15 p-4 space-y-3">
                                                 @csrf
                                                 <div class="text-xs font-extrabold text-[#061E3A] dark:text-white">
-                                                    {{ $mySubmission ? 'Perbarui Kiriman Tugas' : 'Form Kumpulkan Tugas Online' }}
+                                                    {{ $mySubmission ? 'Perbarui Kiriman Tugas (Sebelum Batas Waktu)' : 'Form Kumpulkan Tugas Online' }}
                                                 </div>
                                                 <textarea name="submission_text" rows="2" placeholder="Tuliskan jawaban atau catatan tugas Anda di sini..."
                                                           class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">{{ old('submission_text', $mySubmission?->submission_text) }}</textarea>
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                     <input type="url" name="submission_url" value="{{ old('submission_url', $mySubmission?->submission_url) }}" placeholder="Link Video / Google Drive (Opsional)"
                                                            class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-none">
-                                                    <input type="file" name="attachment" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip"
+                                                    <input type="file" name="attachment" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip,.mp4,.webm,.mov"
                                                            class="w-full rounded-xl border border-gray-300 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
                                                 </div>
                                                 <div class="flex justify-end">
@@ -561,6 +564,8 @@
                                                     </button>
                                                 </div>
                                             </form>
+                                        @elseif ($isPastDue && (! $mySubmission || $mySubmission->status !== 'graded'))
+                                            <p class="text-xs font-semibold text-rose-600">Batas waktu pengumpulan tugas telah berakhir.</p>
                                         @endif
                                     </div>
                                 @endif

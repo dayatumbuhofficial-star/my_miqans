@@ -17,6 +17,7 @@ class Certificate extends Model
         'product_id',
         'batch_id',
         'final_score',
+        'bonus_score',
         'attendance_rate',
         'predicate',
         'notes',
@@ -28,6 +29,7 @@ class Certificate extends Model
     {
         return [
             'final_score' => 'decimal:2',
+            'bonus_score' => 'decimal:2',
             'attendance_rate' => 'decimal:2',
             'issued_at' => 'datetime',
         ];

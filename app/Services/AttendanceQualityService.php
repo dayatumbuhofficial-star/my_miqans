@@ -60,6 +60,7 @@ class AttendanceQualityService
         $scopedMentorId = static::isScopedMentor($viewer) ? (int) $viewer->id : $mentorId;
 
         $sessionsQuery = LearningSession::with(['product', 'batch', 'mentor', 'materials.mentor'])
+            ->whereHas('product', fn ($q) => $q->where('type', 'batch_class'))
             ->when($batchId, fn ($q) => $q->where('batch_id', $batchId))
             ->when($productId, fn ($q) => $q->where('product_id', $productId))
             ->when($monthNumber, fn ($q) => $q->where('month_number', $monthNumber))

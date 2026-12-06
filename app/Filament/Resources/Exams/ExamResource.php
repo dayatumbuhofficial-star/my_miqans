@@ -10,6 +10,7 @@ use App\Filament\Resources\Exams\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubmissionsRelationManager;
 use App\Models\Batch;
 use App\Models\Exam;
+use App\Models\LearningSession;
 use App\Models\Product;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -54,6 +55,12 @@ class ExamResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+    }
+
     public static function typeOptions(): array
     {
         return [
@@ -67,33 +74,31 @@ class ExamResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Informasi Ujian, Kuis & Tugas Evaluasi')
-                    ->description('Buat evaluasi ujian manual, tugas online (assignment), atau kuis pilihan ganda interaktif (auto-grading) untuk peserta Batch maupun Short Class.')
+                Section::make('Informasi Ujian, Kuis & Tugas Evaluasi (Program Intensive / Full Stack)')
+                    ->description('Buat jadwal ujian manual, tugas online (upload file/link/teks), atau kuis pilihan ganda interaktif khusus program Intensive / Full Stack.')
                     ->schema([
                         Hidden::make('created_by')
                             ->default(fn (): ?int => Auth::id()),
 
                         Select::make('product_id')
-                            ->label('Program / Produk Belajar (Full Stack / Short Class / E-Learning)')
-                            ->options(fn (): array => Product::learningProductOptions())
+                            ->label('Program Intensive / Full Stack')
+                            ->options(fn (): array => Product::where('type', 'batch_class')->orderBy('name')->pluck('name', 'id')->all())
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->live(),
+
+                        Select::make('batch_id')
+                            ->label('Batch / Angkatan Kelas')
+                            ->relationship(
+                                name: 'batch',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereHas('product', fn (Builder $pq) => $pq->where('type', 'batch_class')),
+                            )
                             ->searchable()
                             ->preload()
                             ->required()
                             ->live()
-                            ->afterStateUpdated(function (Set $set, $state): void {
-                                if (Product::isDigitalProductId($state)) {
-                                    $set('batch_id', null);
-                                }
-                            }),
-
-                        Select::make('batch_id')
-                            ->label('Batch Kelas (Khusus Kelas Batch / Short Class)')
-                            ->relationship('batch', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->nullable()
-                            ->live()
-                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                             ->afterStateUpdated(function (Set $set, ?int $state): void {
                                 if ($state) {
                                     $batch = Batch::find($state);
@@ -102,6 +107,19 @@ class ExamResource extends Resource
                                     }
                                 }
                             }),
+
+                        Select::make('learning_session_id')
+                            ->label('Sesi Pertemuan Terkait (Opsional)')
+                            ->options(fn (Get $get): array => LearningSession::query()
+                                ->when($get('batch_id'), fn ($q, $bId) => $q->where('batch_id', $bId))
+                                ->whereHas('product', fn ($pq) => $pq->where('type', 'batch_class'))
+                                ->orderBy('meeting_number')
+                                ->orderBy('id')
+                                ->pluck('title', 'id')
+                                ->all())
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
 
                         TextInput::make('title')
                             ->label('Judul Ujian / Tugas / Kuis')
@@ -140,6 +158,10 @@ class ExamResource extends Resource
                             ->maxValue(300)
                             ->visible(fn (Get $get): bool => $get('type') === 'quiz')
                             ->helperText('Timer hitung mundur saat peserta mengerjakan kuis pilihan ganda.'),
+
+                        DateTimePicker::make('available_from')
+                            ->label('Jadwal Dibuka (Opsional)')
+                            ->nullable(),
 
                         DateTimePicker::make('due_at')
                             ->label('Batas Waktu (Deadline)')

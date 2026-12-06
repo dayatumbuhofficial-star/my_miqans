@@ -13,6 +13,7 @@ class Exam extends Model
 
     protected $fillable = [
         'batch_id',
+        'learning_session_id',
         'product_id',
         'created_by',
         'title',
@@ -21,6 +22,7 @@ class Exam extends Model
         'max_score',
         'duration_minutes',
         'passing_score',
+        'available_from',
         'due_at',
         'is_published',
     ];
@@ -31,9 +33,15 @@ class Exam extends Model
             'max_score' => 'decimal:2',
             'duration_minutes' => 'integer',
             'passing_score' => 'decimal:2',
+            'available_from' => 'datetime',
             'due_at' => 'datetime',
             'is_published' => 'boolean',
         ];
+    }
+
+    public function learningSession(): BelongsTo
+    {
+        return $this->belongsTo(LearningSession::class);
     }
 
     public function batch(): BelongsTo

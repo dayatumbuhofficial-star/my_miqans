@@ -214,34 +214,17 @@ class IntegratedCurriculumAndSidebarTest extends TestCase
         $this->assertStringStartsWith('[E-Learning]', $options[$elearning->id]);
         $this->assertStringStartsWith('[Short Class]', $options[$shortClass->id]);
 
-        // List pages respond 200 OK with tabs
+        // List pages respond 200 OK and strictly scope Akademik & LMS to Intensive / Full Stack (batch_class)
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('learning-sessions'))
             ->assertStatus(200)
-            ->assertSee('Kelas Full Stack')
-            ->assertSee('Short Class')
-            ->assertSee('E-Learning / Produk Digital');
+            ->assertDontSee('Sesi Khusus E-Learning Digital')
+            ->assertDontSee('Sesi Khusus Short Class');
 
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('exams'))
             ->assertStatus(200)
-            ->assertSee('Kelas Full Stack')
-            ->assertSee('Short Class')
-            ->assertSee('E-Learning / Produk Digital');
-
-        // Livewire tab filtering on LearningSessionResource & ExamResource
-        $this->actingAs($superAdmin);
-        Livewire::test(ListLearningSessions::class)
-            ->set('activeTab', 'digital_product')
-            ->assertSee('Sesi Khusus E-Learning Digital')
-            ->assertDontSee('Sesi Khusus Short Class')
-            ->set('activeTab', 'short_class')
-            ->assertSee('Sesi Khusus Short Class')
-            ->assertDontSee('Sesi Khusus E-Learning Digital');
-
-        Livewire::test(ListExams::class)
-            ->set('activeTab', 'digital_product')
-            ->assertSee('Kuis Khusus E-Learning Digital');
+            ->assertDontSee('Kuis Khusus E-Learning Digital');
     }
 
     public function test_manual_paid_status_update_on_digital_product_order_auto_enrolls_and_displays_in_miqans_enrollments_and_orders(): void

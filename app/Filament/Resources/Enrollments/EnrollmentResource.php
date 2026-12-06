@@ -15,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -186,16 +187,44 @@ class EnrollmentResource extends Resource
             ])
             ->recordActions([
                 Action::make('issue_certificate')
-                    ->label('Luluskan & Terbitkan Sertifikat')
+                    ->label('Luluskan Manual')
                     ->icon(Heroicon::OutlinedCheckBadge)
                     ->color('success')
-                    ->modalHeading(fn (Enrollment $record): string => 'Luluskan & Terbitkan E-Sertifikat — ' . ($record->user?->name ?? 'Murid'))
-                    ->modalDescription('Sistem akan menghitung otomatis persentase kehadiran, rata-rata nilai akhir, menentukan predikat kelulusan (Mumtaz / Jayyid Jiddan / Jayyid / Lulus), dan menerbitkan E-Sertifikat resmi ber-QR Code.')
+                    ->modalHeading(fn (Enrollment $record): string => 'Luluskan Manual & Terbitkan E-Sertifikat — ' . ($record->user?->name ?? 'Murid'))
+                    ->modalDescription('Kosongkan nilai/kehadiran/predikat untuk perhitungan otomatis sesuai aturan. Peserta otomatis masuk Database Alumni & grup # Forum Alumni MIQANS.')
                     ->visible(fn (): bool => auth()->user()?->hasAnyRole(['super_admin', 'admin_internal', 'ketua_protokoler']) ?? false)
                     ->fillForm(fn (Enrollment $record): array => [
+                        'bonus_score' => (float) ($record->bonus_score ?? 0),
                         'notes' => $record->certificate?->notes ?? 'Selamat atas kelulusan Anda. Teruslah mengamalkan ilmu dan berdakwah dengan adab Qur\'ani.',
                     ])
                     ->schema([
+                        TextInput::make('final_score')
+                            ->label('Nilai Akhir Manual (Opsional)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->nullable(),
+
+                        TextInput::make('bonus_score')
+                            ->label('Nilai Bonus / Penyesuaian')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->default(0),
+
+                        TextInput::make('attendance_rate')
+                            ->label('Persentase Kehadiran Manual % (Opsional)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->suffix('%')
+                            ->nullable(),
+
+                        Select::make('predicate')
+                            ->label('Predikat Manual (Opsional)')
+                            ->options(fn (): array => \App\Filament\Resources\Certificates\CertificateResource::predicateOptions())
+                            ->nullable(),
+
                         Textarea::make('notes')
                             ->label('Catatan Wali Kelas / Ketua Protokoler (Tampil di Rapor PDF)')
                             ->rows(3)
@@ -206,10 +235,14 @@ class EnrollmentResource extends Resource
                             enrollment: $record,
                             notes: $data['notes'] ?? null,
                             issuedBy: auth()->user(),
+                            overrideFinalScore: filled($data['final_score'] ?? null) ? (float) $data['final_score'] : null,
+                            overrideBonusScore: filled($data['bonus_score'] ?? null) ? (float) $data['bonus_score'] : null,
+                            overrideAttendanceRate: filled($data['attendance_rate'] ?? null) ? (float) $data['attendance_rate'] : null,
+                            overridePredicate: $data['predicate'] ?? null,
                         );
 
                         Notification::make()
-                            ->title("E-Sertifikat {$cert->certificate_number} ({$cert->predicate}) untuk {$record->user?->name} berhasil diterbitkan!")
+                            ->title("E-Sertifikat {$cert->certificate_number} ({$cert->predicate}) untuk {$record->user?->name} berhasil diterbitkan & masuk Database Alumni!")
                             ->success()
                             ->send();
                     }),

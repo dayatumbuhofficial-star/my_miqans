@@ -99,16 +99,25 @@ class SubmissionsRelationManager extends RelationManager
 
                         return [
                             'score' => $existingGrade?->score ?? $record->auto_score ?? 85,
+                            'bonus_score' => $existingGrade?->bonus_score ?? 0,
                             'feedback' => $existingGrade?->feedback ?? '',
                         ];
                     })
                     ->schema([
                         TextInput::make('score')
-                            ->label('Nilai Akhir (Score)')
+                            ->label('Nilai Utama (Score)')
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(1000)
                             ->required(),
+
+                        TextInput::make('bonus_score')
+                            ->label('Nilai Bonus / Penyesuaian (Opsional)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->default(0)
+                            ->helperText('Ditambahkan ke nilai utama (maksimal 100) untuk apresiasi keaktifan atau kualitas tugas.'),
 
                         Textarea::make('feedback')
                             ->label('Feedback & Catatan Evaluasi Mentor')
@@ -125,6 +134,7 @@ class SubmissionsRelationManager extends RelationManager
                                 'enrollment_id' => $record->enrollment_id,
                                 'graded_by' => Auth::id() ?? $record->exam?->created_by,
                                 'score' => (float) $data['score'],
+                                'bonus_score' => (float) ($data['bonus_score'] ?? 0),
                                 'feedback' => $data['feedback'] ?? null,
                                 'graded_at' => now(),
                             ]

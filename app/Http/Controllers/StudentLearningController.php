@@ -403,10 +403,14 @@ class StudentLearningController extends Controller
         $enrollment = $this->findActiveEnrollmentForExam($user, $exam);
         abort_unless($enrollment !== null, 403);
 
+        if ($exam->due_at && $exam->due_at->isPast()) {
+            return back()->with('error', 'Batas waktu pengumpulan tugas ini telah berakhir.');
+        }
+
         $validated = $request->validate([
             'submission_text' => ['nullable', 'string', 'max:20000'],
             'submission_url' => ['nullable', 'string', 'max:1000'],
-            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp,zip'],
+            'attachment' => ['nullable', 'file', 'max:25600', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp,zip,mp4,webm,mov'],
         ]);
 
         if (

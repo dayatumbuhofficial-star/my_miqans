@@ -16,6 +16,7 @@ class StudentGrade extends Model
         'user_id',
         'graded_by',
         'score',
+        'bonus_score',
         'feedback',
         'graded_at',
     ];
@@ -24,8 +25,14 @@ class StudentGrade extends Model
     {
         return [
             'score' => 'decimal:2',
+            'bonus_score' => 'decimal:2',
             'graded_at' => 'datetime',
         ];
+    }
+
+    public function effectiveScore(): float
+    {
+        return min(100.0, round((float) $this->score + (float) ($this->bonus_score ?? 0), 2));
     }
 
     public function exam(): BelongsTo

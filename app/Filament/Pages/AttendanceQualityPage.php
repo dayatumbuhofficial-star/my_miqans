@@ -73,7 +73,10 @@ class AttendanceQualityPage extends Page
         return [
             'report' => $report,
             'exportUrl' => route('admin.attendance-quality.csv', $exportParams),
-            'batches' => Batch::orderByDesc('id')->pluck('name', 'id')->all(),
+            'batches' => Batch::whereHas('product', fn ($q) => $q->where('type', 'batch_class'))
+                ->orderByDesc('id')
+                ->pluck('name', 'id')
+                ->all(),
             'mentors' => User::role(['mentor', 'super_admin'])->orderBy('name')->pluck('name', 'id')->all(),
         ];
     }

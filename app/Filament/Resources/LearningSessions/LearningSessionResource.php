@@ -56,35 +56,38 @@ class LearningSessionResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Informasi Sesi & Update Pembelajaran')
-                    ->description('Kelola pertemuan kelas, jadwal sesi, dan materi pembelajaran untuk peserta.')
+                Section::make('Informasi Sesi & Pertemuan Kelas Intensive / Full Stack')
+                    ->description('Kelola pertemuan kelas, jadwal sesi, absensi, dan materi pembelajaran khusus program Intensive / Full Stack.')
                     ->schema([
                         Select::make('product_id')
-                            ->label('Program / Produk Belajar (Full Stack / Short Class / E-Learning)')
-                            ->options(fn (): array => Product::learningProductOptions())
+                            ->label('Program Intensive / Full Stack')
+                            ->options(fn (): array => Product::where('type', 'batch_class')->orderBy('name')->pluck('name', 'id')->all())
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->live(),
+
+                        Select::make('batch_id')
+                            ->label('Batch / Angkatan Kelas')
+                            ->relationship(
+                                name: 'batch',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereHas('product', fn (Builder $pq) => $pq->where('type', 'batch_class')),
+                            )
                             ->searchable()
                             ->preload()
                             ->required()
                             ->live()
-                            ->afterStateUpdated(function (Set $set, $state): void {
-                                if (Product::isDigitalProductId($state)) {
-                                    $set('batch_id', null);
-                                    $set('is_attendance_open', false);
-                                }
-                            }),
-
-                        Select::make('batch_id')
-                            ->label('Batch Kelas (Khusus Kelas Batch / Short Class)')
-                            ->relationship('batch', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->nullable()
-                            ->live()
-                            ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
                             ->afterStateUpdated(function (Set $set, ?int $state): void {
                                 if ($state) {
                                     $batch = Batch::find($state);
@@ -107,9 +110,9 @@ class LearningSessionResource extends Resource
                             ->nullable(),
 
                         DateTimePicker::make('scheduled_at')
-                            ->label('Jadwal Pelaksanaan (Opsional untuk E-Learning)')
-                            ->default(fn (Get $get) => Product::isDigitalProductId($get('product_id')) ? null : now())
-                            ->required(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id'))),
+                            ->label('Jadwal Pelaksanaan')
+                            ->default(fn () => now())
+                            ->required(),
 
                         TextInput::make('title')
                             ->label('Judul Sesi / Pertemuan')

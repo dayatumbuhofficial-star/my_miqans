@@ -6,6 +6,7 @@ use App\Filament\Resources\Certificates\Pages\CreateCertificate;
 use App\Filament\Resources\Certificates\Pages\EditCertificate;
 use App\Filament\Resources\Certificates\Pages\ListCertificates;
 use App\Models\Certificate;
+use App\Services\CertificateIssuanceService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -23,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class CertificateResource extends Resource
@@ -45,14 +47,21 @@ class CertificateResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'certificate_number';
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+    }
+
     public static function predicateOptions(): array
     {
-        return [
-            'Mumtaz' => 'Mumtaz (>= 90)',
-            'Jayyid Jiddan' => 'Jayyid Jiddan (80 - 89.9)',
-            'Jayyid' => 'Jayyid (70 - 79.9)',
-            'Lulus' => 'Lulus (< 70)',
-        ];
+        $options = [];
+        foreach (app(CertificateIssuanceService::class)->predicateRules() as $rule) {
+            $options[$rule['name']] = "{$rule['name']} (Nilai {$rule['min_score']}-{$rule['max_score']}, Absen >= {$rule['min_attendance']}%)";
+        }
+        $options['Lulus'] = 'Lulus';
+
+        return $options;
     }
 
     public static function form(Schema $schema): Schema
