@@ -55,7 +55,7 @@ class CertificateController extends Controller
         $actor = Auth::user();
         abort_unless($this->canAccessStudentDocument($actor, (int) $certificate->user_id), 403);
 
-        $certificate->loadMissing(['user', 'product', 'batch.ketuaProtokoler', 'issuer']);
+        $certificate->loadMissing(['user', 'product.creator', 'batch.ketuaProtokoler', 'issuer']);
 
         if ($certificate->user) {
             $nimService->ensureAssigned($certificate->user);

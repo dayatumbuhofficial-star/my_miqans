@@ -225,6 +225,25 @@ class ElearningFocusPlayerAndCertificateTest extends TestCase
 
         $pdfResponse->assertStatus(200);
         $this->assertStringContainsString('application/pdf', (string) $pdfResponse->headers->get('content-type'));
+
+        // Verify E-Learning certificate template renders E-Learning labels (NO Kehadiran / NO Ketua Protokoler)
+        $cert->load(['user', 'product.creator', 'batch.ketuaProtokoler', 'issuer']);
+        $renderedHtml = view('pdf.certificate', [
+            'certificate' => $cert,
+            'student' => $cert->user,
+            'product' => $cert->product,
+            'batch' => $cert->batch,
+            'verifyUrl' => route('certificates.verify', $cert->certificate_number),
+            'qrDataUri' => 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+            'logoDataUri' => null,
+            'brandName' => 'My MIQANS',
+            'brandTagline' => "Muslim Qur'anic Academy Aqsyanna",
+        ])->render();
+
+        $this->assertStringContainsString('Progres Materi: 100% Selesai', $renderedHtml);
+        $this->assertStringContainsString('Instruktur / Koordinator Akademik', $renderedHtml);
+        $this->assertStringNotContainsString('Kehadiran:', $renderedHtml);
+        $this->assertStringNotContainsString('Ketua Protokoler', $renderedHtml);
     }
 
     public function test_completing_100_percent_elearning_with_quiz_issues_certificate_only_after_passing_quiz_kkm(): void
