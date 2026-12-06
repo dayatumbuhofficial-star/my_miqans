@@ -64,14 +64,15 @@
         </thead>
         <tbody>
             @foreach ($order->items as $item)
+                @php $vName = $item->displayVariantName(); @endphp
                 <tr>
                     <td>
-                        <strong>{{ $item->product?->name ?? 'Produk' }}</strong>
+                        <strong>{{ $item->product?->name ?? 'Produk' }}@if ($vName) — {{ $vName }}@endif</strong>
                         @if ($item->batch)
                             <br><span style="font-size: 9px; color: #64748B;">Batch: {{ $item->batch->name }}</span>
                         @endif
-                        @if ($item->productVariant)
-                            <br><span style="font-size: 9px; color: #64748B;">Varian: {{ $item->productVariant->name }}</span>
+                        @if ($vName)
+                            <br><span style="font-size: 9px; color: #64748B;">Paket / Varian: {{ $vName }}</span>
                         @endif
                         @if ($item->payment_scheme === 'installment')
                             <br><span style="font-size: 9px; color: #B45309;">Skema: Cicilan / SPP Bulanan</span>

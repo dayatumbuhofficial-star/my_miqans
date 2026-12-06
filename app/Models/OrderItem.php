@@ -14,12 +14,20 @@ class OrderItem extends Model
         'order_id',
         'product_id',
         'product_variant_id',
+        'variant_name',
         'batch_id',
         'quantity',
         'unit_price',
         'subtotal',
         'payment_scheme',
     ];
+
+    public function displayVariantName(): ?string
+    {
+        return filled($this->variant_name)
+            ? (string) $this->variant_name
+            : $this->productVariant?->name;
+    }
 
     protected function casts(): array
     {

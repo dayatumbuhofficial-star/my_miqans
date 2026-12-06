@@ -69,15 +69,31 @@ class StorefrontController extends Controller
             'category',
             'learningSessions.materials',
             'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->orderBy('start_date'),
-            'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id'),
+            'variants' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+            'activeVariants',
         ])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->where('approval_status', 'approved')
             ->firstOrFail();
 
+        $soldCount = (int) \App\Models\OrderItem::where('product_id', $product->id)
+            ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid'))
+            ->sum('quantity');
+
+        $relatedProducts = Product::with(['creator', 'category', 'activeVariants'])
+            ->where('id', '!=', $product->id)
+            ->where('is_active', true)
+            ->where('approval_status', 'approved')
+            ->orderByRaw('CASE WHEN type = ? THEN 0 ELSE 1 END', [$product->type])
+            ->latest()
+            ->limit(4)
+            ->get();
+
         return view('storefront.show', [
             'product' => $product,
+            'soldCount' => $soldCount,
+            'relatedProducts' => $relatedProducts,
             'cartCount' => $cart->count(),
         ]);
     }

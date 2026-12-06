@@ -81,14 +81,17 @@
                         </thead>
                         <tbody class="divide-y divide-slate-200 border-x border-b border-slate-200">
                             @foreach ($order->items as $item)
+                                @php $vName = $item->displayVariantName(); @endphp
                                 <tr>
                                     <td class="py-3 px-4">
-                                        <p class="font-bold text-[#061E3A]">{{ $item->product?->name ?? 'Produk' }}</p>
+                                        <p class="font-bold text-[#061E3A]">
+                                            {{ $item->product?->name ?? 'Produk' }}@if ($vName) — {{ $vName }}@endif
+                                        </p>
                                         @if ($item->batch)
                                             <span class="block text-xs text-slate-500">Batch: {{ $item->batch->name }}</span>
                                         @endif
-                                        @if ($item->productVariant)
-                                            <span class="block text-xs text-slate-500">Varian: {{ $item->productVariant->name }}</span>
+                                        @if ($vName)
+                                            <span class="block text-xs text-slate-500">Paket / Varian: {{ $vName }}</span>
                                         @endif
                                         @if ($item->payment_scheme === 'installment')
                                             <span class="block text-xs text-amber-700 font-semibold">Skema: Cicilan / SPP Bulanan</span>

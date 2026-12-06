@@ -18,6 +18,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -132,6 +133,63 @@ class CreatorProductResource extends Resource
                             ->maxLength(500),
                     ])
                     ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Varian / Paket Harga (Opsional)')
+                    ->description('Buat beberapa tier paket harga untuk E-Learning atau E-Book Anda (misal: Paket Reguler, Paket VIP + Mentoring). Kosongkan jika hanya 1 harga standar.')
+                    ->collapsible()
+                    ->schema([
+                        Repeater::make('variants')
+                            ->relationship('variants')
+                            ->label('Daftar Paket Harga')
+                            ->defaultItems(0)
+                            ->orderColumn('sort_order')
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => filled($state['name'] ?? null)
+                                ? ($state['name'] . (filled($state['price'] ?? null) ? ' — Rp ' . number_format((float) $state['price'], 0, ',', '.') : ''))
+                                : 'Paket Baru')
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label('Nama Paket / Varian')
+                                    ->placeholder('Contoh: Paket Basic / Paket VIP + Mentoring')
+                                    ->required()
+                                    ->maxLength(160),
+
+                                TextInput::make('price')
+                                    ->label('Harga Paket (Rp)')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->minValue(0)
+                                    ->required(),
+
+                                TextInput::make('compare_at_price')
+                                    ->label('Harga Coret / Normal (Opsional)')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->minValue(0)
+                                    ->nullable(),
+
+                                TextInput::make('stock')
+                                    ->label('Kuota Peserta (Opsional)')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->nullable(),
+
+                                Toggle::make('is_active')
+                                    ->label('Aktif')
+                                    ->default(true)
+                                    ->inline(false),
+
+                                Textarea::make('description')
+                                    ->label('Deskripsi / Benefit Paket')
+                                    ->placeholder('Jelaskan fasilitas dan bonus yang didapatkan pada paket ini...')
+                                    ->rows(2)
+                                    ->nullable()
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(3)
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
 
                 Section::make('Kurikulum Modul & Materi E-Learning')

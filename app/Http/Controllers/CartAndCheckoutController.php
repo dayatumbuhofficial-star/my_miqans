@@ -63,9 +63,12 @@ class CartAndCheckoutController extends Controller
             'quantity' => ['nullable', 'integer', 'min:1'],
             'batch_id' => ['nullable', 'integer'],
             'product_variant_id' => ['nullable', 'integer'],
+            'variant_id' => ['nullable', 'integer'],
             'payment_scheme' => ['nullable', 'string', 'in:full,installment'],
             'redirect_to' => ['nullable', 'string'],
         ]);
+
+        $resolvedVariantId = $validated['product_variant_id'] ?? $validated['variant_id'] ?? null;
 
         $product = Product::where('id', $validated['product_id'])
             ->where('is_active', true)
@@ -81,7 +84,7 @@ class CartAndCheckoutController extends Controller
             product: $product,
             quantity: (int) ($validated['quantity'] ?? 1),
             batchId: isset($validated['batch_id']) ? (int) $validated['batch_id'] : null,
-            variantId: isset($validated['product_variant_id']) ? (int) $validated['product_variant_id'] : null,
+            variantId: $resolvedVariantId !== null ? (int) $resolvedVariantId : null,
             paymentScheme: $validated['payment_scheme'] ?? null,
         );
 
@@ -362,6 +365,7 @@ class CartAndCheckoutController extends Controller
                     'order_id' => $order->id,
                     'product_id' => $item['product_id'],
                     'product_variant_id' => $item['product_variant_id'],
+                    'variant_name' => $item['variant_name'] ?? null,
                     'batch_id' => $item['batch_id'],
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],

@@ -19,6 +19,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -233,6 +234,70 @@ class ProductResource extends Resource
                             ->maxLength(500),
                     ])
                     ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Varian / Paket Produk (Opsional)')
+                    ->description('Tambahkan opsi paket harga (misal: Paket Basic, Paket VIP + Mentoring) atau varian ukuran/warna untuk produk fisik. Kosongkan jika produk hanya memiliki 1 harga standar.')
+                    ->collapsible()
+                    ->schema([
+                        Repeater::make('variants')
+                            ->relationship('variants')
+                            ->label('Daftar Varian / Paket')
+                            ->defaultItems(0)
+                            ->orderColumn('sort_order')
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => filled($state['name'] ?? null)
+                                ? ($state['name'] . (filled($state['price'] ?? null) ? ' — Rp ' . number_format((float) $state['price'], 0, ',', '.') : ''))
+                                : 'Varian / Paket Baru')
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label('Nama Paket / Varian')
+                                    ->placeholder('Contoh: Paket Basic / Paket VIP + Mentoring / Ukuran L')
+                                    ->required()
+                                    ->maxLength(160),
+
+                                TextInput::make('price')
+                                    ->label('Harga Paket (Rp)')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->minValue(0)
+                                    ->required(),
+
+                                TextInput::make('compare_at_price')
+                                    ->label('Harga Coret / Normal (Opsional)')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->minValue(0)
+                                    ->nullable(),
+
+                                TextInput::make('stock')
+                                    ->label('Stok / Kuota (Opsional)')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->nullable(),
+
+                                TextInput::make('weight_grams')
+                                    ->label('Berat (gram, Opsional Produk Fisik)')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->suffix('gr')
+                                    ->nullable(),
+
+                                Toggle::make('is_active')
+                                    ->label('Aktif')
+                                    ->default(true)
+                                    ->inline(false),
+
+                                Textarea::make('description')
+                                    ->label('Deskripsi / Benefit Paket (Opsional)')
+                                    ->placeholder('Tuliskan rincian benefit atau fasilitas yang didapat pada paket ini...')
+                                    ->rows(2)
+                                    ->nullable()
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(3)
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
             ]);
     }

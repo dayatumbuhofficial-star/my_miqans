@@ -78,7 +78,12 @@ class OrderResource extends Resource
                 TextColumn::make('items_summary')
                     ->label('Item Dibeli')
                     ->state(fn (Order $record): string => $record->items
-                        ->map(fn ($i): string => ($i->product?->name ?? 'Produk') . " (×{$i->quantity})")
+                        ->map(function ($i): string {
+                            $vName = $i->displayVariantName();
+                            $base = $i->product?->name ?? 'Produk';
+
+                            return ($vName ? "{$base} — {$vName}" : $base) . " (×{$i->quantity})";
+                        })
                         ->implode(', ')),
 
                 TextColumn::make('grand_total')

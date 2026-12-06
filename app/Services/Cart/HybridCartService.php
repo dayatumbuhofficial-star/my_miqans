@@ -171,13 +171,41 @@ class HybridCartService
                 ]);
             }
 
-            if ($variant->stock < $quantity) {
+            if ($variant->stock !== null && $variant->stock < $quantity) {
                 throw ValidationException::withMessages([
                     'quantity' => "Stok varian {$variant->name} hanya tersisa {$variant->stock} pcs.",
                 ]);
             }
 
-            $unitPrice += (float) $variant->price_adjustment;
+            $unitPrice = $variant->effectivePrice($product);
+        }
+
+        // Optional package/variant pricing for non-merchandise products (batch_class, short_class, digital_product)
+        if ($product->type !== 'merchandise') {
+            if ($variantId) {
+                $variant = ProductVariant::where('id', $variantId)
+                    ->where('product_id', $product->id)
+                    ->where('is_active', true)
+                    ->first();
+
+                if (! $variant) {
+                    throw ValidationException::withMessages([
+                        'product_variant_id' => 'Paket / varian produk tidak ditemukan atau tidak aktif.',
+                    ]);
+                }
+            } else {
+                $variant = $product->activeVariants()->first();
+            }
+
+            if ($variant) {
+                if ($variant->stock !== null && $variant->stock <= 0) {
+                    throw ValidationException::withMessages([
+                        'product_variant_id' => "Kuota untuk paket {$variant->name} sudah habis.",
+                    ]);
+                }
+
+                $unitPrice = $variant->effectivePrice($product);
+            }
         }
 
         $rowId = sprintf(
@@ -192,7 +220,7 @@ class HybridCartService
 
         if (isset($items[$rowId]) && $product->type === 'merchandise') {
             $newQty = $items[$rowId]['quantity'] + $quantity;
-            if ($variant && $variant->stock < $newQty) {
+            if ($variant && $variant->stock !== null && $variant->stock < $newQty) {
                 $newQty = $variant->stock;
             }
             $items[$rowId]['quantity'] = $newQty;
