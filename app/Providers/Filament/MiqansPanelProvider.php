@@ -14,7 +14,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
-use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -60,14 +59,6 @@ class MiqansPanelProvider extends PanelProvider
                 \App\Filament\Miqans\Widgets\MiqansUpcomingSessionsWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansActiveExamsWidget::class,
             ])
-            ->renderHook(
-                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
-                fn (): string => view('filament.miqans.social-login-buttons')->render()
-            )
-            ->renderHook(
-                PanelsRenderHook::AUTH_REGISTER_FORM_AFTER,
-                fn (): string => view('filament.miqans.social-login-buttons')->render()
-            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

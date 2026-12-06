@@ -130,4 +130,54 @@ class SocialAuthFeatureTest extends TestCase
             'provider_id' => 'google-unique-id-12345',
         ]);
     }
+
+    public function test_social_redirect_stores_creator_panel_in_session_and_handles_missing_credentials_gracefully(): void
+    {
+        config()->set('services.google.client_id', null);
+        config()->set('services.google.client_secret', null);
+
+        $response = $this->get('/auth/social/google/redirect?panel=creator');
+
+        $response->assertRedirect('/creator/login');
+        $response->assertSessionHas('social_auth_panel', 'creator');
+        $response->assertSessionHas('error');
+
+        // Follow redirect to verify friendly alert renders cleanly on /creator/login
+        $this->get('/creator/login')
+            ->assertStatus(200)
+            ->assertSee('belum dikonfigurasi');
+    }
+
+    public function test_social_callback_for_creator_panel_assigns_creator_role_and_redirects_to_creator(): void
+    {
+        $abstractUser = Mockery::mock(SocialiteUser::class);
+        $abstractUser->shouldReceive('getId')->andReturn('google-creator-id-999');
+        $abstractUser->shouldReceive('getEmail')->andReturn('kreator.oauth@gmail.com');
+        $abstractUser->shouldReceive('getName')->andReturn('Ustadz Kreator OAuth');
+        $abstractUser->shouldReceive('getNickname')->andReturn('KreatorOAuth');
+        $abstractUser->shouldReceive('getAvatar')->andReturn('https://lh3.googleusercontent.com/creator.jpg');
+        $abstractUser->token = 'mock-creator-token';
+        $abstractUser->refreshToken = 'mock-creator-refresh';
+
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andReturn($abstractUser);
+
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $response = $this->withSession(['social_auth_panel' => 'creator'])
+            ->get('/auth/social/google/callback');
+
+        $response->assertRedirect('/creator');
+
+        $this->assertAuthenticated();
+        $user = auth()->user();
+        $this->assertNotNull($user);
+        $this->assertEquals('kreator.oauth@gmail.com', $user->email);
+        $this->assertTrue($user->hasRole('creator'));
+        $this->assertDatabaseHas('social_accounts', [
+            'user_id' => $user->id,
+            'provider' => 'google',
+            'provider_id' => 'google-creator-id-999',
+        ]);
+    }
 }

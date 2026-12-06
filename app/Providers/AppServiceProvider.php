@@ -6,6 +6,9 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Observers\BatchObserver;
 use App\Observers\OrderObserver;
+use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,5 +37,40 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function ($user, string $ability): ?bool {
             return (method_exists($user, 'hasRole') && $user->hasRole('super_admin')) ? true : null;
         });
+
+        // Register Role Switcher Tabs & Social Login Buttons for MIQANS and Creator auth cards (never /admin)
+        $resolvePublicAuthPanel = static function (): ?string {
+            $panelId = Filament::getCurrentPanel()?->getId();
+
+            return in_array($panelId, ['miqans', 'creator'], true) ? $panelId : null;
+        };
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
+            static fn (): string => ($panel = $resolvePublicAuthPanel()) !== null
+                ? view('filament.auth.role-switcher-tabs', ['activePanel' => $panel, 'mode' => 'login'])->render()
+                : ''
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE,
+            static fn (): string => ($panel = $resolvePublicAuthPanel()) !== null
+                ? view('filament.auth.role-switcher-tabs', ['activePanel' => $panel, 'mode' => 'register'])->render()
+                : ''
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+            static fn (): string => ($panel = $resolvePublicAuthPanel()) !== null
+                ? view('filament.miqans.social-login-buttons', ['panel' => $panel])->render()
+                : ''
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::AUTH_REGISTER_FORM_AFTER,
+            static fn (): string => ($panel = $resolvePublicAuthPanel()) !== null
+                ? view('filament.miqans.social-login-buttons', ['panel' => $panel])->render()
+                : ''
+        );
     }
 }

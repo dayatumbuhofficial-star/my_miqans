@@ -29,17 +29,16 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_guest_navbar_hides_cart_and_shows_bergabung_dual_choice_while_auth_shows_cart(): void
+    public function test_guest_navbar_hides_cart_and_links_bergabung_directly_to_miqans_login_while_auth_shows_cart(): void
     {
-        // 1. Guest opening / -> NO Cart button, sees Bergabung + MIQANS & Kreator links
+        // 1. Guest opening / -> NO Cart button, sees direct Bergabung link to /miqans/login without dropdown
         $guestRes = $this->get('/');
         $guestRes->assertStatus(200)
             ->assertDontSee('Keranjang')
             ->assertSee('Bergabung')
-            ->assertSee('/miqans/register')
-            ->assertSee('/miqans/login')
-            ->assertSee('/creator/register')
-            ->assertSee('/creator/login');
+            ->assertSee('href="' . url('/miqans/login') . '"', false)
+            ->assertDontSee('openJoin')
+            ->assertDontSee('Daftar Kreator');
 
         // 2. Logged-in MIQANS opening / -> sees Keranjang & Portal MIQANS
         $miqans = User::where('email', 'miqans@miqa.web.id')->firstOrFail();
@@ -57,6 +56,56 @@ class CreatorPanelAndGuestNavbarTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Keranjang')
             ->assertSee('Panel Kreator');
+    }
+
+    public function test_login_and_register_pages_for_miqans_and_creator_render_role_switcher_and_social_buttons(): void
+    {
+        $pages = [
+            [
+                'url' => '/miqans/login',
+                'activePanel' => 'miqans',
+                'miqansTabUrl' => url('/miqans/login'),
+                'creatorTabUrl' => url('/creator/login'),
+            ],
+            [
+                'url' => '/miqans/register',
+                'activePanel' => 'miqans',
+                'miqansTabUrl' => url('/miqans/register'),
+                'creatorTabUrl' => url('/creator/register'),
+            ],
+            [
+                'url' => '/creator/login',
+                'activePanel' => 'creator',
+                'miqansTabUrl' => url('/miqans/login'),
+                'creatorTabUrl' => url('/creator/login'),
+            ],
+            [
+                'url' => '/creator/register',
+                'activePanel' => 'creator',
+                'miqansTabUrl' => url('/miqans/register'),
+                'creatorTabUrl' => url('/creator/register'),
+            ],
+        ];
+
+        foreach ($pages as $page) {
+            $response = $this->get($page['url']);
+
+            $response->assertStatus(200)
+                ->assertSee('data-auth-role-switcher="' . $page['activePanel'] . '"', false)
+                ->assertSee('MIQANS')
+                ->assertSee('Peserta &amp; Alumni', false)
+                ->assertSee('Kreator / Tutor')
+                ->assertSee('Jual Kelas &amp; E-Book', false)
+                ->assertSee('href="' . $page['miqansTabUrl'] . '"', false)
+                ->assertSee('href="' . $page['creatorTabUrl'] . '"', false)
+                ->assertSee('Atau lanjutkan dengan')
+                ->assertSee('Google')
+                ->assertSee('Apple')
+                ->assertSee('Facebook')
+                ->assertSee('/auth/social/google/redirect?panel=' . $page['activePanel'], false)
+                ->assertSee('/auth/social/apple/redirect?panel=' . $page['activePanel'], false)
+                ->assertSee('/auth/social/facebook/redirect?panel=' . $page['activePanel'], false);
+        }
     }
 
     public function test_creator_self_registration_assigns_creator_role_allows_creator_panel_and_forbids_admin(): void

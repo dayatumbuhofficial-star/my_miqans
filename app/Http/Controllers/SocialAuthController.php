@@ -5,22 +5,50 @@ namespace App\Http\Controllers;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SiteSettingService;
-use Exception;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Spatie\Permission\Models\Role;
+use Throwable;
 
 class SocialAuthController extends Controller
 {
+    public const SESSION_PANEL_KEY = 'social_auth_panel';
+
     /**
      * Supported social providers.
      *
      * @var list<string>
      */
     protected array $supportedProviders = ['google', 'apple', 'facebook'];
+
+    /**
+     * Normalize panel context to either 'creator' or 'miqans'.
+     */
+    protected function resolvePanel(?string $panel): string
+    {
+        return $panel === 'creator' ? 'creator' : 'miqans';
+    }
+
+    /**
+     * Return login URL for the given panel context.
+     */
+    protected function loginUrlForPanel(string $panel): string
+    {
+        return $panel === 'creator' ? '/creator/login' : '/miqans/login';
+    }
+
+    /**
+     * Return dashboard URL for the given panel context.
+     */
+    protected function dashboardUrlForPanel(string $panel): string
+    {
+        return $panel === 'creator' ? '/creator' : '/miqans';
+    }
 
     /**
      * Configure provider credentials dynamically from SiteSettingService or .env fallback.
@@ -52,34 +80,61 @@ class SocialAuthController extends Controller
     }
 
     /**
+     * Check whether OAuth client credentials are configured for the provider.
+     */
+    protected function hasProviderCredentials(string $provider): bool
+    {
+        return filled(Config::get("services.{$provider}.client_id"))
+            && filled(Config::get("services.{$provider}.client_secret"));
+    }
+
+    /**
      * Redirect user to OAuth provider.
      */
-    public function redirect(string $provider, SiteSettingService $settings): RedirectResponse
+    public function redirect(Request $request, string $provider, SiteSettingService $settings): RedirectResponse
     {
+        $panel = $this->resolvePanel($request->query('panel'));
+        $request->session()->put(self::SESSION_PANEL_KEY, $panel);
+
+        $loginUrl = $this->loginUrlForPanel($panel);
+
         if (! $this->configureProvider($provider, $settings)) {
-            return redirect()->to('/miqans/login')->with('error', "Metode login dengan " . ucfirst($provider) . " sedang tidak aktif.");
+            return redirect()->to($loginUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
+        }
+
+        if (! $this->hasProviderCredentials($provider)) {
+            return redirect()->to($loginUrl)->with(
+                'error',
+                'Login dengan ' . ucfirst($provider) . ' belum dikonfigurasi di server ini. Silakan gunakan email & kata sandi atau hubungi admin.'
+            );
         }
 
         try {
             return Socialite::driver($provider)->redirect();
-        } catch (Exception $e) {
-            return redirect()->to('/miqans/login')->with('error', "Gagal menghubungkan ke " . ucfirst($provider) . ": " . $e->getMessage());
+        } catch (Throwable $e) {
+            return redirect()->to($loginUrl)->with('error', 'Gagal menghubungkan ke ' . ucfirst($provider) . ': ' . $e->getMessage());
         }
     }
 
     /**
      * Handle OAuth provider callback.
      */
-    public function callback(string $provider, SiteSettingService $settings): RedirectResponse
+    public function callback(Request $request, string $provider, SiteSettingService $settings): RedirectResponse
     {
+        $panel = $this->resolvePanel(
+            $request->session()->pull(self::SESSION_PANEL_KEY, $request->query('panel'))
+        );
+
+        $loginUrl = $this->loginUrlForPanel($panel);
+
         if (! $this->configureProvider($provider, $settings)) {
-            return redirect()->to('/miqans/login')->with('error', "Metode login dengan " . ucfirst($provider) . " sedang tidak aktif.");
+            return redirect()->to($loginUrl)->with('error', 'Metode login dengan ' . ucfirst($provider) . ' sedang tidak aktif.');
         }
 
         try {
             $socialUser = Socialite::driver($provider)->user();
-        } catch (Exception $e) {
-            return redirect()->to('/miqans/login')->with('error', "Autentikasi " . ucfirst($provider) . " dibatalkan atau gagal: " . $e->getMessage());
+        } catch (Throwable $e) {
+            return redirect()->to($loginUrl)->with('error', 'Autentikasi ' . ucfirst($provider) . ' dibatalkan atau gagal: ' . $e->getMessage());
         }
 
         $email = $socialUser->getEmail();
@@ -101,7 +156,7 @@ class SocialAuthController extends Controller
             }
 
             if (! $user) {
-                $userName = $socialUser->getName() ?? $socialUser->getNickname() ?? ('Peserta ' . ucfirst($provider));
+                $userName = $socialUser->getName() ?? $socialUser->getNickname() ?? ('Pengguna ' . ucfirst($provider));
                 $generatedEmail = filled($email) ? $email : "{$provider}_{$providerId}@miqa.web.id";
 
                 $user = User::create([
@@ -109,9 +164,6 @@ class SocialAuthController extends Controller
                     'email' => $generatedEmail,
                     'password' => Hash::make(Str::random(32)),
                 ]);
-
-                // Automatically assign 'miqans' role
-                $user->assignRole('miqans');
             }
 
             // Create SocialAccount relation
@@ -125,9 +177,20 @@ class SocialAuthController extends Controller
             ]);
         }
 
+        // Ensure the user holds the required role for the target panel
+        $targetRole = $panel === 'creator' ? 'creator' : 'miqans';
+        Role::firstOrCreate([
+            'name' => $targetRole,
+            'guard_name' => 'web',
+        ]);
+
+        if (! $user->hasRole($targetRole)) {
+            $user->assignRole($targetRole);
+        }
+
         // Login user
         Auth::login($user, true);
 
-        return redirect()->to('/miqans');
+        return redirect()->to($this->dashboardUrlForPanel($panel));
     }
 }
