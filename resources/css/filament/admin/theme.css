@@ -216,3 +216,62 @@
 .dark .fi-simple-header-heading {
     color: #FFFFFF;
 }
+
+
+/* 6. Stage 8 Final Polish — Modern SaaS Cards, Tables, Badges & KPI Stats */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-radius: 1rem !important;
+    box-shadow: 0 4px 18px -4px rgba(6, 30, 58, 0.06), 0 1px 3px rgba(6, 30, 58, 0.04) !important;
+    border-color: rgba(6, 30, 58, 0.08) !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    border-color: rgba(212, 175, 55, 0.16) !important;
+    box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.35) !important;
+}
+
+.fi-wi-stats-overview-stat {
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+    border-color: rgba(212, 175, 55, 0.45) !important;
+    box-shadow: 0 10px 24px -6px rgba(6, 30, 58, 0.12) !important;
+}
+
+.fi-ta-header-toolbar {
+    padding: 0.9rem 1.15rem !important;
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.95) 0%, rgba(255, 255, 255, 1) 100%);
+}
+
+.dark .fi-ta-header-toolbar {
+    background: linear-gradient(180deg, rgba(6, 30, 58, 0.8) 0%, rgba(4, 20, 40, 0.9) 100%);
+}
+
+.fi-ta-row {
+    transition: background-color 0.16s ease !important;
+}
+
+.fi-ta-row:hover {
+    background-color: rgba(212, 175, 55, 0.06) !important;
+}
+
+.fi-badge {
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em;
+}
+
+.fi-btn {
+    border-radius: 0.75rem !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+}
+
+.fi-btn:hover {
+    transform: translateY(-1px);
+}

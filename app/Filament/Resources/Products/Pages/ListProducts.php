@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Widgets\ResourceKpis\ProductCatalogStatsWidget;
 use App\Models\Product;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -12,6 +13,13 @@ use Illuminate\Database\Eloquent\Builder;
 class ListProducts extends ListRecords
 {
     protected static string $resource = ProductResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            ProductCatalogStatsWidget::class,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

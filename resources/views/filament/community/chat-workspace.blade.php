@@ -68,9 +68,29 @@
                     @endif
                 </div>
 
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#061E3A] text-[#F4D57B]">
-                    👥 {{ $activeGroup->members_count ?? $activeGroup->members()->count() }} Anggota
-                </span>
+                <div class="flex items-center gap-3">
+                    @if(isset($groupMembers) && $groupMembers->isNotEmpty())
+                        <div class="hidden sm:flex items-center -space-x-2">
+                            @foreach($groupMembers->take(6) as $member)
+                                @php $mAvatar = $member->avatar_url; @endphp
+                                @if(filled($mAvatar))
+                                    <img src="{{ $mAvatar }}"
+                                         alt="{{ $member->name }}"
+                                         title="{{ $member->name }}"
+                                         class="w-7 h-7 rounded-full object-cover ring-2 ring-white dark:ring-[#061E3A]">
+                                @else
+                                    <span title="{{ $member->name }}"
+                                          class="w-7 h-7 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold bg-[#061E3A] text-[#F4D57B] ring-2 ring-white dark:ring-[#061E3A]">
+                                        {{ $member->initials() }}
+                                    </span>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#061E3A] text-[#F4D57B]">
+                        👥 {{ $activeGroup->members_count ?? $activeGroup->members()->count() }} Anggota
+                    </span>
+                </div>
             </div>
 
             {{-- Pinned Messages Banner --}}
@@ -99,12 +119,8 @@
                         $isOwn = (int) $msg->user_id === (int) auth()->id();
                         $badge = $msg->senderBadge();
                         $senderName = $msg->user?->name ?? 'Anggota MIQANS';
-                        $avatarPath = $msg->user?->avatar_path;
-                        $initials = collect(explode(' ', (string) $senderName))
-                            ->filter()
-                            ->take(2)
-                            ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
-                            ->implode('');
+                        $avatarUrl = $msg->user?->avatar_url;
+                        $initials = $msg->user ? $msg->user->initials() : 'M';
                         $timeLabel = $msg->created_at?->isToday()
                             ? $msg->created_at->format('H:i')
                             : $msg->created_at?->format('d M • H:i');
@@ -112,8 +128,8 @@
                     <div class="flex {{ $isOwn ? 'justify-end' : 'justify-start' }} items-end gap-2.5 group">
                         {{-- Avatar Left (Other Senders) --}}
                         @if (! $isOwn)
-                            @if (filled($avatarPath))
-                                <img src="{{ \Illuminate\Support\Facades\Storage::url($avatarPath) }}"
+                            @if (filled($avatarUrl))
+                                <img src="{{ $avatarUrl }}"
                                      alt="{{ $senderName }}"
                                      class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/40 shrink-0">
                             @else
@@ -231,8 +247,8 @@
 
                         {{-- Avatar Right (Current User) --}}
                         @if ($isOwn)
-                            @if (filled($avatarPath))
-                                <img src="{{ \Illuminate\Support\Facades\Storage::url($avatarPath) }}"
+                            @if (filled($avatarUrl))
+                                <img src="{{ $avatarUrl }}"
                                      alt="{{ $senderName }}"
                                      class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/40 shrink-0">
                             @else

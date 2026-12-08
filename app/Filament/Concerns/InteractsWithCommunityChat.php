@@ -180,6 +180,7 @@ trait InteractsWithCommunityChat
 
         $messages = collect();
         $pinnedMessages = collect();
+        $groupMembers = collect();
         $canPost = false;
         $canModerate = false;
 
@@ -191,6 +192,14 @@ trait InteractsWithCommunityChat
                 ->get();
 
             $pinnedMessages = $messages->where('is_pinned', true)->values();
+            $groupMembers = $activeGroup->members()
+                ->with('user')
+                ->latest('id')
+                ->limit(10)
+                ->get()
+                ->pluck('user')
+                ->filter()
+                ->values();
             $canPost = $activeGroup->canUserPost($user);
             $canModerate = $activeGroup->canUserModerate($user);
         }
@@ -204,6 +213,7 @@ trait InteractsWithCommunityChat
             'activeGroup' => $activeGroup,
             'messages' => $messages,
             'pinnedMessages' => $pinnedMessages,
+            'groupMembers' => $groupMembers,
             'canPost' => $canPost,
             'canModerate' => $canModerate,
             'shareableProducts' => $shareableProducts,

@@ -83,8 +83,9 @@ class ContentPlanResource extends Resource
                         Select::make('status')
                             ->label('Status Konten')
                             ->options([
-                                'draft' => 'Draft Ide',
-                                'review' => 'In Review',
+                                'draft' => 'Draft / Ide',
+                                'in_production' => 'Produksi',
+                                'review' => 'Menunggu Review',
                                 'approved' => 'Approved (Siap Tayang)',
                                 'published' => 'Published (Sudah Tayang)',
                             ])
@@ -144,9 +145,17 @@ class ContentPlanResource extends Resource
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => strtoupper($state))
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'draft' => 'DRAFT / IDE',
+                        'in_production' => 'PRODUKSI',
+                        'review' => 'REVIEW',
+                        'approved' => 'APPROVED',
+                        'published' => 'PUBLISHED',
+                        default => strtoupper($state),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'draft' => 'gray',
+                        'in_production' => 'primary',
                         'review' => 'warning',
                         'approved' => 'info',
                         'published' => 'success',
@@ -167,7 +176,8 @@ class ContentPlanResource extends Resource
                 SelectFilter::make('status')
                     ->label('Filter Status')
                     ->options([
-                        'draft' => 'Draft',
+                        'draft' => 'Draft / Ide',
+                        'in_production' => 'Produksi',
                         'review' => 'Review',
                         'approved' => 'Approved',
                         'published' => 'Published',

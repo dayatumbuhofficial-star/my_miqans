@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Miqans\Pages\Auth\EditProfile;
 use App\Filament\Miqans\Pages\Auth\Register;
 use App\Services\SiteSettingService;
 use Filament\Http\Middleware\Authenticate;
@@ -51,6 +52,7 @@ class MiqansPanelProvider extends PanelProvider
             ])
             ->login()
             ->registration(Register::class)
+            ->profile(EditProfile::class, isSimple: false)
             ->colors([
                 'primary' => Color::hex('#D4AF37'),
             ])

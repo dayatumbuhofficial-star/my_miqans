@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Certificates\Pages;
 
 use App\Filament\Resources\Certificates\CertificateResource;
+use App\Filament\Widgets\ResourceKpis\CertificateStatsWidget;
 use App\Models\Batch;
 use App\Models\Enrollment;
 use App\Services\CertificateIssuanceService;
@@ -22,6 +23,13 @@ use Illuminate\Support\Facades\Auth;
 class ListCertificates extends ListRecords
 {
     protected static string $resource = CertificateResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            CertificateStatsWidget::class,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

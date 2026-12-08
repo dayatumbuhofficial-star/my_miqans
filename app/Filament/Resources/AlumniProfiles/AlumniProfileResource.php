@@ -23,6 +23,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -132,6 +133,11 @@ class AlumniProfileResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
+                ImageColumn::make('user.avatar_url')
+                    ->label('Foto')
+                    ->circular()
+                    ->size(40)
+                    ->defaultImageUrl(fn (AlumniProfile $record): string => 'https://ui-avatars.com/api/?name=' . urlencode((string) ($record->user?->name ?? 'A')) . '&background=061E3A&color=F4D57B&bold=true'),
                 TextColumn::make('user.name')
                     ->label('Nama Alumni')
                     ->searchable()

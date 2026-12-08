@@ -12,11 +12,13 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -48,8 +50,18 @@ class UserResource extends Resource
         return $schema
             ->components([
                 Section::make('Informasi Akun')
-                    ->description('Data profil dan kredensial login pengguna.')
+                    ->description('Data profil, foto avatar, dan kredensial login pengguna.')
                     ->schema([
+                        FileUpload::make('avatar_path')
+                            ->label('Foto Profil')
+                            ->image()
+                            ->avatar()
+                            ->imageEditor()
+                            ->circleCropper()
+                            ->disk('public')
+                            ->directory('avatars')
+                            ->maxSize(4096)
+                            ->columnSpanFull(),
                         TextInput::make('name')
                             ->label('Nama Lengkap')
                             ->required()
@@ -60,6 +72,10 @@ class UserResource extends Resource
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
+                        TextInput::make('phone')
+                            ->label('No. WhatsApp')
+                            ->tel()
+                            ->maxLength(32),
                         TextInput::make('password')
                             ->label('Password')
                             ->password()
@@ -95,6 +111,11 @@ class UserResource extends Resource
         return $table
             ->recordTitleAttribute('name')
             ->columns([
+                ImageColumn::make('avatar_url')
+                    ->label('Foto')
+                    ->circular()
+                    ->size(38)
+                    ->defaultImageUrl(fn (User $record): string => 'https://ui-avatars.com/api/?name=' . urlencode($record->name) . '&background=061E3A&color=F4D57B&bold=true'),
                 TextColumn::make('name')
                     ->label('Nama')
                     ->searchable()

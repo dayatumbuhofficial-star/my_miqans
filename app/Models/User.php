@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Services\NimGeneratorService;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +20,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'affiliate_status', 'bank_name', 'bank_account_number', 'bank_account_name', 'ktp_number', 'ktp_image_path', 'creator_bio', 'creator_specialty', 'creator_status', 'avatar_path', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable {
@@ -124,19 +125,70 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * Public URL for the user's profile photo if uploaded.
+     * Public URL for the user's profile photo if uploaded or linked from OAuth.
      */
     public function avatarUrl(): ?string
     {
         if (filled($this->avatar_path)) {
-            if (str_starts_with($this->avatar_path, 'http://') || str_starts_with($this->avatar_path, 'https://')) {
-                return $this->avatar_path;
+            $path = trim((string) $this->avatar_path);
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                return $path;
             }
 
-            return asset('storage/' . ltrim($this->avatar_path, '/'));
+            return asset('storage/' . ltrim($path, '/'));
         }
 
         return null;
+    }
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatarUrl();
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        return $this->avatarUrl();
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->avatarUrl();
+    }
+
+    public function initials(): string
+    {
+        $initials = collect(explode(' ', trim((string) $this->name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
+
+        return $initials !== '' ? $initials : 'M';
+    }
+
+    public function socialPosts(): HasMany
+    {
+        return $this->hasMany(SocialPost::class);
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'user_follows', 'following_id', 'follower_id')
+            ->withTimestamps();
+    }
+
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'user_follows', 'follower_id', 'following_id')
+            ->withTimestamps();
+    }
+
+    public function isFollowing(self|int $user): bool
+    {
+        $targetId = $user instanceof self ? $user->id : $user;
+
+        return $this->following()->where('following_id', $targetId)->exists();
     }
 
     /**
