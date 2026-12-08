@@ -68,7 +68,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/finance/profit-loss/pdf', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossPdf'])->name('admin.finance.profit-loss.pdf');
     Route::get('/admin/finance/profit-loss/csv', [\App\Http\Controllers\FinanceExportController::class, 'profitAndLossCsv'])->name('admin.finance.profit-loss.csv');
     Route::get('/admin/finance/cash-ledger/csv', [\App\Http\Controllers\FinanceExportController::class, 'cashLedgerCsv'])->name('admin.finance.cash-ledger.csv');
+
+    // Authorized Leads Umum CSV Export
+    Route::get('/admin/leads/export-csv', [\App\Http\Controllers\LeadSubmissionController::class, 'exportCsv'])->name('admin.leads.export-csv');
 });
+
+// Public General Leads Submission Endpoint (CSRF + Rate Limited)
+Route::post('/leads/submit', [\App\Http\Controllers\LeadSubmissionController::class, 'submit'])
+    ->middleware('throttle:20,1')
+    ->name('leads.submit');
 
 // Public E-Certificate QR Verification Page
 Route::get('/verify/{certificate_number}', [\App\Http\Controllers\CertificateController::class, 'verify'])->name('certificates.verify');

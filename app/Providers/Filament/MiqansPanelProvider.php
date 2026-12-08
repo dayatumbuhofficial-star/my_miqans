@@ -37,6 +37,7 @@ class MiqansPanelProvider extends PanelProvider
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/miqans/theme.css')
             ->topNavigation()
+            ->databaseNotifications()
             ->globalSearch(false)
             ->navigationGroups([
                 NavigationGroup::make('Akademi'),
@@ -61,6 +62,7 @@ class MiqansPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Miqans/Widgets'), for: 'App\Filament\Miqans\Widgets')
             ->widgets([
                 \App\Filament\Miqans\Widgets\MiqansWelcomeBannerWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansSppReminderWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansStatsOverviewWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansElearningWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansAnnouncementsWidget::class,

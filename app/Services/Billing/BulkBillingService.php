@@ -98,7 +98,9 @@ class BulkBillingService
         ?array $userIds = null,
         ?int $productId = null,
         ?int $batchId = null,
-        ?int $maxDaysUntilDue = null
+        ?int $maxDaysUntilDue = null,
+        bool $sendEmail = true,
+        bool $sendInApp = false
     ): array {
         $query = BillingInvoice::with(['user', 'enrollment.product', 'enrollment.batch'])
             ->whereIn('status', ['unpaid', 'overdue'])
@@ -117,13 +119,18 @@ class BulkBillingService
         $failed = 0;
 
         foreach ($invoices as $invoice) {
-            if (! $invoice->user || blank($invoice->user->email)) {
+            if (! $invoice->user || ($sendEmail && ! $sendInApp && blank($invoice->user->email))) {
                 $failed++;
 
                 continue;
             }
 
-            $log = $this->notificationService->sendBillingReminder($invoice, 'billing_reminder_bulk');
+            $log = $this->notificationService->sendBillingReminder(
+                invoice: $invoice,
+                type: 'billing_reminder_bulk',
+                sendEmail: $sendEmail && filled($invoice->user->email),
+                sendInApp: $sendInApp,
+            );
             if ($log->status === 'sent') {
                 $sent++;
             } else {

@@ -7,8 +7,10 @@ use App\Models\BillingInvoice;
 use App\Models\Product;
 use App\Services\Billing\BulkBillingService;
 use App\Services\Notifications\BillingNotificationService;
+use App\Services\Notifications\SppEmailTemplateService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -21,23 +23,34 @@ class BillingCountdownPage extends Page
 {
     protected static ?string $slug = 'billing-countdown';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing & CRM';
 
-    protected static ?string $navigationLabel = 'Countdown Tagihan H-7';
+    protected static ?string $navigationLabel = 'Pengingat SPP';
 
-    protected static ?string $title = 'Papan Hitung Mundur Pengingat Tagihan SPP (H-7)';
+    protected static ?string $title = 'Pengingat SPP (Notifikasi In-App & Email Builder)';
 
     protected static ?int $navigationSort = 6;
 
     protected string $view = 'filament.pages.billing-countdown-page';
+
+    public string $activeTab = 'reminders';
 
     public string $countdownRange = 'lte_7';
 
     public ?string $productFilter = null;
 
     public ?string $batchFilter = null;
+
+    public bool $alsoSendEmail = false;
+
+    /**
+     * Visual Email Builder state.
+     *
+     * @var array<string, mixed>
+     */
+    public array $emailBuilder = [];
 
     public static function canAccess(): bool
     {
@@ -49,26 +62,95 @@ class BillingCountdownPage extends Page
         );
     }
 
+    public function mount(): void
+    {
+        $this->emailBuilder = app(SppEmailTemplateService::class)->getConfig();
+    }
+
+    public function addEmailBlock(string $type = 'paragraph'): void
+    {
+        $defaultText = match ($type) {
+            'invoice_summary' => 'Ringkasan Tagihan SPP',
+            'cta_button' => 'Bayar SPP Sekarang',
+            'info_note' => 'Catatan tambahan untuk {nama_miqans}.',
+            default => "Assalamu'alaikum {nama_miqans}, silakan selesaikan tagihan {nomor_invoice} sebesar {nominal}.",
+        };
+
+        $blocks = is_array($this->emailBuilder['blocks'] ?? null) ? $this->emailBuilder['blocks'] : [];
+        $blocks[] = ['type' => $type, 'content' => $defaultText];
+        $this->emailBuilder['blocks'] = array_values($blocks);
+    }
+
+    public function removeEmailBlock(int $index): void
+    {
+        $blocks = is_array($this->emailBuilder['blocks'] ?? null) ? $this->emailBuilder['blocks'] : [];
+        unset($blocks[$index]);
+        $this->emailBuilder['blocks'] = array_values($blocks);
+    }
+
+    public function moveEmailBlock(int $index, string $direction): void
+    {
+        $blocks = is_array($this->emailBuilder['blocks'] ?? null) ? $this->emailBuilder['blocks'] : [];
+        $target = $direction === 'up' ? $index - 1 : $index + 1;
+        if (! isset($blocks[$index]) || ! isset($blocks[$target])) {
+            return;
+        }
+        $tmp = $blocks[$index];
+        $blocks[$index] = $blocks[$target];
+        $blocks[$target] = $tmp;
+        $this->emailBuilder['blocks'] = array_values($blocks);
+    }
+
+    public function saveEmailBuilder(): void
+    {
+        app(SppEmailTemplateService::class)->saveConfig($this->emailBuilder);
+
+        Notification::make()
+            ->title('Desain Email Builder Pengingat SPP berhasil disimpan!')
+            ->success()
+            ->send();
+    }
+
+    public function resetEmailBuilder(): void
+    {
+        $this->emailBuilder = SppEmailTemplateService::defaultConfig();
+        app(SppEmailTemplateService::class)->saveConfig($this->emailBuilder);
+
+        Notification::make()
+            ->title('Desain Email Builder dikembalikan ke template default MIQA.')
+            ->success()
+            ->send();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('send_all_h7_to_overdue')
-                ->label('Kirim Pengingat Email Massal (Semua H-7 s/d Overdue)')
+                ->label('Kirim Pengingat Massal (H-7 s/d Overdue)')
                 ->icon(Heroicon::OutlinedPaperAirplane)
                 ->color('warning')
-                ->requiresConfirmation()
-                ->modalHeading('Kirim Pengingat Email Massal (H-7 s/d Overdue)')
-                ->modalDescription('Sistem akan mengirim email pengingat tagihan ke seluruh peserta yang memiliki tagihan belum lunas dengan jatuh tempo maksimal 7 hari lagi hingga yang sudah lewat jatuh tempo (Overdue).')
-                ->action(function (): void {
+                ->modalHeading('Kirim Pengingat SPP Massal (H-7 s/d Overdue)')
+                ->modalDescription('Sistem secara otomatis mengirim Notifikasi In-App ke lonceng & Dashboard portal /miqans masing-masing peserta. Aktifkan opsi di bawah jika ingin mengirim Email juga.')
+                ->fillForm(fn (): array => ['send_email' => $this->alsoSendEmail])
+                ->schema([
+                    Toggle::make('send_email')
+                        ->label('Kirim juga via Email (menggunakan desain Email Builder)')
+                        ->default(false),
+                ])
+                ->action(function (array $data): void {
+                    $sendEmail = (bool) ($data['send_email'] ?? false);
+
                     $result = app(BulkBillingService::class)->sendBulkUnpaidReminders(
                         productId: filled($this->productFilter) ? (int) $this->productFilter : null,
                         batchId: filled($this->batchFilter) ? (int) $this->batchFilter : null,
-                        maxDaysUntilDue: 7
+                        maxDaysUntilDue: 7,
+                        sendEmail: $sendEmail,
+                        sendInApp: true,
                     );
 
                     Notification::make()
-                        ->title('Pengingat Massal H-7 s/d Overdue Selesai')
-                        ->body("Total tagihan: {$result['total']} • Email terkirim: {$result['sent']} • Gagal: {$result['failed']}.")
+                        ->title('Pengingat SPP Massal Selesai')
+                        ->body("Total tagihan: {$result['total']} • Terkirim: {$result['sent']} (In-App" . ($sendEmail ? ' + Email' : '') . ") • Gagal: {$result['failed']}.")
                         ->success()
                         ->send();
                 }),
@@ -76,7 +158,7 @@ class BillingCountdownPage extends Page
     }
 
     /**
-     * Send an immediate reminder email for a single invoice row.
+     * Send an immediate In-App (+ optional Email) reminder for a single invoice row.
      */
     public function sendSingleReminder(int $invoiceId): void
     {
@@ -100,7 +182,12 @@ class BillingCountdownPage extends Page
             default => 'billing_reminder_manual',
         };
 
-        $log = app(BillingNotificationService::class)->sendBillingReminder($invoice, $type);
+        $log = app(BillingNotificationService::class)->sendBillingReminder(
+            invoice: $invoice,
+            type: $type,
+            sendEmail: $this->alsoSendEmail,
+            sendInApp: true,
+        );
 
         if ($log->status === 'sent') {
             if ($type === 'billing_reminder_h7' && ! $invoice->reminded_h7_at) {
@@ -113,13 +200,15 @@ class BillingCountdownPage extends Page
                 $invoice->update(['reminded_hplus3_at' => now()]);
             }
 
+            $channelsLabel = $this->alsoSendEmail ? 'In-App + Email' : 'In-App';
+
             Notification::make()
-                ->title("Pengingat email terkirim ke {$invoice->user?->name} ({$invoice->invoice_number})")
+                ->title("Pengingat ({$channelsLabel}) terkirim ke {$invoice->user?->name} ({$invoice->invoice_number})")
                 ->success()
                 ->send();
         } else {
             Notification::make()
-                ->title("Gagal mengirim pengingat email untuk {$invoice->invoice_number}")
+                ->title("Gagal mengirim pengingat untuk {$invoice->invoice_number}")
                 ->danger()
                 ->send();
         }
@@ -179,10 +268,15 @@ class BillingCountdownPage extends Page
             };
         })->values();
 
+        $templateService = app(SppEmailTemplateService::class);
+        $sampleInvoice = $filteredInvoices->first();
+
         return [
             'summary' => $summary,
             'invoices' => $filteredInvoices,
             'today' => $today,
+            'previewSubject' => $templateService->renderSubject($sampleInvoice, $this->emailBuilder),
+            'previewHtml' => $templateService->renderHtml($sampleInvoice, $this->emailBuilder),
             'products' => Product::whereIn('type', ['batch_class', 'short_class'])
                 ->orderBy('name')
                 ->pluck('name', 'id')

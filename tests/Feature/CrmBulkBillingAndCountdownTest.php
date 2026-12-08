@@ -50,7 +50,7 @@ class CrmBulkBillingAndCountdownTest extends TestCase
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
-            ->assertSee('Papan Hitung Mundur Pengingat Tagihan SPP (H-7)');
+            ->assertSee('Pengingat SPP');
 
         // Finance: CRM List & Billing Countdown Page
         $this->flushSession();

@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\BillingInvoice;
+use App\Services\Notifications\SppEmailTemplateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,20 +21,19 @@ class BillingReminderMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $subject = app(SppEmailTemplateService::class)->renderSubject($this->invoice);
+
         return new Envelope(
-            subject: "[My MIQANS] {$this->stageLabel} — Invoice #{$this->invoice->invoice_number}",
+            subject: $subject,
         );
     }
 
     public function content(): Content
     {
+        $html = app(SppEmailTemplateService::class)->renderHtml($this->invoice);
+
         return new Content(
-            view: 'emails.billing-reminder',
-            with: [
-                'invoice' => $this->invoice,
-                'stageLabel' => $this->stageLabel,
-                'payUrl' => route('billing.pay', $this->invoice),
-            ],
+            htmlString: $html,
         );
     }
 }

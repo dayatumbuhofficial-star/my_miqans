@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\AffiliateCommission;
+use App\Models\User;
+use App\Support\PhoneNormalizer;
+use BackedEnum;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
+
+class AffiliateDirectoryPage extends Page
+{
+    protected static ?string $slug = 'affiliates';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShare;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing & CRM';
+
+    protected static ?string $navigationLabel = 'Daftar Affiliate';
+
+    protected static ?string $title = 'Daftar Member Affiliate MIQANS';
+
+    protected static ?int $navigationSort = 7;
+
+    protected string $view = 'filament.pages.affiliate-directory-page';
+
+    public string $statusFilter = 'all';
+
+    public string $search = '';
+
+    public static function canAccess(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && $user->hasAnyRole(['super_admin', 'admin_internal', 'marketing', 'finance']);
+    }
+
+    public function setAffiliateStatus(int $userId, string $status): void
+    {
+        if (! in_array($status, ['pending', 'active', 'inactive'], true)) {
+            return;
+        }
+
+        $user = User::find($userId);
+        if (! $user) {
+            return;
+        }
+
+        $user->update(['affiliate_status' => $status]);
+
+        $label = match ($status) {
+            'active' => 'Aktif / Disetujui',
+            'inactive' => 'Dinonaktifkan',
+            default => 'Pending',
+        };
+
+        Notification::make()
+            ->title("Status Affiliate {$user->name} diubah menjadi {$label}.")
+            ->success()
+            ->send();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $allAffiliates = User::query()
+            ->where(function ($q): void {
+                $q->whereNotNull('affiliate_code')
+                    ->where('affiliate_code', '!=', '')
+                    ->orWhereHas('affiliateCommissions');
+            })
+            ->withCount('referredOrders')
+            ->orderByDesc('id')
+            ->get();
+
+        $commissionsByUser = AffiliateCommission::query()
+            ->selectRaw('affiliate_user_id, COUNT(*) as tx_count, SUM(commission_amount) as total_commission')
+            ->groupBy('affiliate_user_id')
+            ->get()
+            ->keyBy('affiliate_user_id');
+
+        $rows = $allAffiliates->map(function (User $u) use ($commissionsByUser): array {
+            $comm = $commissionsByUser->get($u->id);
+            $status = (string) ($u->affiliate_status ?: 'active');
+            $normalizedPhone = PhoneNormalizer::normalize($u->phone);
+
+            return [
+                'user' => $u,
+                'status' => $status,
+                'referral_url' => filled($u->affiliate_code) ? url('/?ref=' . $u->affiliate_code) : null,
+                'tx_count' => (int) ($comm->tx_count ?? $u->referred_orders_count ?? 0),
+                'total_commission' => (float) ($comm->total_commission ?? 0),
+                'wa_url' => filled($normalizedPhone) ? 'https://wa.me/' . $normalizedPhone : null,
+            ];
+        });
+
+        $kpi = [
+            'total' => $rows->count(),
+            'active' => $rows->where('status', 'active')->count(),
+            'pending_or_inactive' => $rows->whereIn('status', ['pending', 'inactive'])->count(),
+            'total_transactions' => (int) $rows->sum('tx_count'),
+            'total_commission' => (float) $rows->sum('total_commission'),
+        ];
+
+        $q = strtolower(trim($this->search));
+        $filtered = $rows->filter(function (array $row) use ($q): bool {
+            if ($this->statusFilter !== 'all' && $row['status'] !== $this->statusFilter) {
+                return false;
+            }
+            if ($q !== '') {
+                $haystack = strtolower(
+                    ($row['user']->name ?? '') . ' ' .
+                    ($row['user']->email ?? '') . ' ' .
+                    ($row['user']->phone ?? '') . ' ' .
+                    ($row['user']->affiliate_code ?? '')
+                );
+
+                return str_contains($haystack, $q);
+            }
+
+            return true;
+        })->values();
+
+        return [
+            'kpi' => $kpi,
+            'rows' => $filtered,
+        ];
+    }
+}
