@@ -254,3 +254,50 @@
     padding: 0.1rem 0.42rem !important;
     box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
 }
+
+
+/* Creator & Mobile Drawer Navy Sidebar — Fix Hover (Never White!) */
+.fi-sidebar .fi-sidebar-item-btn,
+.fi-sidebar .fi-sidebar-item-button {
+    border-radius: 0.85rem !important;
+    transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease !important;
+}
+
+.fi-sidebar .fi-sidebar-item-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-item-button > .fi-icon {
+    color: rgba(244, 213, 123, 0.8) !important;
+}
+
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:focus-visible {
+    background: rgba(212, 175, 55, 0.16) !important;
+    background-color: rgba(212, 175, 55, 0.16) !important;
+    color: #FFFFFF !important;
+    transform: translateX(2px);
+}
+
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover .fi-sidebar-item-label {
+    color: #FFFFFF !important;
+}
+
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover > .fi-icon,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover > .fi-icon {
+    color: #FDE68A !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+    background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%) !important;
+    color: #061E3A !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button > .fi-icon {
+    color: #061E3A !important;
+    font-weight: 700 !important;
+}

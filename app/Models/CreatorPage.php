@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class CreatorPage extends Model
+{
+    use HasFactory;
+
+    public const THEMES = [
+        'navy_gold' => 'Executive Navy & Gold',
+        'clean_light' => 'Clean Light Minimalist',
+        'emerald_islamic' => 'Emerald Islamic Green',
+        'dark_minimal' => 'Dark Minimal Pro',
+        'warm_sand' => 'Warm Sand & Cream',
+    ];
+
+    public const RESERVED_SLUGS = [
+        'admin',
+        'miqans',
+        'creator',
+        'login',
+        'register',
+        'logout',
+        'products',
+        'cart',
+        'checkout',
+        'payment',
+        'billing',
+        'verify',
+        'api',
+        'p',
+        'c',
+        'n',
+        'auth',
+        'leads',
+        'cms',
+        'webhooks',
+    ];
+
+    protected $fillable = [
+        'user_id',
+        'slug',
+        'display_name',
+        'tagline',
+        'about_me',
+        'avatar_path',
+        'banner_path',
+        'theme',
+        'social_links',
+        'is_published',
+        'views_count',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'social_links' => 'array',
+            'is_published' => 'boolean',
+            'views_count' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(CreatorPageBlock::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function activeBlocks(): HasMany
+    {
+        return $this->hasMany(CreatorPageBlock::class)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    public function publicUrl(): string
+    {
+        return url('/@' . $this->slug);
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (filled($this->avatar_path)) {
+            if (str_starts_with($this->avatar_path, 'http://') || str_starts_with($this->avatar_path, 'https://')) {
+                return $this->avatar_path;
+            }
+
+            return asset('storage/' . ltrim($this->avatar_path, '/'));
+        }
+
+        return $this->user?->avatar_url;
+    }
+
+    public function bannerUrl(): ?string
+    {
+        if (blank($this->banner_path)) {
+            return null;
+        }
+
+        if (str_starts_with($this->banner_path, 'http://') || str_starts_with($this->banner_path, 'https://')) {
+            return $this->banner_path;
+        }
+
+        return asset('storage/' . ltrim($this->banner_path, '/'));
+    }
+
+    public static function generateUniqueSlug(string $seed, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($seed);
+        if ($base === '' || in_array($base, self::RESERVED_SLUGS, true)) {
+            $base = 'kreator-' . ($base ?: 'miqa');
+        }
+
+        $candidate = $base;
+        $counter = 2;
+        while (
+            static::where('slug', $candidate)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $candidate = $base . '-' . $counter;
+            $counter++;
+        }
+
+        return $candidate;
+    }
+}

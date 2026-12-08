@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Creator\Pages\CreatorLinkBioPage;
+use App\Models\CreatorPage;
+use App\Models\CreatorPixel;
+use App\Models\Product;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class CreatorLinkBioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_creator_can_build_link_bio_and_public_page_renders_products_portfolio_pixels_and_counts_views(): void
+    {
+        $creator = User::where('email', 'creator@miqa.web.id')->first();
+        if (! $creator) {
+            $creator = User::factory()->create([
+                'name' => 'Syarief Maulana',
+                'email' => 'syarief.creator@example.com',
+            ]);
+            $creator->assignRole('creator');
+        }
+
+        $digitalProduct = Product::create([
+            'creator_id' => $creator->id,
+            'name' => 'E-Book Panduan Tajwid Praktis',
+            'slug' => 'ebook-panduan-tajwid-praktis',
+            'type' => 'digital_product',
+            'price' => 149000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        // Creator's own Tracking Pixel
+        CreatorPixel::create([
+            'user_id' => $creator->id,
+            'name' => 'Meta Pixel Kreator Syarief',
+            'platform' => 'meta_pixel',
+            'pixel_id' => '9988776655443322',
+            'header_script' => '<meta name="creator-pixel-test" content="active-head">',
+            'footer_script' => '<!-- creator-pixel-footer-active -->',
+            'is_active' => true,
+        ]);
+
+        // 1. Creator accesses /creator/link-bio builder (200 OK)
+        $this->actingAs($creator)
+            ->get('/creator/link-bio')
+            ->assertStatus(200)
+            ->assertSee('Link Bio &amp; Landing Page Kreator', false);
+
+        // 2. Creator saves identity, theme, social links, product block, custom link, and Google Drive portfolio
+        Filament::setCurrentPanel(Filament::getPanel('creator'));
+
+        Livewire::actingAs($creator)
+            ->test(CreatorLinkBioPage::class)
+            ->set('slugInput', 'syarief-maulana')
+            ->set('display_name', 'Ustadz Syarief Maulana')
+            ->set('tagline', 'Mentor Al-Qur\'an & Kreator Digital')
+            ->set('about_me', 'Berbagi ilmu tajwid dan tadabbur secara praktis.')
+            ->set('theme', 'emerald_islamic')
+            ->set('is_published', true)
+            ->set('socialLinks.instagram', 'https://instagram.com/syariefmaulana')
+            ->set('socialLinks.youtube', 'https://youtube.com/@syariefmaulana')
+            ->set('blocks', [
+                [
+                    'block_type' => 'product',
+                    'title' => 'E-Book Tajwid Edisi Lengkap',
+                    'subtitle' => 'Panduan warna & audio praktik',
+                    'product_id' => (string) $digitalProduct->id,
+                    'badge_text' => 'Best Seller',
+                    'is_active' => true,
+                ],
+                [
+                    'block_type' => 'custom_link',
+                    'title' => 'Gabung Grup Telegram Gratis',
+                    'subtitle' => 'Tips belajar setiap pekan',
+                    'url' => 'https://t.me/syariefmaulana',
+                    'badge_text' => 'Gratis',
+                    'is_active' => true,
+                ],
+                [
+                    'block_type' => 'portfolio',
+                    'title' => 'Portofolio Modul & Desain Dakwah',
+                    'subtitle' => 'Kumpulan slide & worksheet di Google Drive',
+                    'url' => 'https://drive.google.com/drive/folders/demo-portfolio-123',
+                    'badge_text' => 'Drive',
+                    'is_active' => true,
+                ],
+            ])
+            ->call('saveLinkBio')
+            ->assertHasNoErrors();
+
+        $page = CreatorPage::where('slug', 'syarief-maulana')->first();
+        $this->assertNotNull($page);
+        $this->assertSame(3, $page->blocks()->count());
+        $this->assertSame(0, $page->views_count);
+
+        // 3. Public /@syarief-maulana renders profile, socials, product, Drive portfolio, Creator Pixel, and increments views_count
+        $this->flushSession();
+        $this->get('/@syarief-maulana')
+            ->assertStatus(200)
+            ->assertSee('Ustadz Syarief Maulana')
+            ->assertSee('https://instagram.com/syariefmaulana')
+            ->assertSee('E-Book Tajwid Edisi Lengkap')
+            ->assertSee('/products/ebook-panduan-tajwid-praktis')
+            ->assertSee('Gabung Grup Telegram Gratis')
+            ->assertSee('Portofolio Modul &amp; Desain Dakwah', false)
+            ->assertSee('Google Drive')
+            ->assertSee('9988776655443322')
+            ->assertSee('creator-pixel-test')
+            ->assertSee('creator-pixel-footer-active');
+
+        $this->assertSame(1, $page->fresh()->views_count);
+
+        // 4. Alias /c/syarief-maulana also returns 200 OK
+        $this->get('/c/syarief-maulana')->assertStatus(200);
+    }
+
+    public function test_missing_or_unpublished_creator_link_bio_returns_404(): void
+    {
+        $this->get('/@slug-tidak-ada-sama-sekali')->assertStatus(404);
+
+        $creator = User::factory()->create(['name' => 'Draft Creator']);
+        CreatorPage::create([
+            'user_id' => $creator->id,
+            'slug' => 'draft-creator-hidden',
+            'display_name' => 'Draft Creator',
+            'theme' => 'navy_gold',
+            'is_published' => false,
+        ]);
+
+        $this->get('/@draft-creator-hidden')->assertStatus(404);
+    }
+}

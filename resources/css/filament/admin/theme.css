@@ -275,3 +275,19 @@
 .fi-btn:hover {
     transform: translateY(-1px);
 }
+
+
+/* Ensure .fi-sidebar-item-button hover never turns white on Navy sidebar */
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover,
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:focus-visible {
+    background: rgba(212, 175, 55, 0.16) !important;
+    color: #FFFFFF !important;
+}
+
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover .fi-sidebar-item-label {
+    color: #FFFFFF !important;
+}
+
+.fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover > .fi-icon {
+    color: #FDE68A !important;
+}
