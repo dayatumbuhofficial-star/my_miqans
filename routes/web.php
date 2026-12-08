@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 // Storefront & Public Hybrid Catalog
 Route::get('/', [StorefrontController::class, 'index'])->name('storefront.index');
+Route::get('/products', [StorefrontController::class, 'index'])->name('storefront.products');
 Route::get('/products/{slug}', [StorefrontController::class, 'show'])->name('storefront.show');
 
 // Hybrid Shopping Cart
@@ -73,10 +74,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/leads/export-csv', [\App\Http\Controllers\LeadSubmissionController::class, 'exportCsv'])->name('admin.leads.export-csv');
 });
 
-// Public General Leads Submission Endpoint (CSRF + Rate Limited)
+// Public General Leads & CMS Affiliate Registration Endpoints (CSRF + Rate Limited)
 Route::post('/leads/submit', [\App\Http\Controllers\LeadSubmissionController::class, 'submit'])
     ->middleware('throttle:20,1')
     ->name('leads.submit');
+Route::post('/affiliate/register-cms', [\App\Http\Controllers\LeadSubmissionController::class, 'submitAffiliateRegistration'])
+    ->middleware('throttle:20,1')
+    ->name('affiliate.register.cms');
 
 // Public E-Certificate QR Verification Page
 Route::get('/verify/{certificate_number}', [\App\Http\Controllers\CertificateController::class, 'verify'])->name('certificates.verify');

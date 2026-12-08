@@ -1,3 +1,5 @@
+@props(['section', 'page' => null])
+
 @php
     $bgStyle = match($section->background_style) {
         'navy' => 'bg-[#061E3A] text-white',
@@ -21,6 +23,30 @@
                 @break
             @case('product_catalog')
                 <x-cms.widgets.product-catalog :widget="$widget" />
+                @break
+            @case('cta_button')
+                <x-cms.widgets.cta-button :widget="$widget" />
+                @break
+            @case('lead_form')
+                <x-cms.widgets.lead-form :widget="$widget" :page="$page" />
+                @break
+            @case('affiliate_registration_form')
+                <x-cms.widgets.affiliate-registration-form :widget="$widget" :page="$page" />
+                @break
+            @case('pricing_table')
+                <x-cms.widgets.pricing-table :widget="$widget" />
+                @break
+            @case('countdown_timer')
+                <x-cms.widgets.countdown-timer :widget="$widget" />
+                @break
+            @case('mentor_showcase')
+                <x-cms.widgets.mentor-showcase :widget="$widget" />
+                @break
+            @case('columns_grid')
+                <x-cms.widgets.columns-grid :widget="$widget" />
+                @break
+            @case('spacer_divider')
+                <x-cms.widgets.spacer-divider :widget="$widget" />
                 @break
             @case('stats_grid')
                 <x-cms.widgets.stats-grid :widget="$widget" />

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
+use App\Models\User;
 use App\Services\Cart\HybridCartService;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeadSubmissionController extends Controller
@@ -25,6 +28,7 @@ class LeadSubmissionController extends Controller
             'source_page_slug' => ['nullable', 'string', 'max:160'],
             'source_page_title' => ['nullable', 'string', 'max:200'],
             'form_name' => ['nullable', 'string', 'max:160'],
+            'success_message' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'utm_source' => ['nullable', 'string', 'max:120'],
             'utm_campaign' => ['nullable', 'string', 'max:120'],
@@ -34,7 +38,7 @@ class LeadSubmissionController extends Controller
         // Merge explicit payload array with any extra custom fields submitted in the form
         $reservedKeys = [
             '_token', '_method', 'name', 'email', 'phone',
-            'source_page_slug', 'source_page_title', 'form_name',
+            'source_page_slug', 'source_page_title', 'form_name', 'success_message',
             'notes', 'utm_source', 'utm_campaign', 'payload',
         ];
         $extraFields = collect($request->except($reservedKeys))
@@ -60,15 +64,131 @@ class LeadSubmissionController extends Controller
             'utm_campaign' => $validated['utm_campaign'] ?? session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
         ]);
 
+        $successMsg = filled($validated['success_message'] ?? null)
+            ? trim((string) $validated['success_message'])
+            : 'Terima kasih! Data Anda telah kami terima dan tim MIQA akan segera menghubungi Anda.';
+
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'ok',
                 'lead_id' => $lead->id,
-                'message' => 'Terima kasih! Data Anda telah kami terima.',
+                'message' => $successMsg,
             ], 201);
         }
 
-        return back()->with('success', 'Terima kasih! Data Anda telah kami terima dan tim MIQA akan segera menghubungi Anda.');
+        return back()->with('cms_lead_success', $successMsg)->with('success', $successMsg);
+    }
+
+    /**
+     * Public endpoint POST /affiliate/register-cms for CMS Affiliate Registration widget.
+     * Registers or updates the applicant in Daftar Affiliate (status: pending) AND logs a record in Leads Umum.
+     */
+    public function submitAffiliateRegistration(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'email' => ['required', 'email', 'max:160'],
+            'phone' => ['required', 'string', 'max:40'],
+            'social_media' => ['nullable', 'string', 'max:255'],
+            'promotion_channel' => ['nullable', 'string', 'max:255'],
+            'bank_info' => ['nullable', 'string', 'max:255'],
+            'motivation' => ['nullable', 'string', 'max:2000'],
+            'source_page_slug' => ['nullable', 'string', 'max:160'],
+            'source_page_title' => ['nullable', 'string', 'max:200'],
+            'success_message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $email = strtolower(trim((string) $validated['email']));
+        $normalizedPhone = PhoneNormalizer::normalize((string) $validated['phone']);
+
+        /** @var User|null $user */
+        $user = Auth::user() ?: User::where('email', $email)->first();
+
+        if (! $user) {
+            $user = User::create([
+                'name' => trim((string) $validated['name']),
+                'email' => $email,
+                'phone' => $normalizedPhone ?: trim((string) $validated['phone']),
+                'password' => Hash::make(Str::random(24)),
+                'affiliate_code' => $this->generateUniqueAffiliateCode($validated['name']),
+                'affiliate_status' => 'pending',
+            ]);
+
+            if (method_exists($user, 'assignRole')) {
+                try {
+                    $user->assignRole('miqans');
+                } catch (\Throwable) {
+                    // Role table may not have seeded role in minimal tests
+                }
+            }
+        } else {
+            $updates = [];
+            if (blank($user->affiliate_code)) {
+                $updates['affiliate_code'] = $this->generateUniqueAffiliateCode($user->name ?: $validated['name']);
+            }
+            if (blank($user->phone) && filled($normalizedPhone)) {
+                $updates['phone'] = $normalizedPhone;
+            }
+            if ($user->affiliate_status !== 'active') {
+                $updates['affiliate_status'] = 'pending';
+            }
+            if ($updates !== []) {
+                $user->update($updates);
+            }
+        }
+
+        $payload = array_filter([
+            'user_id' => $user->id,
+            'affiliate_code' => $user->affiliate_code,
+            'affiliate_status' => $user->affiliate_status,
+            'social_media' => $validated['social_media'] ?? null,
+            'promotion_channel' => $validated['promotion_channel'] ?? null,
+            'bank_info' => $validated['bank_info'] ?? null,
+            'motivation' => $validated['motivation'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $lead = Lead::create([
+            'source_page_slug' => $validated['source_page_slug'] ?? null,
+            'source_page_title' => $validated['source_page_title'] ?? null,
+            'form_name' => 'Pendaftaran Affiliate',
+            'name' => trim((string) $validated['name']),
+            'email' => $email,
+            'phone' => $normalizedPhone ?: trim((string) $validated['phone']),
+            'payload' => $payload,
+            'status' => 'new',
+            'notes' => $validated['motivation'] ?? null,
+            'utm_source' => session(HybridCartService::SESSION_UTM_SOURCE_KEY),
+            'utm_campaign' => session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
+        ]);
+
+        $successMsg = filled($validated['success_message'] ?? null)
+            ? trim((string) $validated['success_message'])
+            : 'Pendaftaran Affiliate Anda berhasil dikirim (status Pending) dan sedang menunggu persetujuan Admin.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'ok',
+                'user_id' => $user->id,
+                'affiliate_status' => $user->affiliate_status,
+                'affiliate_code' => $user->affiliate_code,
+                'lead_id' => $lead->id,
+                'message' => $successMsg,
+            ], 201);
+        }
+
+        return back()->with('cms_affiliate_success', $successMsg)->with('success', $successMsg);
+    }
+
+    protected function generateUniqueAffiliateCode(string $name): string
+    {
+        $base = strtoupper(Str::slug(Str::limit($name, 8, ''), ''));
+        $base = $base !== '' ? $base : 'MIQA';
+
+        do {
+            $code = 'AFF-' . $base . '-' . strtoupper(Str::random(4));
+        } while (User::where('affiliate_code', $code)->exists());
+
+        return $code;
     }
 
     /**

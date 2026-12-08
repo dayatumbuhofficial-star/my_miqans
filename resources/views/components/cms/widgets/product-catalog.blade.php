@@ -1,21 +1,71 @@
 @php
-    $title = $widget->settings['title'] ?? 'Katalog Program & Merchandise';
-    $subtitle = $widget->settings['subtitle'] ?? 'Pilih kelas batch terstruktur, short class intensif, atau official merchandise MIQA';
-    $filterType = $widget->settings['filter_type'] ?? 'all';
-    $limit = (int) ($widget->settings['limit'] ?? 8);
+    $settings = $widget->settings ?? [];
+    $title = $settings['title'] ?? 'Katalog Program & Merchandise';
+    $subtitle = $settings['subtitle'] ?? 'Pilih kelas batch terstruktur, short class intensif, e-learning, e-book, atau official merchandise MIQA';
+    $limit = max(1, (int) ($settings['limit'] ?? 8));
+    $columns = (string) ($settings['columns'] ?? '4');
+    $showCategoryTabs = (bool) ($settings['show_category_tabs'] ?? false);
+
+    // Backward-compatible source resolution
+    $sourceMode = $settings['source_mode'] ?? null;
+    $legacyFilterType = $settings['filter_type'] ?? 'all';
+    if (blank($sourceMode)) {
+        $sourceMode = ($legacyFilterType !== 'all') ? 'parent_types' : 'all';
+    }
 
     $query = \App\Models\Product::where('is_active', true)
         ->where('approval_status', 'approved')
-        ->with(['creator', 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']), 'variants'])
+        ->with(['creator', 'category', 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']), 'variants'])
         ->withCount('learningSessions');
-    if ($filterType !== 'all') {
-        $query->where('type', $filterType);
+
+    if ($sourceMode === 'parent_types') {
+        $parentTypes = $settings['parent_types'] ?? [];
+        if (empty($parentTypes) && $legacyFilterType !== 'all') {
+            $parentTypes = [$legacyFilterType];
+        }
+        $parentTypes = array_values(array_filter((array) $parentTypes));
+        if ($parentTypes !== []) {
+            $query->whereIn('type', $parentTypes);
+        }
+    } elseif ($sourceMode === 'category') {
+        $categoryIds = array_values(array_filter(array_map('intval', (array) ($settings['category_ids'] ?? []))));
+        if ($categoryIds !== []) {
+            $query->whereIn('product_category_id', $categoryIds);
+        }
+    } elseif ($sourceMode === 'specific') {
+        $productIds = array_values(array_filter(array_map('intval', (array) ($settings['product_ids'] ?? []))));
+        if ($productIds !== []) {
+            $query->whereIn('id', $productIds);
+        }
     }
+
     $products = $query->latest()->take($limit)->get();
+
+    $gridClass = match ($columns) {
+        '2' => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2',
+        '3' => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+        default => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+    };
+
+    // Build category tabs from loaded products when toggle is enabled
+    $tabLabels = [
+        'batch_class' => 'Intensive / Batch',
+        'short_class' => 'Short Class',
+        'digital_product' => 'Produk Digital',
+        'merchandise' => 'Merchandise',
+    ];
+    $availableTabs = [];
+    if ($showCategoryTabs && $products->isNotEmpty()) {
+        foreach ($products as $p) {
+            $key = $p->category ? 'cat_' . $p->category->id : 'type_' . $p->type;
+            $label = $p->category?->name ?? ($tabLabels[$p->type] ?? str_replace('_', ' ', $p->type));
+            $availableTabs[$key] = $label;
+        }
+    }
 @endphp
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="text-center max-w-3xl mx-auto mb-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{ activeTab: 'all' }">
+    <div class="text-center max-w-3xl mx-auto mb-8">
         <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight">
             {{ $title }}
         </h2>
@@ -26,14 +76,41 @@
         @endif
     </div>
 
+    @if($showCategoryTabs && count($availableTabs) > 1)
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-8">
+            <button type="button"
+                    @click="activeTab = 'all'"
+                    :class="activeTab === 'all' ? 'bg-[#061E3A] text-[#F4D57B] border-[#D4AF37]' : 'bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#D4AF37]'"
+                    class="px-4 py-2 rounded-full text-xs font-bold border transition">
+                Semua ({{ $products->count() }})
+            </button>
+            @foreach($availableTabs as $tabKey => $tabLabel)
+                <button type="button"
+                        @click="activeTab = '{{ $tabKey }}'"
+                        :class="activeTab === '{{ $tabKey }}' ? 'bg-[#061E3A] text-[#F4D57B] border-[#D4AF37]' : 'bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#D4AF37]'"
+                        class="px-4 py-2 rounded-full text-xs font-bold border transition">
+                    {{ $tabLabel }}
+                </button>
+            @endforeach
+        </div>
+    @endif
+
     @if($products->isEmpty())
         <div class="p-8 text-center rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
             <p class="text-sm opacity-70">Belum ada produk aktif untuk kategori ini.</p>
         </div>
     @else
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid {{ $gridClass }} gap-6">
             @foreach($products as $product)
-                <div class="group flex flex-col rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                @php
+                    $cardTabKey = $product->category ? 'cat_' . $product->category->id : 'type_' . $product->type;
+                    $activeVariants = $product->variants->where('is_active', true);
+                    $displayPrice = $activeVariants->isNotEmpty() ? (float) $activeVariants->min('price') : (float) $product->price;
+                    $hasVariants = $activeVariants->isNotEmpty();
+                @endphp
+                <div x-show="activeTab === 'all' || activeTab === '{{ $cardTabKey }}'"
+                     x-transition.opacity.duration.200ms
+                     class="group flex flex-col rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                     <div class="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                         @if($product->thumbnail)
                             <img src="{{ asset('storage/' . $product->thumbnail) }}" alt="{{ $product->name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
@@ -45,11 +122,11 @@
                             </div>
                         @endif
                         <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#061E3A]/90 text-[#F4D57B] backdrop-blur-sm border border-[#D4AF37]/30">
-                            {{ str_replace('_', ' ', $product->type) }}
+                            {{ $product->category?->name ?? ($tabLabels[$product->type] ?? str_replace('_', ' ', $product->type)) }}
                         </span>
                     </div>
 
-                    <div class="p-5 flex-1 flex flex-col justify-between">
+                    <div class="p-5 flex-1 flex flex-col justify-between text-slate-900 dark:text-white">
                         <div>
                             <h3 class="font-bold text-base line-clamp-2 group-hover:text-[#D4AF37] transition">
                                 <a href="{{ route('storefront.show', $product->slug) }}">{{ $product->name }}</a>
@@ -73,7 +150,10 @@
                                 @endif
                             @endif
                             <div class="mt-2 text-lg font-extrabold text-[#D4AF37]">
-                                Rp {{ number_format($product->price, 0, ',', '.') }}
+                                @if($hasVariants)
+                                    <span class="text-[11px] font-semibold opacity-75 mr-1">Mulai</span>
+                                @endif
+                                Rp {{ number_format($displayPrice, 0, ',', '.') }}
                             </div>
                         </div>
 

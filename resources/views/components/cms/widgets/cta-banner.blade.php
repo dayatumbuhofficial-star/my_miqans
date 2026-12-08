@@ -8,7 +8,8 @@
         $settings['button_internal_url'] ?? ($settings['internal_url'] ?? null),
         $settings['button_external_url'] ?? ($settings['external_url'] ?? null),
         $settings['button_url'] ?? null,
-        '/miqans/register'
+        '/miqans/register',
+        $settings['button_product_url'] ?? ($settings['product_url'] ?? null),
     );
     $buttonExternal = \App\Services\InternalLinkOptionsService::isExternalUrl($buttonUrl);
 @endphp

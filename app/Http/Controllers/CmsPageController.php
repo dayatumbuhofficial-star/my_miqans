@@ -102,7 +102,9 @@ class CmsPageController extends Controller
                 $widget->type = ! empty($wData['type']) ? (string) $wData['type'] : 'rich_text';
                 $widget->sort_order = is_numeric($wData['sort_order'] ?? null) ? (int) $wData['sort_order'] : $wIndex;
                 $widget->is_visible = true;
-                $widget->settings = isset($wData['settings']) && is_array($wData['settings']) ? $wData['settings'] : [];
+                $widget->settings = isset($wData['settings']) && is_array($wData['settings'])
+                    ? $this->normalizeDraftSettings($wData['settings'])
+                    : [];
 
                 $widgetsCollection->push($widget);
             }
@@ -115,5 +117,57 @@ class CmsPageController extends Controller
         $page->setRelation('visibleSections', $sectionsCollection);
 
         return view('pages.show', compact('page'));
+    }
+
+    /**
+     * Normalize Filament repeater UUID-keyed arrays and transient file upload states for safe Live Preview rendering.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    protected function normalizeDraftSettings(array $settings): array
+    {
+        $repeaterKeys = [
+            'stats',
+            'cards',
+            'testimonials',
+            'faqs',
+            'buttons',
+            'custom_fields',
+            'plans',
+            'mentors',
+            'items',
+        ];
+
+        foreach ($repeaterKeys as $key) {
+            if (isset($settings[$key]) && is_array($settings[$key])) {
+                $settings[$key] = array_values(array_filter(
+                    $settings[$key],
+                    fn ($item) => is_array($item)
+                ));
+            }
+        }
+
+        // Flatten single FileUpload array state (Filament stores FileUpload as [uuid => path])
+        foreach (['image'] as $fileKey) {
+            if (isset($settings[$fileKey]) && is_array($settings[$fileKey])) {
+                $first = reset($settings[$fileKey]);
+                $settings[$fileKey] = is_string($first) ? $first : null;
+            }
+        }
+
+        // Flatten nested image/photo fields inside repeaters
+        foreach (['mentors' => 'photo', 'items' => 'image'] as $repKey => $imgKey) {
+            if (isset($settings[$repKey]) && is_array($settings[$repKey])) {
+                foreach ($settings[$repKey] as $idx => $item) {
+                    if (is_array($item) && isset($item[$imgKey]) && is_array($item[$imgKey])) {
+                        $first = reset($item[$imgKey]);
+                        $settings[$repKey][$idx][$imgKey] = is_string($first) ? $first : null;
+                    }
+                }
+            }
+        }
+
+        return $settings;
     }
 }

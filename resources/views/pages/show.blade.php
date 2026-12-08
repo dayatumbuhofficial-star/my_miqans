@@ -5,7 +5,7 @@
 @section('content')
     <div class="cms-page-wrapper">
         @forelse($page->visibleSections as $section)
-            <x-cms.section-renderer :section="$section" />
+            <x-cms.section-renderer :section="$section" :page="$page" />
         @empty
             <div class="max-w-3xl mx-auto py-24 text-center px-4">
                 <h1 class="text-3xl font-extrabold mb-4">{{ $page->title }}</h1>

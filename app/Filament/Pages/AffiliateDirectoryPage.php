@@ -71,8 +71,11 @@ class AffiliateDirectoryPage extends Page
     {
         $allAffiliates = User::query()
             ->where(function ($q): void {
-                $q->whereNotNull('affiliate_code')
-                    ->where('affiliate_code', '!=', '')
+                $q->where(function ($sub): void {
+                    $sub->whereNotNull('affiliate_code')
+                        ->where('affiliate_code', '!=', '');
+                })
+                    ->orWhereNotNull('affiliate_status')
                     ->orWhereHas('affiliateCommissions');
             })
             ->withCount('referredOrders')

@@ -6,12 +6,15 @@ use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Models\Page;
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Services\InternalLinkOptionsService;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -163,6 +166,14 @@ class PageResource extends Resource
                                     ->itemLabel(fn (array $state): ?string => match ($state['type'] ?? '') {
                                         'hero_banner' => '🌟 Hero Banner',
                                         'product_catalog' => '🛍️ Katalog Produk & Program',
+                                        'cta_button' => '🔘 Tombol CTA',
+                                        'lead_form' => '📩 Form / Lead Capture',
+                                        'affiliate_registration_form' => '🤝 Form Pendaftaran Affiliate',
+                                        'pricing_table' => '💳 Tabel Harga / Paket',
+                                        'countdown_timer' => '⏳ Countdown Promo',
+                                        'mentor_showcase' => '👨‍🏫 Showcase Mentor & Kreator',
+                                        'columns_grid' => '🧱 Grid Multi-Kolom',
+                                        'spacer_divider' => '➖ Spacer & Divider',
                                         'stats_grid' => '📊 Statistik Komunitas',
                                         'feature_cards' => '💎 Keunggulan / Feature Cards',
                                         'testimonials' => '💬 Testimoni Alumni',
@@ -180,6 +191,14 @@ class PageResource extends Resource
                                                     ->options([
                                                         'hero_banner' => 'Hero Banner',
                                                         'product_catalog' => 'Katalog Program & Merchandise',
+                                                        'cta_button' => 'Tombol CTA (Smart Link)',
+                                                        'lead_form' => 'Form / Lead Capture (Leads Umum)',
+                                                        'affiliate_registration_form' => 'Form Pendaftaran Affiliate',
+                                                        'pricing_table' => 'Tabel Harga / Paket',
+                                                        'countdown_timer' => 'Countdown Promo (Real-Time)',
+                                                        'mentor_showcase' => 'Showcase Mentor & Kreator',
+                                                        'columns_grid' => 'Grid Multi-Kolom (2 / 3 Kolom)',
+                                                        'spacer_divider' => 'Spacer & Divider',
                                                         'stats_grid' => 'Statistik / Angka Pencapaian',
                                                         'feature_cards' => 'Kartu Keunggulan (Feature Cards)',
                                                         'testimonials' => 'Testimoni Alumni & Peserta',
@@ -188,6 +207,7 @@ class PageResource extends Resource
                                                         'rich_text' => 'Rich Text (HTML Bebas)',
                                                         'media' => 'Media (Gambar / Video YouTube)',
                                                     ])
+                                                    ->searchable()
                                                     ->required()
                                                     ->live(),
 
@@ -205,90 +225,431 @@ class PageResource extends Resource
                                                     Textarea::make('settings.subtitle')->label('Subjudul / Deskripsi')->rows(3),
                                                     Grid::make(3)->schema([
                                                         TextInput::make('settings.cta_primary_text')->label('Teks Tombol Utama')->placeholder('Daftar Batch 9'),
-                                                        Select::make('settings.cta_primary_link_type')
-                                                            ->label('Tipe Link Utama')
-                                                            ->options([
-                                                                'internal' => 'Halaman Internal',
-                                                                'external' => 'Link Eksternal',
-                                                            ])
-                                                            ->default('internal')
-                                                            ->live()
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state)) {
-                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url')));
-                                                                }
-                                                            }),
-                                                        Select::make('settings.cta_primary_internal_url')
-                                                            ->label('Halaman Internal Utama')
-                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
-                                                            ->searchable()
-                                                            ->preload()
-                                                            ->visible(fn ($get): bool => ($get('settings.cta_primary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url'))) === 'internal')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state) && filled($get('settings.cta_primary_url')) && ! InternalLinkOptionsService::isExternalUrl($get('settings.cta_primary_url'))) {
-                                                                    $component->state($get('settings.cta_primary_url'));
-                                                                }
-                                                            }),
-                                                        TextInput::make('settings.cta_primary_external_url')
-                                                            ->label('URL Eksternal Utama')
-                                                            ->placeholder('https://...')
-                                                            ->visible(fn ($get): bool => ($get('settings.cta_primary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_primary_url'))) === 'external')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state) && filled($get('settings.cta_primary_url')) && InternalLinkOptionsService::isExternalUrl($get('settings.cta_primary_url'))) {
-                                                                    $component->state($get('settings.cta_primary_url'));
-                                                                }
-                                                            }),
+                                                        ...InternalLinkOptionsService::smartLinkFields(
+                                                            fieldPrefix: 'settings.cta_primary_',
+                                                            labelPrefix: 'Utama',
+                                                            defaultInternal: '/miqans/login',
+                                                            required: false,
+                                                            legacyField: 'settings.cta_primary_url',
+                                                        ),
                                                     ]),
                                                     Grid::make(3)->schema([
                                                         TextInput::make('settings.cta_secondary_text')->label('Teks Tombol Kedua')->placeholder('Pelajari Kurikulum'),
-                                                        Select::make('settings.cta_secondary_link_type')
-                                                            ->label('Tipe Link Kedua')
-                                                            ->options([
-                                                                'internal' => 'Halaman Internal',
-                                                                'external' => 'Link Eksternal',
-                                                            ])
-                                                            ->default('internal')
-                                                            ->live()
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state)) {
-                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url')));
-                                                                }
-                                                            }),
-                                                        Select::make('settings.cta_secondary_internal_url')
-                                                            ->label('Halaman Internal Kedua')
-                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
-                                                            ->searchable()
-                                                            ->preload()
-                                                            ->visible(fn ($get): bool => ($get('settings.cta_secondary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url'))) === 'internal')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state) && filled($get('settings.cta_secondary_url')) && ! InternalLinkOptionsService::isExternalUrl($get('settings.cta_secondary_url'))) {
-                                                                    $component->state($get('settings.cta_secondary_url'));
-                                                                }
-                                                            }),
-                                                        TextInput::make('settings.cta_secondary_external_url')
-                                                            ->label('URL Eksternal Kedua')
-                                                            ->placeholder('https://...')
-                                                            ->visible(fn ($get): bool => ($get('settings.cta_secondary_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.cta_secondary_url'))) === 'external')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state) && filled($get('settings.cta_secondary_url')) && InternalLinkOptionsService::isExternalUrl($get('settings.cta_secondary_url'))) {
-                                                                    $component->state($get('settings.cta_secondary_url'));
-                                                                }
-                                                            }),
+                                                        ...InternalLinkOptionsService::smartLinkFields(
+                                                            fieldPrefix: 'settings.cta_secondary_',
+                                                            labelPrefix: 'Kedua',
+                                                            defaultInternal: '/products',
+                                                            required: false,
+                                                            legacyField: 'settings.cta_secondary_url',
+                                                        ),
                                                     ]),
                                                     FileUpload::make('settings.image')->label('Gambar Hero (Opsional)')->image()->disk('public')->directory('cms'),
                                                 ],
 
                                                 'product_catalog' => [
                                                     TextInput::make('settings.title')->label('Judul Section')->default('Katalog Program & Merchandise'),
-                                                    TextInput::make('settings.subtitle')->label('Subjudul')->default('Pilihan kelas batch, short class, dan official merchandise MIQA'),
+                                                    TextInput::make('settings.subtitle')->label('Subjudul')->default('Pilihan kelas batch, short class, e-learning, e-book, dan official merchandise MIQA'),
                                                     Grid::make(2)->schema([
-                                                        Select::make('settings.filter_type')->label('Filter Tipe Produk')->options([
-                                                            'all' => 'Semua Produk Aktif',
-                                                            'batch_class' => 'Khusus Kelas Batch',
-                                                            'short_class' => 'Khusus Short Class',
-                                                            'merchandise' => 'Khusus Merchandise',
-                                                        ])->default('all')->required(),
-                                                        TextInput::make('settings.limit')->label('Batas Jumlah Produk')->numeric()->default(8),
+                                                        Select::make('settings.source_mode')
+                                                            ->label('Sumber Produk')
+                                                            ->options([
+                                                                'all' => 'Semua Produk Aktif',
+                                                                'parent_types' => 'Berdasarkan Induk Produk',
+                                                                'category' => 'Berdasarkan Sub-Kategori',
+                                                                'specific' => 'Pilih Produk Tertentu',
+                                                            ])
+                                                            ->default('all')
+                                                            ->live()
+                                                            ->required()
+                                                            ->afterStateHydrated(function ($component, $state, $get): void {
+                                                                if (blank($state)) {
+                                                                    $legacy = $get('settings.filter_type');
+                                                                    $component->state(filled($legacy) && $legacy !== 'all' ? 'parent_types' : 'all');
+                                                                }
+                                                            }),
+                                                        Select::make('settings.columns')
+                                                            ->label('Jumlah Kolom Desktop')
+                                                            ->options([
+                                                                '2' => '2 Kolom',
+                                                                '3' => '3 Kolom',
+                                                                '4' => '4 Kolom',
+                                                            ])
+                                                            ->default('4')
+                                                            ->required(),
+                                                    ]),
+                                                    Select::make('settings.parent_types')
+                                                        ->label('Pilih Induk Produk')
+                                                        ->multiple()
+                                                        ->options([
+                                                            'batch_class' => 'Program Intensive / Full Stack (batch_class)',
+                                                            'short_class' => 'Short Class (short_class)',
+                                                            'digital_product' => 'Produk Digital: E-Learning & E-Book (digital_product)',
+                                                            'merchandise' => 'Merchandise & Produk Fisik (merchandise)',
+                                                        ])
+                                                        ->visible(fn ($get): bool => ($get('settings.source_mode') ?? 'all') === 'parent_types')
+                                                        ->afterStateHydrated(function ($component, $state, $get): void {
+                                                            if (empty($state)) {
+                                                                $legacy = $get('settings.filter_type');
+                                                                if (filled($legacy) && $legacy !== 'all') {
+                                                                    $component->state([$legacy]);
+                                                                }
+                                                            }
+                                                        }),
+                                                    Select::make('settings.category_ids')
+                                                        ->label('Pilih Sub-Kategori Produk')
+                                                        ->multiple()
+                                                        ->searchable()
+                                                        ->preload()
+                                                        ->options(fn (): array => ProductCategory::active()
+                                                            ->orderBy('sort_order')
+                                                            ->orderBy('name')
+                                                            ->get()
+                                                            ->mapWithKeys(fn (ProductCategory $cat): array => [
+                                                                $cat->id => "{$cat->name} ({$cat->parent_type_label})",
+                                                            ])
+                                                            ->all())
+                                                        ->visible(fn ($get): bool => ($get('settings.source_mode') ?? 'all') === 'category'),
+                                                    Select::make('settings.product_ids')
+                                                        ->label('Pilih Produk Tertentu')
+                                                        ->multiple()
+                                                        ->searchable()
+                                                        ->preload()
+                                                        ->options(fn (): array => Product::active()
+                                                            ->where('approval_status', 'approved')
+                                                            ->orderBy('name')
+                                                            ->pluck('name', 'id')
+                                                            ->all())
+                                                        ->visible(fn ($get): bool => ($get('settings.source_mode') ?? 'all') === 'specific'),
+                                                    Grid::make(2)->schema([
+                                                        TextInput::make('settings.limit')
+                                                            ->label('Batas Jumlah Produk')
+                                                            ->numeric()
+                                                            ->minValue(1)
+                                                            ->maxValue(48)
+                                                            ->default(8),
+                                                        Toggle::make('settings.show_category_tabs')
+                                                            ->label('Tampilkan Tab Filter Kategori di Halaman Depan')
+                                                            ->default(false)
+                                                            ->inline(false),
+                                                    ]),
+                                                ],
+
+                                                'cta_button' => [
+                                                    Select::make('settings.alignment')
+                                                        ->label('Perataan Baris Tombol')
+                                                        ->options([
+                                                            'left' => 'Rata Kiri',
+                                                            'center' => 'Rata Tengah',
+                                                            'right' => 'Rata Kanan',
+                                                        ])
+                                                        ->default('center')
+                                                        ->required(),
+                                                    Repeater::make('settings.buttons')
+                                                        ->label('Daftar Tombol CTA (1 atau Lebih dalam Satu Baris)')
+                                                        ->schema([
+                                                            Grid::make(4)->schema([
+                                                                TextInput::make('text')
+                                                                    ->label('Teks Tombol')
+                                                                    ->placeholder('Daftar Sekarang')
+                                                                    ->required(),
+                                                                Select::make('style')
+                                                                    ->label('Gaya Tombol')
+                                                                    ->options([
+                                                                        'gold_primary' => 'Gold Primary',
+                                                                        'navy_solid' => 'Navy Solid',
+                                                                        'outline' => 'Outline',
+                                                                    ])
+                                                                    ->default('gold_primary')
+                                                                    ->required(),
+                                                                Select::make('size')
+                                                                    ->label('Ukuran')
+                                                                    ->options([
+                                                                        'sm' => 'Kecil',
+                                                                        'md' => 'Sedang',
+                                                                        'lg' => 'Besar',
+                                                                    ])
+                                                                    ->default('md')
+                                                                    ->required(),
+                                                                Select::make('icon')
+                                                                    ->label('Ikon Opsional')
+                                                                    ->options([
+                                                                        'none' => 'Tanpa Ikon',
+                                                                        'arrow_right' => 'Panah Kanan (→)',
+                                                                        'sparkles' => 'Bintang / Sparkles',
+                                                                        'shopping_bag' => 'Tas Belanja',
+                                                                        'whatsapp' => 'WhatsApp / Chat',
+                                                                        'check' => 'Centang',
+                                                                    ])
+                                                                    ->default('arrow_right'),
+                                                            ]),
+                                                            Grid::make(2)->schema(
+                                                                InternalLinkOptionsService::smartLinkFields(
+                                                                    fieldPrefix: '',
+                                                                    labelPrefix: 'Tombol',
+                                                                    defaultInternal: '/miqans/login',
+                                                                    required: true,
+                                                                    legacyField: 'url',
+                                                                )
+                                                            ),
+                                                        ])
+                                                        ->defaultItems(1)
+                                                        ->reorderable()
+                                                        ->collapsible(),
+                                                ],
+
+                                                'lead_form' => [
+                                                    Grid::make(2)->schema([
+                                                        TextInput::make('settings.form_name')
+                                                            ->label('Nama Form (Tercatat di Leads Umum)')
+                                                            ->placeholder('Form Konsultasi Program Batch')
+                                                            ->default('Form Informasi Program')
+                                                            ->required(),
+                                                        TextInput::make('settings.submit_text')
+                                                            ->label('Teks Tombol Kirim')
+                                                            ->default('Kirim Data Sekarang')
+                                                            ->required(),
+                                                    ]),
+                                                    TextInput::make('settings.title')
+                                                        ->label('Judul Form')
+                                                        ->default('Dapatkan Informasi Lengkap & Penawaran Spesial')
+                                                        ->required(),
+                                                    Textarea::make('settings.subtitle')
+                                                        ->label('Subjudul / Keterangan')
+                                                        ->rows(2)
+                                                        ->default('Isi data singkat di bawah ini, tim MIQA akan segera menghubungi Anda.'),
+                                                    TextInput::make('settings.success_message')
+                                                        ->label('Pesan Sukses Setelah Kirim')
+                                                        ->default('Terima kasih! Data Anda telah kami terima dan tim MIQA akan segera menghubungi Anda.'),
+                                                    Repeater::make('settings.custom_fields')
+                                                        ->label('Field Kustom Dinamis (Selain Nama, Email, No. WhatsApp Utama)')
+                                                        ->schema([
+                                                            Grid::make(3)->schema([
+                                                                TextInput::make('label')
+                                                                    ->label('Label Field')
+                                                                    ->placeholder('Misal: Domisili / Program Diminati')
+                                                                    ->required(),
+                                                                Select::make('type')
+                                                                    ->label('Tipe Input')
+                                                                    ->options([
+                                                                        'text' => 'Teks Singkat',
+                                                                        'email' => 'Email',
+                                                                        'phone' => 'No WhatsApp',
+                                                                        'select' => 'Dropdown',
+                                                                        'textarea' => 'Textarea (Paragraf)',
+                                                                        'checkbox' => 'Checkbox (Persetujuan)',
+                                                                    ])
+                                                                    ->default('text')
+                                                                    ->live()
+                                                                    ->required(),
+                                                                Toggle::make('required')
+                                                                    ->label('Wajib Diisi')
+                                                                    ->default(false)
+                                                                    ->inline(false),
+                                                            ]),
+                                                            TextInput::make('placeholder')
+                                                                ->label('Placeholder (Opsional)')
+                                                                ->placeholder('Contoh: Jakarta Selatan'),
+                                                            TextInput::make('options')
+                                                                ->label('Opsi Dropdown (Pisahkan dengan Koma)')
+                                                                ->placeholder('Intensive Batch, Short Class, E-Learning')
+                                                                ->visible(fn ($get): bool => ($get('type') ?? 'text') === 'select'),
+                                                        ])
+                                                        ->defaultItems(0)
+                                                        ->reorderable()
+                                                        ->collapsible(),
+                                                ],
+
+                                                'affiliate_registration_form' => [
+                                                    TextInput::make('settings.badge')
+                                                        ->label('Badge Atas (Opsional)')
+                                                        ->default('Program Kemitraan Affiliate MIQANS'),
+                                                    TextInput::make('settings.title')
+                                                        ->label('Judul Form Pendaftaran Affiliate')
+                                                        ->default('Gabung Jadi Affiliate Resmi MIQANS')
+                                                        ->required(),
+                                                    Textarea::make('settings.subtitle')
+                                                        ->label('Deskripsi Singkat')
+                                                        ->rows(2)
+                                                        ->default('Dapatkan komisi menarik dari setiap peserta yang mendaftar melalui link referral Anda. Pengajuan Anda akan diverifikasi Admin.'),
+                                                    Grid::make(2)->schema([
+                                                        TextInput::make('settings.submit_text')
+                                                            ->label('Teks Tombol Daftar')
+                                                            ->default('Ajukan Pendaftaran Affiliate')
+                                                            ->required(),
+                                                        TextInput::make('settings.success_message')
+                                                            ->label('Pesan Sukses')
+                                                            ->default('Pendaftaran Affiliate Anda berhasil dikirim (status Pending) dan sedang menunggu persetujuan Admin.'),
+                                                    ]),
+                                                ],
+
+                                                'pricing_table' => [
+                                                    TextInput::make('settings.title')->label('Judul Tabel Harga')->default('Pilih Paket Belajar Terbaik'),
+                                                    TextInput::make('settings.subtitle')->label('Subjudul')->default('Investasi pendidikan fleksibel sesuai kebutuhan Anda.'),
+                                                    Repeater::make('settings.plans')
+                                                        ->label('Daftar Kartu Paket')
+                                                        ->schema([
+                                                            Grid::make(3)->schema([
+                                                                TextInput::make('name')->label('Nama Paket')->placeholder('Paket VIP Mentoring')->required(),
+                                                                TextInput::make('badge_text')->label('Label Badge (Opsional)')->placeholder('Terpopuler'),
+                                                                Toggle::make('is_popular')->label('Tandai "Terpopuler"')->default(false)->inline(false),
+                                                            ]),
+                                                            Grid::make(3)->schema([
+                                                                TextInput::make('price')->label('Harga Utama')->placeholder('Rp 499.000')->required(),
+                                                                TextInput::make('compare_at_price')->label('Harga Coret (Opsional)')->placeholder('Rp 750.000'),
+                                                                TextInput::make('period')->label('Periode')->placeholder('/ bulan atau / sekali bayar'),
+                                                            ]),
+                                                            Textarea::make('features')
+                                                                ->label('Daftar Fitur / Benefit (1 Baris = 1 Poin)')
+                                                                ->rows(4)
+                                                                ->placeholder("Akses materi selamanya\nMentoring intensif mingguan\nE-Sertifikat resmi MIQA"),
+                                                            Grid::make(3)->schema([
+                                                                TextInput::make('cta_text')->label('Teks Tombol CTA')->default('Pilih Paket')->required(),
+                                                                ...InternalLinkOptionsService::smartLinkFields(
+                                                                    fieldPrefix: '',
+                                                                    labelPrefix: 'Paket',
+                                                                    defaultInternal: '/products',
+                                                                    required: true,
+                                                                    legacyField: 'url',
+                                                                ),
+                                                            ]),
+                                                        ])
+                                                        ->defaultItems(3)
+                                                        ->reorderable()
+                                                        ->collapsible(),
+                                                ],
+
+                                                'countdown_timer' => [
+                                                    TextInput::make('settings.badge')->label('Badge Promo (Opsional)')->default('Penawaran Terbatas'),
+                                                    TextInput::make('settings.title')->label('Judul Promo')->default('Promo Early Bird Segera Berakhir!')->required(),
+                                                    Textarea::make('settings.description')->label('Deskripsi Promo')->rows(2),
+                                                    Grid::make(3)->schema([
+                                                        DateTimePicker::make('settings.target_datetime')
+                                                            ->label('Tanggal & Jam Berakhir')
+                                                            ->seconds(false)
+                                                            ->required(),
+                                                        Select::make('settings.theme')
+                                                            ->label('Tema Warna')
+                                                            ->options([
+                                                                'navy_gold' => 'Executive Navy & Gold',
+                                                                'crimson_urgent' => 'Urgent Crimson Red',
+                                                                'emerald_fresh' => 'Emerald Islamic Green',
+                                                            ])
+                                                            ->default('navy_gold')
+                                                            ->required(),
+                                                        TextInput::make('settings.expired_text')
+                                                            ->label('Teks Saat Waktu Habis')
+                                                            ->default('Promo telah berakhir.'),
+                                                    ]),
+                                                    Grid::make(3)->schema([
+                                                        TextInput::make('settings.cta_text')->label('Teks Tombol CTA (Opsional)')->placeholder('Ambil Promo Sekarang'),
+                                                        ...InternalLinkOptionsService::smartLinkFields(
+                                                            fieldPrefix: 'settings.cta_',
+                                                            labelPrefix: 'Promo',
+                                                            defaultInternal: '/products',
+                                                            required: false,
+                                                            legacyField: 'settings.cta_url',
+                                                        ),
+                                                    ]),
+                                                ],
+
+                                                'mentor_showcase' => [
+                                                    TextInput::make('settings.title')->label('Judul Section')->default('Mentor & Kreator Terbaik MIQA'),
+                                                    TextInput::make('settings.subtitle')->label('Subjudul')->default('Belajar langsung bersama para praktisi, ustadz, dan kreator berpengalaman.'),
+                                                    Grid::make(2)->schema([
+                                                        Select::make('settings.source_mode')
+                                                            ->label('Sumber Data Mentor & Kreator')
+                                                            ->options([
+                                                                'auto' => 'Otomatis dari Database (Mentor & Kreator Aktif)',
+                                                                'manual' => 'Input Manual (Repeater)',
+                                                            ])
+                                                            ->default('auto')
+                                                            ->live()
+                                                            ->required(),
+                                                        TextInput::make('settings.limit')
+                                                            ->label('Batas Jumlah (Mode Otomatis)')
+                                                            ->numeric()
+                                                            ->minValue(1)
+                                                            ->maxValue(24)
+                                                            ->default(6)
+                                                            ->visible(fn ($get): bool => ($get('settings.source_mode') ?? 'auto') === 'auto'),
+                                                    ]),
+                                                    Repeater::make('settings.mentors')
+                                                        ->label('Daftar Mentor / Kreator (Mode Manual)')
+                                                        ->schema([
+                                                            FileUpload::make('photo')->label('Foto Profil')->image()->disk('public')->directory('cms/mentors'),
+                                                            Grid::make(2)->schema([
+                                                                TextInput::make('name')->label('Nama Lengkap')->required(),
+                                                                TextInput::make('role')->label('Keahlian / Jabatan')->placeholder('Lead Mentor Tahsin & Tadabbur')->required(),
+                                                            ]),
+                                                            Textarea::make('bio')->label('Bio Singkat')->rows(2),
+                                                        ])
+                                                        ->visible(fn ($get): bool => ($get('settings.source_mode') ?? 'auto') === 'manual')
+                                                        ->defaultItems(3)
+                                                        ->reorderable()
+                                                        ->collapsible(),
+                                                ],
+
+                                                'columns_grid' => [
+                                                    TextInput::make('settings.title')->label('Judul Section (Opsional)'),
+                                                    TextInput::make('settings.subtitle')->label('Subjudul (Opsional)'),
+                                                    Select::make('settings.columns')
+                                                        ->label('Jumlah Kolom')
+                                                        ->options([
+                                                            '2' => '2 Kolom',
+                                                            '3' => '3 Kolom',
+                                                        ])
+                                                        ->default('3')
+                                                        ->required(),
+                                                    Repeater::make('settings.items')
+                                                        ->label('Daftar Item Kolom')
+                                                        ->schema([
+                                                            Grid::make(2)->schema([
+                                                                FileUpload::make('image')->label('Gambar Opsional')->image()->disk('public')->directory('cms/columns'),
+                                                                TextInput::make('icon')->label('Ikon / Emoji Opsional')->placeholder('✨ atau 📚'),
+                                                            ]),
+                                                            TextInput::make('title')->label('Judul Kolom')->required(),
+                                                            Textarea::make('description')->label('Teks Ringkas')->rows(3),
+                                                            Grid::make(3)->schema([
+                                                                TextInput::make('cta_text')->label('Teks Tombol CTA (Opsional)')->placeholder('Selengkapnya'),
+                                                                ...InternalLinkOptionsService::smartLinkFields(
+                                                                    fieldPrefix: '',
+                                                                    labelPrefix: 'Kolom',
+                                                                    defaultInternal: '/products',
+                                                                    required: false,
+                                                                    legacyField: 'url',
+                                                                ),
+                                                            ]),
+                                                        ])
+                                                        ->defaultItems(3)
+                                                        ->reorderable()
+                                                        ->collapsible(),
+                                                ],
+
+                                                'spacer_divider' => [
+                                                    Grid::make(3)->schema([
+                                                        Select::make('settings.height')
+                                                            ->label('Tinggi Spasi Vertikal')
+                                                            ->options([
+                                                                'sm' => 'Kecil (sm)',
+                                                                'md' => 'Sedang (md)',
+                                                                'lg' => 'Besar (lg)',
+                                                            ])
+                                                            ->default('md')
+                                                            ->required(),
+                                                        Toggle::make('settings.show_divider')
+                                                            ->label('Tampilkan Garis Pemisah Tipis')
+                                                            ->default(true)
+                                                            ->live()
+                                                            ->inline(false),
+                                                        Select::make('settings.divider_style')
+                                                            ->label('Gaya Garis Pemisah')
+                                                            ->options([
+                                                                'solid' => 'Garis Tipis Solid',
+                                                                'dashed' => 'Garis Putus-Putus (Dashed)',
+                                                                'gold' => 'Aksen Garis Emas MIQA',
+                                                            ])
+                                                            ->default('solid')
+                                                            ->visible(fn ($get): bool => (bool) ($get('settings.show_divider') ?? true)),
                                                     ]),
                                                 ],
 
@@ -333,49 +694,13 @@ class PageResource extends Resource
                                                     Textarea::make('settings.description')->label('Deskripsi Singkat')->rows(2),
                                                     Grid::make(3)->schema([
                                                         TextInput::make('settings.button_text')->label('Teks Tombol')->default('Daftar Sekarang')->required(),
-                                                        Select::make('settings.button_link_type')
-                                                            ->label('Tipe Link Tombol')
-                                                            ->options([
-                                                                'internal' => 'Halaman Internal',
-                                                                'external' => 'Link Eksternal',
-                                                            ])
-                                                            ->default('internal')
-                                                            ->live()
-                                                            ->required()
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state)) {
-                                                                    $component->state(InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type')));
-                                                                }
-                                                            }),
-                                                        Select::make('settings.button_internal_url')
-                                                            ->label('Pilih Halaman Internal')
-                                                            ->options(fn (): array => app(InternalLinkOptionsService::class)->options())
-                                                            ->searchable()
-                                                            ->preload()
-                                                            ->default('/miqans/register')
-                                                            ->visible(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'internal')
-                                                            ->required(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'internal')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state)) {
-                                                                    $fallback = $get('settings.internal_url') ?? $get('settings.button_url');
-                                                                    if (filled($fallback) && ! InternalLinkOptionsService::isExternalUrl($fallback)) {
-                                                                        $component->state($fallback);
-                                                                    }
-                                                                }
-                                                            }),
-                                                        TextInput::make('settings.button_external_url')
-                                                            ->label('URL Link Eksternal')
-                                                            ->placeholder('https://...')
-                                                            ->visible(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'external')
-                                                            ->required(fn ($get): bool => ($get('settings.button_link_type') ?? InternalLinkOptionsService::detectLinkType($get('settings.button_url'), $get('settings.link_type'))) === 'external')
-                                                            ->afterStateHydrated(function ($component, $state, $get) {
-                                                                if (blank($state)) {
-                                                                    $fallback = $get('settings.external_url') ?? $get('settings.button_url');
-                                                                    if (filled($fallback) && InternalLinkOptionsService::isExternalUrl($fallback)) {
-                                                                        $component->state($fallback);
-                                                                    }
-                                                                }
-                                                            }),
+                                                        ...InternalLinkOptionsService::smartLinkFields(
+                                                            fieldPrefix: 'settings.button_',
+                                                            labelPrefix: 'Tombol',
+                                                            defaultInternal: '/miqans/register',
+                                                            required: true,
+                                                            legacyField: 'settings.button_url',
+                                                        ),
                                                     ]),
                                                 ],
 

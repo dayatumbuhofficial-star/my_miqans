@@ -9,7 +9,8 @@
         $settings['cta_primary_internal_url'] ?? null,
         $settings['cta_primary_external_url'] ?? null,
         $settings['cta_primary_url'] ?? null,
-        ''
+        '',
+        $settings['cta_primary_product_url'] ?? null,
     );
     $ctaPrimaryExternal = \App\Services\InternalLinkOptionsService::isExternalUrl($ctaPrimaryUrl);
 
@@ -19,11 +20,13 @@
         $settings['cta_secondary_internal_url'] ?? null,
         $settings['cta_secondary_external_url'] ?? null,
         $settings['cta_secondary_url'] ?? null,
-        ''
+        '',
+        $settings['cta_secondary_product_url'] ?? null,
     );
     $ctaSecondaryExternal = \App\Services\InternalLinkOptionsService::isExternalUrl($ctaSecondaryUrl);
 
-    $image = $settings['image'] ?? null;
+    $rawImage = $settings['image'] ?? null;
+    $image = is_string($rawImage) ? $rawImage : null;
     $imageUrl = $image ? (str_starts_with($image, 'http') ? $image : asset('storage/' . $image)) : null;
 @endphp
 
