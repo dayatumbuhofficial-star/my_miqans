@@ -50,7 +50,7 @@ class CrmBulkBillingAndCountdownTest extends TestCase
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
-            ->assertSee('Pengingat SPP');
+            ->assertSee('Push Notification');
 
         // Finance: CRM List & Billing Countdown Page
         $this->flushSession();
@@ -242,11 +242,9 @@ class CrmBulkBillingAndCountdownTest extends TestCase
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
-            ->assertSee('H-7')
-            ->assertSee('H-5')
-            ->assertSee('HARI H')
-            ->assertSee('Telat 2 Hari')
-            ->assertSee('Chat WA');
+            ->assertSee('Push Notification')
+            ->assertSee('Total Blasting / Campaign')
+            ->assertSee('Riwayat');
 
         // Run miqa:send-billing-reminders -> H-7 invoice gets reminded_h7_at set and logged
         $this->artisan('miqa:send-billing-reminders')->assertExitCode(0);

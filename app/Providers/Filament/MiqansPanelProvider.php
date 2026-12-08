@@ -16,6 +16,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\HtmlString;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -37,6 +39,10 @@ class MiqansPanelProvider extends PanelProvider
             ->favicon(fn (): string => app(SiteSettingService::class)->faviconUrl())
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/miqans/theme.css')
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): HtmlString => new HtmlString('<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#061E3A">')
+            )
             ->topNavigation()
             ->databaseNotifications()
             ->globalSearch(false)
@@ -64,6 +70,7 @@ class MiqansPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Miqans/Widgets'), for: 'App\Filament\Miqans\Widgets')
             ->widgets([
                 \App\Filament\Miqans\Widgets\MiqansWelcomeBannerWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansWebPushPromptWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansSppReminderWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansStatsOverviewWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansElearningWidget::class,

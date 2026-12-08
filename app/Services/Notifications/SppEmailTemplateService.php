@@ -136,6 +136,75 @@ class SppEmailTemplateService
     }
 
     /**
+     * Render campaign email HTML using the visual Email Builder styling with general placeholders:
+     * {nama}, {judul}, {pesan}, {link_cta}, plus optional 1x1 open tracking pixel.
+     */
+    public function renderCampaignHtml(
+        string $recipientName,
+        string $title,
+        string $body,
+        ?string $ctaLabel = null,
+        ?string $ctaUrl = null,
+        ?string $trackingPixelUrl = null,
+        ?array $overrideConfig = null
+    ): string {
+        $config = $overrideConfig ? array_merge(self::defaultConfig(), $overrideConfig) : $this->getConfig();
+        $headerColor = e((string) ($config['header_color'] ?? '#061E3A'));
+        $buttonColor = e((string) ($config['button_color'] ?? '#D4AF37'));
+        $showLogo = filter_var($config['show_logo'] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $footerText = e((string) ($config['footer_text'] ?? ''));
+        $logoUrl = e(app(SiteSettingService::class)->logoWhiteUrl());
+
+        $placeholders = [
+            '{nama}' => $recipientName,
+            '{nama_miqans}' => $recipientName,
+            '{judul}' => $title,
+            '{pesan}' => $body,
+            '{link_cta}' => $ctaUrl ?: url('/miqans'),
+        ];
+
+        $resolvedTitle = e(strtr($title, $placeholders));
+        $resolvedBody = nl2br(e(strtr($body, $placeholders)));
+        $resolvedCtaLabel = filled($ctaLabel) ? e(strtr($ctaLabel, $placeholders)) : null;
+        $resolvedCtaUrl = filled($ctaUrl) ? e($ctaUrl) : null;
+
+        $logoHtml = $showLogo
+            ? "<div style=\"margin-bottom:10px;\"><img src=\"{$logoUrl}\" alt=\"My MIQANS\" style=\"height:38px;max-width:180px;object-fit:contain;\"></div>"
+            : '';
+
+        $ctaHtml = ($resolvedCtaLabel && $resolvedCtaUrl)
+            ? "<div style=\"text-align:center;margin:24px 0;\"><a href=\"{$resolvedCtaUrl}\" style=\"display:inline-block;padding:12px 26px;background:{$buttonColor};color:#041428;font-weight:800;font-size:14px;text-decoration:none;border-radius:10px;\">{$resolvedCtaLabel}</a></div>"
+            : '';
+
+        $pixelHtml = filled($trackingPixelUrl)
+            ? '<img src="' . e($trackingPixelUrl) . '" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;" />'
+            : '';
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:24px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+    <div style="background:{$headerColor};padding:24px 28px;text-align:center;color:#FFFFFF;">
+      {$logoHtml}
+      <h1 style="margin:0;font-size:20px;line-height:1.35;color:#FFFFFF;">{$resolvedTitle}</h1>
+    </div>
+    <div style="padding:26px 28px;color:#1E293B;font-size:14px;line-height:1.7;">
+      <p style="margin:0 0 14px 0;">{$resolvedBody}</p>
+      {$ctaHtml}
+    </div>
+    <div style="background:#F8FAFC;padding:16px 24px;text-align:center;font-size:12px;color:#64748B;border-top:1px solid #E2E8F0;">
+      {$footerText}
+    </div>
+  </div>
+  {$pixelHtml}
+</body>
+</html>
+HTML;
+    }
+
+    /**
      * Render complete inline-styled HTML email from modular blocks with replaced dynamic placeholders.
      *
      * @param  array<string, mixed>|null  $overrideConfig

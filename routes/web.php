@@ -72,6 +72,9 @@ Route::middleware('auth')->group(function () {
 
     // Authorized Leads Umum CSV Export
     Route::get('/admin/leads/export-csv', [\App\Http\Controllers\LeadSubmissionController::class, 'exportCsv'])->name('admin.leads.export-csv');
+
+    // Authenticated Web Push Subscription Endpoint (PWA Smartphone / Browser)
+    Route::post('/miqans/push-subscriptions', [\App\Http\Controllers\PushNotificationController::class, 'storeSubscription'])->name('miqans.push-subscriptions.store');
 });
 
 // Public General Leads & CMS Affiliate Registration Endpoints (CSRF + Rate Limited)
@@ -81,6 +84,10 @@ Route::post('/leads/submit', [\App\Http\Controllers\LeadSubmissionController::cl
 Route::post('/affiliate/register-cms', [\App\Http\Controllers\LeadSubmissionController::class, 'submitAffiliateRegistration'])
     ->middleware('throttle:20,1')
     ->name('affiliate.register.cms');
+
+// Notification Open & Click Analytics Trackers
+Route::get('/n/open/{token}', [\App\Http\Controllers\PushNotificationController::class, 'trackOpen'])->name('notifications.track.open');
+Route::get('/n/click/{token}', [\App\Http\Controllers\PushNotificationController::class, 'trackClick'])->name('notifications.track.click');
 
 // Public E-Certificate QR Verification Page
 Route::get('/verify/{certificate_number}', [\App\Http\Controllers\CertificateController::class, 'verify'])->name('certificates.verify');

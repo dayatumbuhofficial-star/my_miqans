@@ -52,12 +52,12 @@ class SppReminderPartnersAndLeadsTest extends TestCase
             'status' => 'unpaid',
         ]);
 
-        // 1. Admin accesses Pengingat SPP page (200 OK)
+        // 1. Admin accesses Push Notification page (200 OK)
         $this->actingAs($superAdmin)
             ->get($this->adminUrl('billing-countdown'))
             ->assertStatus(200)
-            ->assertSee('Pengingat SPP')
-            ->assertSee('Email Builder Pengingat SPP');
+            ->assertSee('Push Notification')
+            ->assertSee('Email Builder (Visual)');
 
         // 2. Send In-App reminder via Livewire -> lands in student's database notifications
         Filament::setCurrentPanel(Filament::getPanel('admin'));

@@ -4,18 +4,20 @@ namespace App\Filament\Pages;
 
 use App\Models\Batch;
 use App\Models\BillingInvoice;
-use App\Models\Product;
-use App\Services\Billing\BulkBillingService;
+use App\Models\NotificationCampaign;
+use App\Models\NotificationCampaignRecipient;
+use App\Services\InternalLinkOptionsService;
 use App\Services\Notifications\BillingNotificationService;
+use App\Services\Notifications\PushCampaignService;
 use App\Services\Notifications\SppEmailTemplateService;
+use App\Services\Notifications\WebPushNotificationService;
+use App\Services\Notifications\WhatsAppGatewayService;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -23,57 +25,210 @@ class BillingCountdownPage extends Page
 {
     protected static ?string $slug = 'billing-countdown';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing & CRM';
 
-    protected static ?string $navigationLabel = 'Pengingat SPP';
+    protected static ?string $navigationLabel = 'Push Notification';
 
-    protected static ?string $title = 'Pengingat SPP (Notifikasi In-App & Email Builder)';
+    protected static ?string $title = 'Push Notification & Blasting Omnichannel';
 
     protected static ?int $navigationSort = 6;
 
     protected string $view = 'filament.pages.billing-countdown-page';
 
-    public string $activeTab = 'reminders';
+    public string $activeTab = 'dashboard'; // 'dashboard', 'email_builder', 'api_settings'
 
-    public string $countdownRange = 'lte_7';
+    // Date Picker & History Filters
+    public string $dateFilterMode = 'all'; // 'all', 'date', 'range', 'month'
 
-    public ?string $productFilter = null;
+    public ?string $specificDate = null;
 
-    public ?string $batchFilter = null;
+    public ?string $dateFrom = null;
 
+    public ?string $dateTo = null;
+
+    public ?int $filterMonth = null;
+
+    public ?int $filterYear = null;
+
+    public string $categoryFilter = 'all';
+
+    public string $searchCampaign = '';
+
+    // Backward-compatible property for legacy tests
     public bool $alsoSendEmail = false;
 
-    /**
-     * Visual Email Builder state.
-     *
-     * @var array<string, mixed>
-     */
+    // Create Blasting Modal State
+    public bool $showCreateModal = false;
+
+    /** @var array<string, mixed> */
+    public array $campaignForm = [
+        'title' => '',
+        'category' => 'promo_marketing',
+        'audience_type' => 'batch_intensive',
+        'batch_id' => '',
+        'message_title' => '',
+        'message_body' => "Assalamu'alaikum {nama},\n\n",
+        'cta_label' => 'Buka Portal My MIQANS',
+        'cta_link_mode' => 'internal',
+        'cta_internal_url' => '/miqans',
+        'cta_custom_url' => '',
+        'channels' => ['in_app'],
+    ];
+
+    // Detail Analytics Modal State
+    public ?int $detailCampaignId = null;
+
+    public string $detailStatusFilter = 'all'; // 'all', 'read', 'unread', 'clicked'
+
+    // Visual Email Builder State
+    /** @var array<string, mixed> */
     public array $emailBuilder = [];
+
+    // Channel API Settings State
+    /** @var array<string, mixed> */
+    public array $waConfig = [];
+
+    /** @var array<string, mixed> */
+    public array $webPushConfig = [];
 
     public static function canAccess(): bool
     {
         $user = Auth::user();
 
         return $user !== null && (
-            $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'ketua_protokoler'])
+            $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'marketing', 'ketua_protokoler'])
             || $user->can('View:BillingCountdownPage')
         );
     }
 
     public function mount(): void
     {
+        $this->specificDate = now()->toDateString();
+        $this->dateFrom = now()->startOfMonth()->toDateString();
+        $this->dateTo = now()->toDateString();
+        $this->filterMonth = (int) now()->month;
+        $this->filterYear = (int) now()->year;
+
         $this->emailBuilder = app(SppEmailTemplateService::class)->getConfig();
+        $this->waConfig = app(WhatsAppGatewayService::class)->getConfig();
+        $this->webPushConfig = app(WebPushNotificationService::class)->getConfig();
+
+        $firstBatch = Batch::orderByDesc('id')->first();
+        if ($firstBatch) {
+            $this->campaignForm['batch_id'] = (string) $firstBatch->id;
+        }
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('create_push_notif')
+                ->label('+ Buat Push Notif')
+                ->icon(Heroicon::OutlinedPaperAirplane)
+                ->color('primary')
+                ->action(fn () => $this->openCreateModal()),
+        ];
+    }
+
+    public function openCreateModal(): void
+    {
+        $this->showCreateModal = true;
+    }
+
+    public function closeCreateModal(): void
+    {
+        $this->showCreateModal = false;
+    }
+
+    public function sendCampaign(): void
+    {
+        $this->validate([
+            'campaignForm.title' => ['required', 'string', 'max:200'],
+            'campaignForm.category' => ['required', 'string'],
+            'campaignForm.audience_type' => ['required', 'string'],
+            'campaignForm.message_title' => ['required', 'string', 'max:200'],
+            'campaignForm.message_body' => ['required', 'string', 'max:4000'],
+            'campaignForm.channels' => ['required', 'array', 'min:1'],
+        ], [
+            'campaignForm.title.required' => 'Nama Blasting / Campaign wajib diisi.',
+            'campaignForm.message_title.required' => 'Judul Notifikasi wajib diisi.',
+            'campaignForm.message_body.required' => 'Isi Pesan wajib diisi.',
+            'campaignForm.channels.required' => 'Pilih minimal satu channel pengiriman.',
+        ]);
+
+        $ctaUrl = ($this->campaignForm['cta_link_mode'] ?? 'internal') === 'custom'
+            ? trim((string) ($this->campaignForm['cta_custom_url'] ?? ''))
+            : trim((string) ($this->campaignForm['cta_internal_url'] ?? ''));
+
+        $filter = [];
+        if (in_array($this->campaignForm['audience_type'], ['batch_intensive', 'unpaid_spp'], true) && filled($this->campaignForm['batch_id'] ?? null)) {
+            $filter['batch_id'] = (int) $this->campaignForm['batch_id'];
+        }
+
+        $campaign = app(PushCampaignService::class)->launchCampaign([
+            'title' => $this->campaignForm['title'],
+            'category' => $this->campaignForm['category'],
+            'audience_type' => $this->campaignForm['audience_type'],
+            'audience_filter' => $filter,
+            'message_title' => $this->campaignForm['message_title'],
+            'message_body' => $this->campaignForm['message_body'],
+            'cta_label' => $this->campaignForm['cta_label'] ?? null,
+            'cta_url' => filled($ctaUrl) ? $ctaUrl : null,
+            'channels' => $this->campaignForm['channels'],
+        ], Auth::user());
+
+        $this->showCreateModal = false;
+        $this->campaignForm['title'] = '';
+        $this->campaignForm['message_title'] = '';
+        $this->campaignForm['message_body'] = "Assalamu'alaikum {nama},\n\n";
+
+        Notification::make()
+            ->title("Blasting \"{$campaign->title}\" Berhasil Dikirim!")
+            ->body("Target: {$campaign->total_recipients} penerima • Terkirim: {$campaign->sent_count}.")
+            ->success()
+            ->send();
+    }
+
+    public function openDetailModal(int $campaignId): void
+    {
+        $this->detailCampaignId = $campaignId;
+        $this->detailStatusFilter = 'all';
+    }
+
+    public function closeDetailModal(): void
+    {
+        $this->detailCampaignId = null;
+    }
+
+    public function saveWhatsAppSettings(): void
+    {
+        app(WhatsAppGatewayService::class)->saveConfig($this->waConfig);
+
+        Notification::make()
+            ->title('Pengaturan API WhatsApp Pihak Ketiga berhasil disimpan!')
+            ->success()
+            ->send();
+    }
+
+    public function saveWebPushSettings(): void
+    {
+        app(WebPushNotificationService::class)->saveConfig($this->webPushConfig);
+
+        Notification::make()
+            ->title('Pengaturan Web Push (VAPID Keys) berhasil disimpan!')
+            ->success()
+            ->send();
     }
 
     public function addEmailBlock(string $type = 'paragraph'): void
     {
         $defaultText = match ($type) {
-            'invoice_summary' => 'Ringkasan Tagihan SPP',
-            'cta_button' => 'Bayar SPP Sekarang',
-            'info_note' => 'Catatan tambahan untuk {nama_miqans}.',
-            default => "Assalamu'alaikum {nama_miqans}, silakan selesaikan tagihan {nomor_invoice} sebesar {nominal}.",
+            'invoice_summary' => 'Ringkasan Tagihan / Info Penting',
+            'cta_button' => 'Buka Tautan Sekarang',
+            'info_note' => 'Catatan tambahan untuk {nama}.',
+            default => "Assalamu'alaikum {nama}, {pesan}",
         };
 
         $blocks = is_array($this->emailBuilder['blocks'] ?? null) ? $this->emailBuilder['blocks'] : [];
@@ -106,7 +261,7 @@ class BillingCountdownPage extends Page
         app(SppEmailTemplateService::class)->saveConfig($this->emailBuilder);
 
         Notification::make()
-            ->title('Desain Email Builder Pengingat SPP berhasil disimpan!')
+            ->title('Desain Email Builder berhasil disimpan!')
             ->success()
             ->send();
     }
@@ -122,116 +277,22 @@ class BillingCountdownPage extends Page
             ->send();
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('send_all_h7_to_overdue')
-                ->label('Kirim Pengingat Massal (H-7 s/d Overdue)')
-                ->icon(Heroicon::OutlinedPaperAirplane)
-                ->color('warning')
-                ->modalHeading('Kirim Pengingat SPP Massal (H-7 s/d Overdue)')
-                ->modalDescription('Sistem secara otomatis mengirim Notifikasi In-App ke lonceng & Dashboard portal /miqans masing-masing peserta. Aktifkan opsi di bawah jika ingin mengirim Email juga.')
-                ->fillForm(fn (): array => ['send_email' => $this->alsoSendEmail])
-                ->schema([
-                    Toggle::make('send_email')
-                        ->label('Kirim juga via Email (menggunakan desain Email Builder)')
-                        ->default(false),
-                ])
-                ->action(function (array $data): void {
-                    $sendEmail = (bool) ($data['send_email'] ?? false);
-
-                    $result = app(BulkBillingService::class)->sendBulkUnpaidReminders(
-                        productId: filled($this->productFilter) ? (int) $this->productFilter : null,
-                        batchId: filled($this->batchFilter) ? (int) $this->batchFilter : null,
-                        maxDaysUntilDue: 7,
-                        sendEmail: $sendEmail,
-                        sendInApp: true,
-                    );
-
-                    Notification::make()
-                        ->title('Pengingat SPP Massal Selesai')
-                        ->body("Total tagihan: {$result['total']} • Terkirim: {$result['sent']} (In-App" . ($sendEmail ? ' + Email' : '') . ") • Gagal: {$result['failed']}.")
-                        ->success()
-                        ->send();
-                }),
-        ];
-    }
-
     /**
-     * Send an immediate In-App (+ optional Email) reminder for a single invoice row.
+     * Backward-compatible single SPP invoice reminder helper.
      */
     public function sendSingleReminder(int $invoiceId): void
     {
         $invoice = BillingInvoice::with(['user', 'enrollment.product', 'enrollment.batch'])->find($invoiceId);
-
         if (! $invoice) {
-            Notification::make()
-                ->title('Tagihan tidak ditemukan.')
-                ->danger()
-                ->send();
-
             return;
         }
 
-        $days = $invoice->daysUntilDue();
-        $type = match (true) {
-            $days < 0 => 'billing_reminder_hplus3',
-            $days === 0 => 'billing_reminder_h0',
-            $days <= 3 => 'billing_reminder_h3',
-            $days <= 7 => 'billing_reminder_h7',
-            default => 'billing_reminder_manual',
-        };
-
-        $log = app(BillingNotificationService::class)->sendBillingReminder(
+        app(BillingNotificationService::class)->sendBillingReminder(
             invoice: $invoice,
-            type: $type,
+            type: 'billing_reminder_manual',
             sendEmail: $this->alsoSendEmail,
             sendInApp: true,
         );
-
-        if ($log->status === 'sent') {
-            if ($type === 'billing_reminder_h7' && ! $invoice->reminded_h7_at) {
-                $invoice->update(['reminded_h7_at' => now()]);
-            } elseif ($type === 'billing_reminder_h3' && ! $invoice->reminded_h3_at) {
-                $invoice->update(['reminded_h3_at' => now()]);
-            } elseif ($type === 'billing_reminder_h0' && ! $invoice->reminded_h0_at) {
-                $invoice->update(['reminded_h0_at' => now()]);
-            } elseif ($type === 'billing_reminder_hplus3' && ! $invoice->reminded_hplus3_at) {
-                $invoice->update(['reminded_hplus3_at' => now()]);
-            }
-
-            $channelsLabel = $this->alsoSendEmail ? 'In-App + Email' : 'In-App';
-
-            Notification::make()
-                ->title("Pengingat ({$channelsLabel}) terkirim ke {$invoice->user?->name} ({$invoice->invoice_number})")
-                ->success()
-                ->send();
-        } else {
-            Notification::make()
-                ->title("Gagal mengirim pengingat untuk {$invoice->invoice_number}")
-                ->danger()
-                ->send();
-        }
-    }
-
-    /**
-     * @return Collection<int, BillingInvoice>
-     */
-    protected function baseUnpaidInvoices(): Collection
-    {
-        return BillingInvoice::with(['user', 'enrollment.product', 'enrollment.batch'])
-            ->whereIn('status', ['unpaid', 'overdue'])
-            ->when(filled($this->productFilter), fn ($q) => $q->whereHas(
-                'enrollment',
-                fn ($eq) => $eq->where('product_id', (int) $this->productFilter)
-            ))
-            ->when(filled($this->batchFilter), fn ($q) => $q->whereHas(
-                'enrollment',
-                fn ($eq) => $eq->where('batch_id', (int) $this->batchFilter)
-            ))
-            ->orderBy('due_date', 'asc')
-            ->orderBy('id', 'asc')
-            ->get();
     }
 
     /**
@@ -239,58 +300,97 @@ class BillingCountdownPage extends Page
      */
     protected function getViewData(): array
     {
-        $today = Carbon::today();
-        $allInvoices = $this->baseUnpaidInvoices();
+        $query = NotificationCampaign::query()->orderByDesc('sent_at')->orderByDesc('id');
 
-        $summary = [
-            'overdue' => 0,
-            'h0' => 0,
-            'h1_h3' => 0,
-            'h4_h7' => 0,
+        if ($this->dateFilterMode === 'date' && filled($this->specificDate)) {
+            $query->whereDate('sent_at', $this->specificDate);
+        } elseif ($this->dateFilterMode === 'range' && filled($this->dateFrom) && filled($this->dateTo)) {
+            $query->whereBetween('sent_at', [
+                Carbon::parse($this->dateFrom)->startOfDay(),
+                Carbon::parse($this->dateTo)->endOfDay(),
+            ]);
+        } elseif ($this->dateFilterMode === 'month' && filled($this->filterMonth) && filled($this->filterYear)) {
+            $query->whereMonth('sent_at', (int) $this->filterMonth)
+                ->whereYear('sent_at', (int) $this->filterYear);
+        }
+
+        // KPI follows the Date Picker filter
+        $kpiCampaigns = (clone $query)->get();
+        $totalCampaigns = $kpiCampaigns->count();
+        $totalDelivered = (int) $kpiCampaigns->sum('sent_count');
+        $totalRead = (int) $kpiCampaigns->sum('read_count');
+        $totalClick = (int) $kpiCampaigns->sum('click_count');
+
+        $kpi = [
+            'total_campaigns' => $totalCampaigns,
+            'total_delivered' => $totalDelivered,
+            'total_read' => $totalRead,
+            'read_rate' => $totalDelivered > 0 ? round(($totalRead / $totalDelivered) * 100, 1) : 0.0,
+            'total_click' => $totalClick,
+            'click_rate' => $totalDelivered > 0 ? round(($totalClick / $totalDelivered) * 100, 1) : 0.0,
         ];
 
-        foreach ($allInvoices as $inv) {
-            $meta = $inv->countdownMeta($today);
-            if (isset($summary[$meta['bucket']])) {
-                $summary[$meta['bucket']]++;
+        // History table filters
+        if ($this->categoryFilter !== 'all') {
+            $query->where('category', $this->categoryFilter);
+        }
+        $q = trim($this->searchCampaign);
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q): void {
+                $sub->where('title', 'like', "%{$q}%")
+                    ->orWhere('message_title', 'like', "%{$q}%");
+            });
+        }
+
+        $campaigns = $query->limit(50)->get();
+
+        // Real-time audience estimation for Create Modal
+        $estimateFilter = [];
+        if (in_array($this->campaignForm['audience_type'] ?? '', ['batch_intensive', 'unpaid_spp'], true) && filled($this->campaignForm['batch_id'] ?? null)) {
+            $estimateFilter['batch_id'] = (int) $this->campaignForm['batch_id'];
+        }
+        $estimatedRecipients = app(PushCampaignService::class)->estimateAudienceCount(
+            (string) ($this->campaignForm['audience_type'] ?? 'batch_intensive'),
+            $estimateFilter
+        );
+
+        // Detail Analytics Modal data
+        $detailCampaign = null;
+        $detailRecipients = collect();
+        if ($this->detailCampaignId) {
+            $detailCampaign = NotificationCampaign::find($this->detailCampaignId);
+            if ($detailCampaign) {
+                $recQuery = NotificationCampaignRecipient::where('campaign_id', $detailCampaign->id)
+                    ->orderByDesc('clicked_at')
+                    ->orderByDesc('read_at')
+                    ->orderBy('recipient_name');
+
+                if ($this->detailStatusFilter === 'read') {
+                    $recQuery->whereNotNull('read_at');
+                } elseif ($this->detailStatusFilter === 'unread') {
+                    $recQuery->whereNull('read_at');
+                } elseif ($this->detailStatusFilter === 'clicked') {
+                    $recQuery->whereNotNull('clicked_at');
+                }
+
+                $detailRecipients = $recQuery->limit(200)->get();
             }
         }
 
-        $filteredInvoices = $allInvoices->filter(function (BillingInvoice $inv) use ($today): bool {
-            $days = $inv->daysUntilDue($today);
-
-            return match ($this->countdownRange) {
-                'lte_7' => $days <= 7,
-                'h4_h7' => $days >= 4 && $days <= 7,
-                'h0_h3' => $days >= 0 && $days <= 3,
-                'overdue' => $days < 0,
-                default => true,
-            };
-        })->values();
-
-        $templateService = app(SppEmailTemplateService::class);
-        $sampleInvoice = $filteredInvoices->first();
+        $emailService = app(SppEmailTemplateService::class);
+        $previewHtml = $emailService->renderHtml(null, $this->emailBuilder);
+        $previewSubject = $emailService->renderSubject(null, $this->emailBuilder);
 
         return [
-            'summary' => $summary,
-            'invoices' => $filteredInvoices,
-            'today' => $today,
-            'previewSubject' => $templateService->renderSubject($sampleInvoice, $this->emailBuilder),
-            'previewHtml' => $templateService->renderHtml($sampleInvoice, $this->emailBuilder),
-            'products' => Product::whereIn('type', ['batch_class', 'short_class'])
-                ->orderBy('name')
-                ->pluck('name', 'id')
-                ->all(),
-            'batches' => Batch::orderByDesc('id')
-                ->pluck('name', 'id')
-                ->all(),
-            'rangeOptions' => [
-                'lte_7' => 'Mendesak (≤ 7 Hari & Overdue)',
-                'h4_h7' => 'H-7 s/d H-4',
-                'h0_h3' => 'H-3 s/d Hari H',
-                'overdue' => 'Khusus Overdue (Terlambat)',
-                'all' => 'Semua Tagihan Belum Lunas',
-            ],
+            'kpi' => $kpi,
+            'campaigns' => $campaigns,
+            'batches' => Batch::with('product')->orderByDesc('id')->get(),
+            'linkOptions' => app(InternalLinkOptionsService::class)->options(),
+            'estimatedRecipients' => $estimatedRecipients,
+            'detailCampaign' => $detailCampaign,
+            'detailRecipients' => $detailRecipients,
+            'previewHtml' => $previewHtml,
+            'previewSubject' => $previewSubject,
         ];
     }
 }

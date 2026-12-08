@@ -1,0 +1,16 @@
+{
+  "name": "My MIQANS — Muslim Qur'anic Academy Aqsyanna",
+  "short_name": "My MIQANS",
+  "start_url": "/miqans",
+  "display": "standalone",
+  "background_color": "#061E3A",
+  "theme_color": "#061E3A",
+  "description": "Portal Pembelajaran, Komunitas, dan Notifikasi Resmi My MIQANS.",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
