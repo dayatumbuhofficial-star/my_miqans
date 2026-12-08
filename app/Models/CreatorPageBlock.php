@@ -12,7 +12,7 @@ class CreatorPageBlock extends Model
 
     public const BLOCK_TYPES = [
         'product' => 'Produk Digital Saya (E-Learning / E-Book)',
-        'custom_link' => 'Tombol Link Kustom (ala Linktree)',
+        'custom_link' => 'Tombol Link Kustom',
         'portfolio' => 'Portofolio & Karya (Google Drive / PDF / Web)',
         'about_card' => 'Blok Tentang / Highlight Jasa',
         'video_embed' => 'Embed Video YouTube',

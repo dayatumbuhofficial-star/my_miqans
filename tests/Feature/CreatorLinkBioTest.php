@@ -54,13 +54,15 @@ class CreatorLinkBioTest extends TestCase
             'is_active' => true,
         ]);
 
-        // 1. Creator accesses /creator/link-bio builder (200 OK)
+        // 1. Creator accesses /creator/link-bio builder (200 OK) with "Landing Page Kreator" and NO Lynk.id / Linktree
         $this->actingAs($creator)
             ->get('/creator/link-bio')
             ->assertStatus(200)
-            ->assertSee('Link Bio &amp; Landing Page Kreator', false);
+            ->assertSee('Landing Page Kreator')
+            ->assertDontSee('Lynk.id')
+            ->assertDontSee('Linktree');
 
-        // 2. Creator saves identity, theme, social links, product block, custom link, and Google Drive portfolio
+        // 2. Creator saves identity, theme, Banner Slide mode, social links, product block, custom link, and Google Drive portfolio
         Filament::setCurrentPanel(Filament::getPanel('creator'));
 
         Livewire::actingAs($creator)
@@ -70,6 +72,11 @@ class CreatorLinkBioTest extends TestCase
             ->set('tagline', 'Mentor Al-Qur\'an & Kreator Digital')
             ->set('about_me', 'Berbagi ilmu tajwid dan tadabbur secara praktis.')
             ->set('theme', 'emerald_islamic')
+            ->set('banner_mode', 'slider')
+            ->set('existingBannerSlides', [
+                'https://example.com/banner-slide-1.jpg',
+                'https://example.com/banner-slide-2.jpg',
+            ])
             ->set('is_published', true)
             ->set('socialLinks.instagram', 'https://instagram.com/syariefmaulana')
             ->set('socialLinks.youtube', 'https://youtube.com/@syariefmaulana')
@@ -107,11 +114,15 @@ class CreatorLinkBioTest extends TestCase
         $this->assertSame(3, $page->blocks()->count());
         $this->assertSame(0, $page->views_count);
 
-        // 3. Public /@syarief-maulana renders profile, socials, product, Drive portfolio, Creator Pixel, and increments views_count
+        // 3. Public /@syarief-maulana renders profile, banner carousel slides, SVG social icons, product, Drive portfolio, Creator Pixel, and increments views_count
         $this->flushSession();
         $this->get('/@syarief-maulana')
             ->assertStatus(200)
             ->assertSee('Ustadz Syarief Maulana')
+            ->assertSee('data-banner-carousel="true"', false)
+            ->assertSee('https://example.com/banner-slide-1.jpg')
+            ->assertSee('https://example.com/banner-slide-2.jpg')
+            ->assertSee('<svg', false)
             ->assertSee('https://instagram.com/syariefmaulana')
             ->assertSee('E-Book Tajwid Edisi Lengkap')
             ->assertSee('/products/ebook-panduan-tajwid-praktis')

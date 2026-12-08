@@ -40,14 +40,9 @@
 
     $brandName = app(\App\Services\SiteSettingService::class)->get('brand_name', 'My MIQANS');
     $socials = is_array($page->social_links) ? array_filter($page->social_links, fn ($v) => filled($v)) : [];
-    $socialLabels = [
-        'instagram' => ['Instagram', '📸'],
-        'tiktok' => ['TikTok', '🎵'],
-        'youtube' => ['YouTube', '▶️'],
-        'whatsapp' => ['WhatsApp', '💬'],
-        'linkedin' => ['LinkedIn', '💼'],
-        'website' => ['Website', '🌐'],
-    ];
+    $bannerSlides = $page->bannerSlideUrls();
+    $useSlider = ($page->banner_mode === 'slider' && count($bannerSlides) >= 2);
+    $singleBannerUrl = $page->banner_mode === 'slider' ? ($bannerSlides[0] ?? $page->bannerUrl()) : $page->bannerUrl();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -92,21 +87,45 @@
 </head>
 <body class="min-h-screen {{ $palette['page_bg'] }} antialiased py-6 sm:py-10 px-4">
     <main class="max-w-lg mx-auto rounded-[2rem] border shadow-2xl overflow-hidden {{ $palette['shell'] }}">
-        {{-- Header Banner --}}
-        <div class="h-36 sm:h-44 w-full relative overflow-hidden"
-             style="background: linear-gradient(135deg, #041428 0%, #0a2f5c 55%, #D4AF37 160%);">
-            @if($page->bannerUrl())
-                <img src="{{ $page->bannerUrl() }}" alt="{{ $page->display_name }}" class="w-full h-full object-cover">
-            @endif
-        </div>
+        {{-- Header Banner (Isolated z-0 + overflow-hidden; Supports Single & Carousel Slide) --}}
+        @if($useSlider)
+            <div class="relative z-0 h-40 sm:h-48 w-full overflow-hidden bg-[#041428]"
+                 data-banner-carousel="true"
+                 x-data="{ idx: 0, total: {{ count($bannerSlides) }}, init() { setInterval(() => { this.idx = (this.idx + 1) % this.total }, 4500); } }">
+                @foreach($bannerSlides as $sIdx => $slideUrl)
+                    <img src="{{ $slideUrl }}" alt="{{ $page->display_name }} Slide {{ $sIdx + 1 }}"
+                         x-show="idx === {{ $sIdx }}"
+                         x-transition.opacity.duration.500ms
+                         class="absolute inset-0 w-full h-full object-cover">
+                @endforeach
+                <button type="button" @click="idx = (idx - 1 + total) % total" aria-label="Slide sebelumnya"
+                        class="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white text-base font-bold transition">‹</button>
+                <button type="button" @click="idx = (idx + 1) % total" aria-label="Slide berikutnya"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white text-base font-bold transition">›</button>
+                <div class="absolute bottom-10 inset-x-0 z-10 flex justify-center gap-1.5">
+                    @foreach($bannerSlides as $sIdx => $slideUrl)
+                        <button type="button" @click="idx = {{ $sIdx }}"
+                                :class="idx === {{ $sIdx }} ? 'bg-[#D4AF37] w-5' : 'bg-white/60 w-2'"
+                                class="h-2 rounded-full transition-all"></button>
+                    @endforeach
+                </div>
+            </div>
+        @else
+            <div class="relative z-0 h-36 sm:h-44 w-full overflow-hidden"
+                 style="background: linear-gradient(135deg, #041428 0%, #0a2f5c 55%, #D4AF37 160%);">
+                @if($singleBannerUrl)
+                    <img src="{{ $singleBannerUrl }}" alt="{{ $page->display_name }}" class="w-full h-full object-cover">
+                @endif
+            </div>
+        @endif
 
-        {{-- Profile Identity --}}
-        <div class="px-6 pb-8 -mt-14 text-center space-y-3">
+        {{-- Profile Identity (relative z-20 OUTSIDE banner overflow-hidden so Avatar NEVER gets covered) --}}
+        <div class="relative z-20 px-6 pb-8 -mt-14 text-center space-y-3">
             @if($page->avatarUrl())
                 <img src="{{ $page->avatarUrl() }}" alt="{{ $page->display_name }}"
-                     class="w-24 h-24 rounded-full object-cover mx-auto ring-4 ring-[#D4AF37] shadow-xl">
+                     class="relative z-20 w-24 h-24 rounded-full object-cover mx-auto ring-4 ring-[#D4AF37] bg-[#041428] shadow-xl">
             @else
-                <div class="w-24 h-24 rounded-full mx-auto flex items-center justify-center text-2xl font-black bg-[#041428] text-[#F4D57B] ring-4 ring-[#D4AF37] shadow-xl">
+                <div class="relative z-20 w-24 h-24 rounded-full mx-auto flex items-center justify-center text-2xl font-black bg-[#041428] text-[#F4D57B] ring-4 ring-[#D4AF37] shadow-xl">
                     {{ $page->user?->initials() ?? mb_strtoupper(mb_substr($page->display_name, 0, 1)) }}
                 </div>
             @endif
@@ -128,15 +147,15 @@
                 </p>
             @endif
 
-            {{-- Social Media Icons Bar --}}
+            {{-- Social Media Icons Bar (Official Brand SVG Icons) --}}
             @if($socials !== [])
-                <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                     @foreach($socials as $sk => $sUrl)
-                        @php $meta = $socialLabels[$sk] ?? [ucfirst($sk), '🔗']; @endphp
                         <a href="{{ $sUrl }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border transition hover:scale-105 {{ $palette['card'] }}">
-                            <span>{{ $meta[1] }}</span>
-                            <span>{{ $meta[0] }}</span>
+                           title="{{ ucfirst($sk) }}"
+                           aria-label="{{ ucfirst($sk) }}"
+                           class="w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm transition hover:scale-110 {{ $palette['card'] }}">
+                            <x-creator-social-icon :platform="$sk" class="w-5 h-5" />
                         </a>
                     @endforeach
                 </div>

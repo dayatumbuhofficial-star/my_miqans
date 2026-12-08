@@ -23,9 +23,9 @@ class CreatorLinkBioPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLink;
 
-    protected static ?string $navigationLabel = 'Link Bio / Halaman Saya';
+    protected static ?string $navigationLabel = 'Landing Page Saya';
 
-    protected static ?string $title = 'Link Bio & Landing Page Kreator (ala Lynk.id)';
+    protected static ?string $title = 'Landing Page Kreator';
 
     protected static ?int $navigationSort = 2;
 
@@ -51,11 +51,19 @@ class CreatorLinkBioPage extends Page
 
     public ?string $existingBannerPath = null;
 
+    public string $banner_mode = 'single'; // 'single' or 'slider'
+
+    /** @var array<int, string> */
+    public array $existingBannerSlides = [];
+
     /** @var mixed */
     public $avatarUpload = null;
 
     /** @var mixed */
     public $bannerUpload = null;
+
+    /** @var array<int, mixed> */
+    public array $bannerSlideUploads = [];
 
     /** @var array<string, string> */
     public array $socialLinks = [
@@ -110,6 +118,8 @@ class CreatorLinkBioPage extends Page
         $this->views_count = (int) $page->views_count;
         $this->existingAvatarPath = $page->avatar_path;
         $this->existingBannerPath = $page->banner_path;
+        $this->banner_mode = (string) ($page->banner_mode ?: 'single');
+        $this->existingBannerSlides = is_array($page->banner_slides) ? array_values($page->banner_slides) : [];
 
         $savedSocial = is_array($page->social_links) ? $page->social_links : [];
         foreach (array_keys($this->socialLinks) as $k) {
@@ -176,6 +186,27 @@ class CreatorLinkBioPage extends Page
         $this->blocks = array_values($this->blocks);
     }
 
+    public function removeBannerSlide(int $index): void
+    {
+        unset($this->existingBannerSlides[$index]);
+        $this->existingBannerSlides = array_values($this->existingBannerSlides);
+    }
+
+    public function updatedBannerSlideUploads(): void
+    {
+        if (! is_array($this->bannerSlideUploads) || $this->bannerSlideUploads === []) {
+            return;
+        }
+
+        foreach ($this->bannerSlideUploads as $file) {
+            if ($file && method_exists($file, 'store')) {
+                $this->existingBannerSlides[] = $file->store('creator/banners', 'public');
+            }
+        }
+
+        $this->bannerSlideUploads = [];
+    }
+
     public function saveLinkBio(): void
     {
         /** @var User|null $user */
@@ -200,8 +231,10 @@ class CreatorLinkBioPage extends Page
             'tagline' => ['nullable', 'string', 'max:200'],
             'about_me' => ['nullable', 'string', 'max:3000'],
             'theme' => ['required', 'string', Rule::in(array_keys(CreatorPage::THEMES))],
+            'banner_mode' => ['required', 'string', Rule::in(['single', 'slider'])],
             'avatarUpload' => ['nullable', 'image', 'max:4096'],
             'bannerUpload' => ['nullable', 'image', 'max:6144'],
+            'bannerSlideUploads.*' => ['nullable', 'image', 'max:6144'],
             'blocks.*.title' => ['required', 'string', 'max:200'],
         ], [
             'slugInput.required' => 'Slug URL wajib diisi.',
@@ -223,6 +256,18 @@ class CreatorLinkBioPage extends Page
             $this->bannerUpload = null;
         }
 
+        if (is_array($this->bannerSlideUploads) && $this->bannerSlideUploads !== []) {
+            foreach ($this->bannerSlideUploads as $file) {
+                if ($file && method_exists($file, 'store')) {
+                    $this->existingBannerSlides[] = $file->store('creator/banners', 'public');
+                }
+            }
+            $this->bannerSlideUploads = [];
+        }
+
+        $cleanSlides = array_values(array_filter($this->existingBannerSlides, fn ($p) => is_string($p) && trim($p) !== ''));
+        $this->existingBannerSlides = $cleanSlides;
+
         $cleanSocials = collect($this->socialLinks)
             ->map(fn ($v) => trim((string) $v))
             ->filter(fn ($v) => $v !== '')
@@ -237,6 +282,8 @@ class CreatorLinkBioPage extends Page
                 'about_me' => filled($this->about_me) ? trim($this->about_me) : null,
                 'avatar_path' => $avatarPath,
                 'banner_path' => $bannerPath,
+                'banner_mode' => $this->banner_mode,
+                'banner_slides' => $cleanSlides,
                 'theme' => $this->theme,
                 'social_links' => $cleanSocials,
                 'is_published' => $this->is_published,
@@ -273,7 +320,7 @@ class CreatorLinkBioPage extends Page
         $this->blockThumbUploads = [];
 
         Notification::make()
-            ->title('Link Bio Kreator Berhasil Disimpan!')
+            ->title('Landing Page Kreator Berhasil Disimpan!')
             ->body('Halaman publik Anda siap diakses di ' . $page->publicUrl())
             ->success()
             ->send();
@@ -312,12 +359,21 @@ class CreatorLinkBioPage extends Page
                 : asset('storage/' . ltrim($this->existingBannerPath, '/'));
         }
 
+        $bannerSlidePreviewUrls = collect($this->existingBannerSlides)
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->map(fn (string $p): string => (str_starts_with($p, 'http://') || str_starts_with($p, 'https://'))
+                ? $p
+                : asset('storage/' . ltrim($p, '/')))
+            ->values()
+            ->all();
+
         return [
             'publicUrl' => url('/@' . ($this->slugInput ?: 'kreator')),
             'myProducts' => $myProducts,
             'productsById' => $productsById,
             'avatarPreviewUrl' => $avatarPreviewUrl,
             'bannerPreviewUrl' => $bannerPreviewUrl,
+            'bannerSlidePreviewUrls' => $bannerSlidePreviewUrls,
         ];
     }
 }

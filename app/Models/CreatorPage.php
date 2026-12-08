@@ -51,6 +51,8 @@ class CreatorPage extends Model
         'about_me',
         'avatar_path',
         'banner_path',
+        'banner_mode',
+        'banner_slides',
         'theme',
         'social_links',
         'is_published',
@@ -60,6 +62,7 @@ class CreatorPage extends Model
     protected function casts(): array
     {
         return [
+            'banner_slides' => 'array',
             'social_links' => 'array',
             'is_published' => 'boolean',
             'views_count' => 'integer',
@@ -113,6 +116,24 @@ class CreatorPage extends Model
         }
 
         return asset('storage/' . ltrim($this->banner_path, '/'));
+    }
+
+    /**
+     * Public URLs for all configured banner slides.
+     *
+     * @return array<int, string>
+     */
+    public function bannerSlideUrls(): array
+    {
+        $slides = is_array($this->banner_slides) ? $this->banner_slides : [];
+
+        return collect($slides)
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->map(fn (string $p): string => (str_starts_with($p, 'http://') || str_starts_with($p, 'https://'))
+                ? $p
+                : asset('storage/' . ltrim($p, '/')))
+            ->values()
+            ->all();
     }
 
     public static function generateUniqueSlug(string $seed, ?int $ignoreId = null): string
