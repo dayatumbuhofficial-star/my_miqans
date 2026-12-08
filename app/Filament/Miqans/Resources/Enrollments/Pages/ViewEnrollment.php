@@ -3,6 +3,7 @@
 namespace App\Filament\Miqans\Resources\Enrollments\Pages;
 
 use App\Filament\Miqans\Resources\Enrollments\EnrollmentResource;
+use App\Models\AcademicCalendarEvent;
 use App\Models\Attendance;
 use App\Models\Enrollment;
 use App\Models\Exam;
@@ -192,6 +193,34 @@ class ViewEnrollment extends ViewRecord
                     'anchor' => 'exam-' . $exam->id,
                     'url' => $exam->type === 'quiz' ? route('miqans.exams.quiz.show', $exam) : null,
                 ];
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('academic_calendar_events')) {
+                $academicEvents = AcademicCalendarEvent::query()
+                    ->where(function ($q) use ($enrollment): void {
+                        $q->whereNull('batch_id');
+                        if ($enrollment->batch_id) {
+                            $q->orWhere('batch_id', $enrollment->batch_id);
+                        }
+                    })
+                    ->orderBy('event_date', 'asc')
+                    ->get();
+
+                foreach ($academicEvents as $acEvent) {
+                    if (! $acEvent->event_date) {
+                        continue;
+                    }
+                    $calendarEvents[] = [
+                        'date' => $acEvent->event_date->format('Y-m-d'),
+                        'time' => $acEvent->start_time ? substr((string) $acEvent->start_time, 0, 5) . ' WIB' : 'Sepanjang Hari',
+                        'type' => $acEvent->event_type === 'spp_reminder' ? 'spp' : ($acEvent->event_type === 'exam_uas' ? 'exam' : 'academic'),
+                        'title' => $acEvent->title,
+                        'meta' => $acEvent->typeLabel() . (filled($acEvent->description) ? ' • ' . $acEvent->description : ''),
+                        'is_open' => false,
+                        'anchor' => null,
+                        'url' => $acEvent->event_type === 'spp_reminder' ? url('/miqans/billing-invoices') : null,
+                    ];
+                }
             }
         }
 
