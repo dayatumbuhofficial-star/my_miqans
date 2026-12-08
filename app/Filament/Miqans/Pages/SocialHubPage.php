@@ -7,6 +7,7 @@ use App\Models\SocialPostComment;
 use App\Models\SocialPostLike;
 use App\Models\User;
 use App\Models\UserFollow;
+use App\Services\Notifications\MiqansUnreadBadgeService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -50,6 +51,30 @@ class SocialHubPage extends Page
 
     /** @var array<int, bool> */
     public array $openComments = [];
+
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return null;
+        }
+
+        return MiqansUnreadBadgeService::formatBadge(
+            app(MiqansUnreadBadgeService::class)->unreadSocialHubCount($user)
+        );
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public function mount(): void
+    {
+        if ($user = Auth::user()) {
+            app(MiqansUnreadBadgeService::class)->markSocialHubSeen($user);
+        }
+    }
 
     public function setTab(string $tab): void
     {

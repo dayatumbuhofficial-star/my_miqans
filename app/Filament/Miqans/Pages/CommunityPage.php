@@ -6,6 +6,7 @@ use App\Filament\Concerns\InteractsWithCommunityChat;
 use App\Models\CommunityGroup;
 use App\Models\User;
 use App\Services\CommunityMembershipService;
+use App\Services\Notifications\MiqansUnreadBadgeService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -28,6 +29,23 @@ class CommunityPage extends Page
 
     protected string $view = 'filament.miqans.pages.community-page';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return null;
+        }
+
+        return MiqansUnreadBadgeService::formatBadge(
+            app(MiqansUnreadBadgeService::class)->unreadCommunityCount($user)
+        );
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
     public function mount(CommunityMembershipService $membershipService): void
     {
         /** @var User|null $user */
@@ -43,6 +61,10 @@ class CommunityPage extends Page
             $this->activeGroupId = (int) $requestedGroupId;
         } else {
             $this->activeGroupId = $this->availableGroups()->first()?->id;
+        }
+
+        if ($user && $this->activeGroupId) {
+            app(MiqansUnreadBadgeService::class)->markCommunityGroupRead($user, $this->activeGroupId);
         }
     }
 

@@ -43,6 +43,10 @@ class MiqansPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString('<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#061E3A">')
             )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): string => \Illuminate\Support\Facades\Blade::render('@livewire(\App\Livewire\MiqansNavBadgePoller::class)')
+            )
             ->topNavigation()
             ->databaseNotifications()
             ->globalSearch(false)

@@ -4,6 +4,7 @@ namespace App\Filament\Miqans\Resources\BillingInvoices;
 
 use App\Filament\Miqans\Resources\BillingInvoices\Pages\ListBillingInvoices;
 use App\Models\BillingInvoice;
+use App\Services\Notifications\MiqansUnreadBadgeService;
 use BackedEnum;
 use UnitEnum;
 use Filament\Actions\Action;
@@ -35,6 +36,23 @@ class BillingInvoiceResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'invoice_number';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return null;
+        }
+
+        return MiqansUnreadBadgeService::formatBadge(
+            app(MiqansUnreadBadgeService::class)->unpaidSppCount($user)
+        );
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
 
     public static function canCreate(): bool
     {

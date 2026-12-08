@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Pages;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
+use App\Models\Batch;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -169,6 +170,7 @@ class PageResource extends Resource
                                         'cta_button' => '🔘 Tombol CTA',
                                         'lead_form' => '📩 Form / Lead Capture',
                                         'affiliate_registration_form' => '🤝 Form Pendaftaran Affiliate',
+                                        'spp_reregistration' => '💳 Bayar SPP & Pendaftaran Ulang',
                                         'pricing_table' => '💳 Tabel Harga / Paket',
                                         'countdown_timer' => '⏳ Countdown Promo',
                                         'mentor_showcase' => '👨‍🏫 Showcase Mentor & Kreator',
@@ -194,6 +196,7 @@ class PageResource extends Resource
                                                         'cta_button' => 'Tombol CTA (Smart Link)',
                                                         'lead_form' => 'Form / Lead Capture (Leads Umum)',
                                                         'affiliate_registration_form' => 'Form Pendaftaran Affiliate',
+                                                        'spp_reregistration' => 'Bayar SPP & Pendaftaran Ulang',
                                                         'pricing_table' => 'Tabel Harga / Paket',
                                                         'countdown_timer' => 'Countdown Promo (Real-Time)',
                                                         'mentor_showcase' => 'Showcase Mentor & Kreator',
@@ -480,6 +483,63 @@ class PageResource extends Resource
                                                             ->label('Pesan Sukses')
                                                             ->default('Pendaftaran Affiliate Anda berhasil dikirim (status Pending) dan sedang menunggu persetujuan Admin.'),
                                                     ]),
+                                                ],
+
+                                                'spp_reregistration' => [
+                                                    Select::make('settings.mode')
+                                                        ->label('Mode Widget')
+                                                        ->options([
+                                                            'both' => 'Bayar SPP & Daftar Ulang (Keduanya)',
+                                                            'spp_only' => 'Khusus Bayar SPP Bulanan',
+                                                            'reregistration_only' => 'Khusus Pendaftaran Ulang',
+                                                        ])
+                                                        ->default('both')
+                                                        ->live()
+                                                        ->required(),
+                                                    TextInput::make('settings.title')
+                                                        ->label('Judul Section')
+                                                        ->default('Layanan Bayar SPP & Pendaftaran Ulang MIQANS')
+                                                        ->required(),
+                                                    Textarea::make('settings.subtitle')
+                                                        ->label('Subjudul / Keterangan')
+                                                        ->rows(2)
+                                                        ->default('Cek tagihan SPP bulanan secara instan menggunakan NIM, No. WhatsApp, atau Email, atau lakukan pendaftaran ulang program lanjutan.'),
+                                                    Grid::make(2)->schema([
+                                                        TextInput::make('settings.spp_button_text')
+                                                            ->label('Teks Tombol Cek SPP')
+                                                            ->default('Cek Tagihan SPP'),
+                                                        TextInput::make('settings.rereg_button_text')
+                                                            ->label('Teks Tombol Daftar Ulang')
+                                                            ->default('Kirim Pendaftaran Ulang'),
+                                                    ]),
+                                                    Grid::make(2)->schema([
+                                                        Select::make('settings.target_batch_id')
+                                                            ->label('Batch Tujuan Pendaftaran Ulang (Opsional)')
+                                                            ->searchable()
+                                                            ->preload()
+                                                            ->options(fn (): array => Batch::with('product')
+                                                                ->orderByDesc('id')
+                                                                ->get()
+                                                                ->mapWithKeys(fn (Batch $b): array => [
+                                                                    $b->id => "{$b->name} — " . ($b->product?->name ?? 'Intensive'),
+                                                                ])
+                                                                ->all())
+                                                            ->visible(fn ($get): bool => ($get('settings.mode') ?? 'both') !== 'spp_only'),
+                                                        Select::make('settings.target_product_id')
+                                                            ->label('Program Tujuan Pendaftaran Ulang (Opsional)')
+                                                            ->searchable()
+                                                            ->preload()
+                                                            ->options(fn (): array => Product::active()
+                                                                ->where('approval_status', 'approved')
+                                                                ->orderBy('name')
+                                                                ->pluck('name', 'id')
+                                                                ->all())
+                                                            ->visible(fn ($get): bool => ($get('settings.mode') ?? 'both') !== 'spp_only'),
+                                                    ]),
+                                                    Textarea::make('settings.payment_instructions')
+                                                        ->label('Catatan / Instruksi Pembayaran (Opsional)')
+                                                        ->rows(2)
+                                                        ->placeholder('Pembayaran mendukung Virtual Account, QRIS, E-Wallet, dan Transfer Bank Manual.'),
                                                 ],
 
                                                 'pricing_table' => [

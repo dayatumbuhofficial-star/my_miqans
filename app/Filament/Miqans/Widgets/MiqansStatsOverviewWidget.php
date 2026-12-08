@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamSubmission;
 use App\Models\StudentGrade;
+use App\Services\Notifications\MiqansUnreadBadgeService;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Auth;
@@ -98,6 +99,33 @@ class MiqansStatsOverviewWidget extends StatsOverviewWidget
                 ->description('Total: Rp ' . number_format($unpaidTotal, 0, ',', '.'))
                 ->color($unpaidCount > 0 ? 'danger' : 'success')
                 ->url(url('/miqans/billing-invoices')),
+
+            ...$this->communityAndSocialStats(),
+        ];
+    }
+
+    /**
+     * @return array<int, Stat>
+     */
+    protected function communityAndSocialStats(): array
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return [];
+        }
+
+        $counts = app(MiqansUnreadBadgeService::class)->countsFor($user);
+
+        return [
+            Stat::make('Komunitas & Grup Chat', $counts['community'] > 0 ? $counts['community'] . ' Pesan Baru' : 'Semua Terbaca')
+                ->description($counts['community'] > 0 ? 'Ada pesan baru yang belum dibaca' : 'Tidak ada pesan baru')
+                ->color($counts['community'] > 0 ? 'danger' : 'success')
+                ->url(url('/miqans/community')),
+
+            Stat::make('Sosial Hub MIQANS', $counts['social_hub'] > 0 ? $counts['social_hub'] . ' Pembaruan Baru' : 'Up to Date')
+                ->description($counts['social_hub'] > 0 ? 'Postingan atau interaksi baru menanti' : 'Belum ada pembaruan baru')
+                ->color($counts['social_hub'] > 0 ? 'danger' : 'info')
+                ->url(url('/miqans/social-hub')),
         ];
     }
 }

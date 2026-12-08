@@ -242,3 +242,15 @@
 .fi-btn:hover {
     transform: translateY(-1px);
 }
+
+
+/* WhatsApp-style Red Pill Notification Badges in /miqans Topbar */
+.fi-topbar .fi-badge.fi-color-danger {
+    background-color: #EF4444 !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    font-size: 0.68rem !important;
+    min-width: 1.25rem;
+    padding: 0.1rem 0.42rem !important;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
+}

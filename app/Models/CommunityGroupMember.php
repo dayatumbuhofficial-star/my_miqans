@@ -15,12 +15,14 @@ class CommunityGroupMember extends Model
         'user_id',
         'role',
         'joined_at',
+        'last_read_at',
     ];
 
     protected function casts(): array
     {
         return [
             'joined_at' => 'datetime',
+            'last_read_at' => 'datetime',
         ];
     }
 

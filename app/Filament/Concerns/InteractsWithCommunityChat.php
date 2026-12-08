@@ -30,6 +30,10 @@ trait InteractsWithCommunityChat
         if ($groups->contains('id', $groupId)) {
             $this->activeGroupId = $groupId;
             $this->reset(['messageBody', 'sharedProductId', 'attachment']);
+
+            if ($user = Auth::user()) {
+                app(\App\Services\Notifications\MiqansUnreadBadgeService::class)->markCommunityGroupRead($user, $groupId);
+            }
         }
     }
 

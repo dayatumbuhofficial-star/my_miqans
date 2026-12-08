@@ -3,9 +3,14 @@
         <div class="rounded-2xl border-2 border-[#D4AF37]/60 bg-amber-50/70 dark:bg-[#061E3A] p-5 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h3 class="text-base font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
-                        🔔 Pengingat Tagihan SPP Belum Lunas
-                    </h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
+                            🔔 Pengingat Tagihan SPP Belum Lunas
+                        </h3>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-600 text-white shadow-sm">
+                            {{ $invoices->count() }} Menunggu Pembayaran
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-600 dark:text-slate-300">
                         Segera selesaikan tagihan SPP berikut agar akses belajar tetap lancar.
                     </p>

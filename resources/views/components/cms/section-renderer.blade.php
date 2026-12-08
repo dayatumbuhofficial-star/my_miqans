@@ -33,6 +33,9 @@
             @case('affiliate_registration_form')
                 <x-cms.widgets.affiliate-registration-form :widget="$widget" :page="$page" />
                 @break
+            @case('spp_reregistration')
+                <x-cms.widgets.spp-reregistration :widget="$widget" :page="$page" />
+                @break
             @case('pricing_table')
                 <x-cms.widgets.pricing-table :widget="$widget" />
                 @break

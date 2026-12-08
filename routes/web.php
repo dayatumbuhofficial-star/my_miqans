@@ -85,6 +85,14 @@ Route::post('/affiliate/register-cms', [\App\Http\Controllers\LeadSubmissionCont
     ->middleware('throttle:20,1')
     ->name('affiliate.register.cms');
 
+// CMS Widget: Bayar SPP Bulanan Lookup & Pendaftaran Ulang
+Route::post('/cms/spp-lookup', [\App\Http\Controllers\SppReregistrationController::class, 'lookupSpp'])
+    ->middleware('throttle:30,1')
+    ->name('cms.spp.lookup');
+Route::post('/cms/reregistration', [\App\Http\Controllers\SppReregistrationController::class, 'submitReregistration'])
+    ->middleware('throttle:20,1')
+    ->name('cms.reregistration.submit');
+
 // Notification Open & Click Analytics Trackers
 Route::get('/n/open/{token}', [\App\Http\Controllers\PushNotificationController::class, 'trackOpen'])->name('notifications.track.open');
 Route::get('/n/click/{token}', [\App\Http\Controllers\PushNotificationController::class, 'trackClick'])->name('notifications.track.click');
