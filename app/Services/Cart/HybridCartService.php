@@ -369,6 +369,57 @@ class HybridCartService
     }
 
     /**
+     * Calculate eligible subtotal in the current cart for a creator-scoped or product-scoped coupon.
+     */
+    public function eligibleSubtotalForCoupon(Coupon $coupon): float
+    {
+        $hasCreatorScope = filled($coupon->creator_id);
+        $allowedIds = is_array($coupon->applicable_product_ids)
+            ? array_values(array_filter(array_map('intval', $coupon->applicable_product_ids)))
+            : [];
+
+        if (! $hasCreatorScope && $allowedIds === []) {
+            return $this->subtotal();
+        }
+
+        $items = $this->items();
+        if ($items === []) {
+            return 0.0;
+        }
+
+        $productIds = collect($items)->pluck('product_id')->filter()->unique()->values()->all();
+        $productsById = Product::whereIn('id', $productIds)->get()->keyBy('id');
+
+        $eligible = 0.0;
+        foreach ($items as $item) {
+            $pid = (int) ($item['product_id'] ?? 0);
+            $prod = $productsById->get($pid);
+            if (! $prod) {
+                continue;
+            }
+            if ($hasCreatorScope && (int) $prod->creator_id !== (int) $coupon->creator_id) {
+                continue;
+            }
+            if ($allowedIds !== [] && ! in_array($pid, $allowedIds, true)) {
+                continue;
+            }
+            $eligible += (float) ($item['unit_price'] ?? 0) * max(1, (int) ($item['quantity'] ?? 1));
+        }
+
+        return round($eligible, 2);
+    }
+
+    public function isCouponEligibleForCart(Coupon $coupon): bool
+    {
+        $hasScope = filled($coupon->creator_id) || (is_array($coupon->applicable_product_ids) && count($coupon->applicable_product_ids) > 0);
+        if (! $hasScope) {
+            return true;
+        }
+
+        return $this->eligibleSubtotalForCoupon($coupon) > 0;
+    }
+
+    /**
      * Calculate discount amount for a given subtotal and coupon.
      */
     public function calculateDiscount(float $subtotal, ?Coupon $coupon): float
@@ -377,13 +428,20 @@ class HybridCartService
             return 0.0;
         }
 
+        $hasScope = filled($coupon->creator_id) || (is_array($coupon->applicable_product_ids) && count($coupon->applicable_product_ids) > 0);
+        $base = $hasScope ? min($subtotal, $this->eligibleSubtotalForCoupon($coupon)) : $subtotal;
+
+        if ($base <= 0) {
+            return 0.0;
+        }
+
         if ($coupon->discount_type === 'percent') {
-            $discount = round($subtotal * ((float) $coupon->discount_value / 100), 2);
+            $discount = round($base * ((float) $coupon->discount_value / 100), 2);
         } else {
             $discount = (float) $coupon->discount_value;
         }
 
-        return min($subtotal, max(0.0, $discount));
+        return min($base, max(0.0, $discount));
     }
 
     /**

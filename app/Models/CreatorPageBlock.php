@@ -16,6 +16,7 @@ class CreatorPageBlock extends Model
         'portfolio' => 'Portofolio & Karya (Google Drive / PDF / Web)',
         'about_card' => 'Blok Tentang / Highlight Jasa',
         'video_embed' => 'Embed Video YouTube',
+        'banner_slide' => 'Banner Slide (Carousel Multi-Gambar)',
     ];
 
     protected $fillable = [
@@ -27,6 +28,7 @@ class CreatorPageBlock extends Model
         'product_id',
         'thumbnail_path',
         'badge_text',
+        'meta',
         'is_active',
         'sort_order',
     ];
@@ -34,6 +36,7 @@ class CreatorPageBlock extends Model
     protected function casts(): array
     {
         return [
+            'meta' => 'array',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

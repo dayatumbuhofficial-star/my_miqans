@@ -54,9 +54,15 @@ class CreatorPage extends Model
         'banner_mode',
         'banner_slides',
         'theme',
+        'custom_styles',
         'social_links',
         'is_published',
         'show_full_catalog',
+        'shop_name',
+        'shop_banner_path',
+        'shop_description',
+        'shop_accent_color',
+        'shop_featured_product_ids',
         'views_count',
     ];
 
@@ -64,7 +70,9 @@ class CreatorPage extends Model
     {
         return [
             'banner_slides' => 'array',
+            'custom_styles' => 'array',
             'social_links' => 'array',
+            'shop_featured_product_ids' => 'array',
             'is_published' => 'boolean',
             'show_full_catalog' => 'boolean',
             'views_count' => 'integer',
@@ -92,6 +100,51 @@ class CreatorPage extends Model
     public function publicUrl(): string
     {
         return url('/@' . $this->slug);
+    }
+
+    public function shopUrl(): string
+    {
+        return url('/toko/' . $this->slug);
+    }
+
+    public function shopBannerUrl(): ?string
+    {
+        if (filled($this->shop_banner_path)) {
+            if (str_starts_with($this->shop_banner_path, 'http://') || str_starts_with($this->shop_banner_path, 'https://')) {
+                return $this->shop_banner_path;
+            }
+
+            return asset('storage/' . ltrim($this->shop_banner_path, '/'));
+        }
+
+        return $this->bannerUrl();
+    }
+
+    /**
+     * Resolved custom styles merged with clean defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedCustomStyles(): array
+    {
+        $defaults = [
+            'use_custom' => false,
+            'bg_type' => 'solid', // 'solid', 'gradient', 'image'
+            'bg_color' => '#041428',
+            'bg_gradient_from' => '#041428',
+            'bg_gradient_to' => '#0a2f5c',
+            'bg_image_path' => null,
+            'card_bg_color' => '#08264A',
+            'text_color' => '#FFFFFF',
+            'button_bg_color' => '#D4AF37',
+            'button_text_color' => '#041428',
+            'button_radius' => 'rounded-xl', // 'rounded-none', 'rounded-xl', 'rounded-full'
+            'button_style' => 'solid', // 'solid', 'outline'
+        ];
+
+        $saved = is_array($this->custom_styles) ? $this->custom_styles : [];
+
+        return array_merge($defaults, $saved);
     }
 
     public function avatarUrl(): ?string

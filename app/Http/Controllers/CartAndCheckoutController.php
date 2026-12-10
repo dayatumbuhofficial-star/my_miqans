@@ -207,6 +207,12 @@ class CartAndCheckoutController extends Controller
             return redirect()->route('checkout.index')->with('error', 'Kupon ini khusus untuk Alumni MIQANS.');
         }
 
+        if (! $cart->isCouponEligibleForCart($coupon)) {
+            session()->forget(HybridCartService::SESSION_COUPON_KEY);
+
+            return redirect()->route('checkout.index')->with('error', 'Kupon promo ini hanya berlaku untuk produk digital dari kreator terkait.');
+        }
+
         session([HybridCartService::SESSION_COUPON_KEY => $coupon->code]);
 
         return redirect()->route('checkout.index')->with('success', "Kupon promo '{$coupon->code}' berhasil diterapkan!");

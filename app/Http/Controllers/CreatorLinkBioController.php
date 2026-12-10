@@ -52,4 +52,63 @@ class CreatorLinkBioController extends Controller
             'creatorProducts' => $creatorProducts,
         ]);
     }
+
+    /**
+     * Render public Creator Marketplace Storefront (/toko/{slug}).
+     */
+    public function showShop(string $slug, Request $request): View
+    {
+        $page = CreatorPage::query()
+            ->where('slug', $slug)
+            ->where('is_published', true)
+            ->with('user')
+            ->firstOrFail();
+
+        $sessionKey = 'creator_shop_viewed_' . $page->id;
+        if (! $request->session()->has($sessionKey)) {
+            $page->increment('views_count');
+            $request->session()->put($sessionKey, true);
+        }
+
+        $creatorPixels = CreatorPixel::activeForCreatorIds([$page->user_id]);
+
+        $featuredIds = is_array($page->shop_featured_product_ids)
+            ? array_values(array_filter(array_map('intval', $page->shop_featured_product_ids)))
+            : [];
+
+        $products = Product::query()
+            ->with(['category', 'activeVariants'])
+            ->withCount('learningSessions')
+            ->where('creator_id', $page->user_id)
+            ->where('type', 'digital_product')
+            ->where('is_active', true)
+            ->where('approval_status', 'approved')
+            ->latest()
+            ->get();
+
+        // Compute paid sales per product for "Terlaris" sorting & Total Siswa stat
+        $salesByProduct = \App\Models\OrderItem::query()
+            ->whereIn('product_id', $products->pluck('id'))
+            ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid'))
+            ->selectRaw('product_id, SUM(quantity) as sold_qty')
+            ->groupBy('product_id')
+            ->pluck('sold_qty', 'product_id')
+            ->all();
+
+        $totalStudents = (int) array_sum($salesByProduct);
+
+        // Put featured products first
+        $sortedProducts = $products->sortByDesc(function (Product $p) use ($featuredIds): int {
+            return in_array($p->id, $featuredIds, true) ? 1 : 0;
+        })->values();
+
+        return view('creator.shop', [
+            'page' => $page,
+            'creatorPixels' => $creatorPixels,
+            'products' => $sortedProducts,
+            'salesByProduct' => $salesByProduct,
+            'featuredIds' => $featuredIds,
+            'totalStudents' => $totalStudents,
+        ]);
+    }
 }

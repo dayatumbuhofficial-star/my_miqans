@@ -28,6 +28,7 @@ class Product extends Model
         'description',
         'thumbnail',
         'price',
+        'compare_at_price',
         'has_monthly_billing',
         'monthly_fee',
         'billing_months',
@@ -49,6 +50,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'compare_at_price' => 'decimal:2',
             'has_monthly_billing' => 'boolean',
             'monthly_fee' => 'decimal:2',
             'billing_months' => 'integer',
@@ -113,6 +115,21 @@ class Product extends Model
     public function getParentTypeLabelAttribute(): string
     {
         return static::parentTypeLabel($this->type);
+    }
+
+    /**
+     * Discount percentage calculated from compare_at_price vs price (0 if no promo).
+     */
+    public function discountPercent(): int
+    {
+        $compare = (float) ($this->compare_at_price ?? 0);
+        $price = (float) $this->price;
+
+        if ($compare <= 0 || $compare <= $price) {
+            return 0;
+        }
+
+        return (int) round((($compare - $price) / $compare) * 100);
     }
 
     /**

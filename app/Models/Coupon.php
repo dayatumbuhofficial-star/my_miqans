@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Coupon extends Model
@@ -11,6 +12,7 @@ class Coupon extends Model
     use HasFactory;
 
     protected $fillable = [
+        'creator_id',
         'code',
         'discount_type',
         'discount_value',
@@ -20,6 +22,7 @@ class Coupon extends Model
         'valid_until',
         'is_active',
         'is_alumni_only',
+        'applicable_product_ids',
     ];
 
     protected function casts(): array
@@ -32,7 +35,13 @@ class Coupon extends Model
             'valid_until' => 'datetime',
             'is_active' => 'boolean',
             'is_alumni_only' => 'boolean',
+            'applicable_product_ids' => 'array',
         ];
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
     }
 
     public function orders(): HasMany

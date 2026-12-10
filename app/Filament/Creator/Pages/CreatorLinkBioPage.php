@@ -23,13 +23,15 @@ class CreatorLinkBioPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLink;
 
-    protected static ?string $navigationLabel = 'Landing Page Saya';
+    protected static ?string $navigationLabel = 'Landing Page & Toko';
 
-    protected static ?string $title = 'Landing Page Kreator';
+    protected static ?string $title = 'Landing Page Kreator & Desain Toko';
 
     protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.creator.pages.creator-link-bio-page';
+
+    public string $activeTab = 'landing'; // 'landing' or 'shop'
 
     public ?int $creatorPageId = null;
 
@@ -53,19 +55,52 @@ class CreatorLinkBioPage extends Page
 
     public ?string $existingBannerPath = null;
 
-    public string $banner_mode = 'single'; // 'single' or 'slider'
+    // Legacy banner_mode & slides kept for backward compatibility with existing records/tests
+    public string $banner_mode = 'single';
 
     /** @var array<int, string> */
     public array $existingBannerSlides = [];
+
+    // Full Visual Customization (Background, Card, Text, Button Colors & Shapes)
+    /** @var array<string, mixed> */
+    public array $customStyles = [
+        'use_custom' => false,
+        'bg_type' => 'solid',
+        'bg_color' => '#041428',
+        'bg_gradient_from' => '#041428',
+        'bg_gradient_to' => '#0a2f5c',
+        'bg_image_path' => null,
+        'card_bg_color' => '#08264A',
+        'text_color' => '#FFFFFF',
+        'button_bg_color' => '#D4AF37',
+        'button_text_color' => '#041428',
+        'button_radius' => 'rounded-xl',
+        'button_style' => 'solid',
+    ];
+
+    /** @var mixed */
+    public $bgImageUpload = null;
+
+    // Tab 2: Desain Toko Kreator (/toko/{slug})
+    public string $shop_name = '';
+
+    public ?string $existingShopBannerPath = null;
+
+    /** @var mixed */
+    public $shopBannerUpload = null;
+
+    public string $shop_description = '';
+
+    public string $shop_accent_color = '#D4AF37';
+
+    /** @var array<int, int|string> */
+    public array $shop_featured_product_ids = [];
 
     /** @var mixed */
     public $avatarUpload = null;
 
     /** @var mixed */
     public $bannerUpload = null;
-
-    /** @var array<int, mixed> */
-    public array $bannerSlideUploads = [];
 
     /** @var array<string, string> */
     public array $socialLinks = [
@@ -83,6 +118,9 @@ class CreatorLinkBioPage extends Page
     /** @var array<int, mixed> */
     public array $blockThumbUploads = [];
 
+    /** @var array<int, array<int, mixed>> */
+    public array $blockSlideUploads = [];
+
     public static function canAccess(): bool
     {
         return Auth::check();
@@ -96,19 +134,8 @@ class CreatorLinkBioPage extends Page
             return;
         }
 
-        $page = CreatorPage::with('blocks')->firstOrCreate(
-            ['user_id' => $user->id],
-            [
-                'slug' => CreatorPage::generateUniqueSlug($user->name ?: 'kreator-' . $user->id),
-                'display_name' => $user->name,
-                'tagline' => $user->creator_specialty ?: 'Kreator & Tutor Digital MIQA',
-                'about_me' => $user->creator_bio ?: '',
-                'avatar_path' => $user->avatar_path,
-                'theme' => 'navy_gold',
-                'social_links' => [],
-                'is_published' => true,
-            ]
-        );
+        $page = CreatorPage::ensureForUser($user);
+        $page->load('blocks');
 
         $this->creatorPageId = $page->id;
         $this->slugInput = $page->slug;
@@ -123,6 +150,15 @@ class CreatorLinkBioPage extends Page
         $this->existingBannerPath = $page->banner_path;
         $this->banner_mode = (string) ($page->banner_mode ?: 'single');
         $this->existingBannerSlides = is_array($page->banner_slides) ? array_values($page->banner_slides) : [];
+        $this->customStyles = $page->resolvedCustomStyles();
+
+        $this->shop_name = (string) ($page->shop_name ?: ('Toko ' . $page->display_name));
+        $this->existingShopBannerPath = $page->shop_banner_path;
+        $this->shop_description = (string) ($page->shop_description ?: $page->about_me);
+        $this->shop_accent_color = (string) ($page->shop_accent_color ?: '#D4AF37');
+        $this->shop_featured_product_ids = is_array($page->shop_featured_product_ids)
+            ? array_values(array_map('strval', $page->shop_featured_product_ids))
+            : [];
 
         $savedSocial = is_array($page->social_links) ? $page->social_links : [];
         foreach (array_keys($this->socialLinks) as $k) {
@@ -138,6 +174,7 @@ class CreatorLinkBioPage extends Page
             'product_id' => $b->product_id ? (string) $b->product_id : '',
             'thumbnail_path' => $b->thumbnail_path,
             'badge_text' => (string) ($b->badge_text ?? ''),
+            'meta' => is_array($b->meta) ? $b->meta : [],
             'is_active' => (bool) $b->is_active,
         ])->values()->all();
     }
@@ -149,11 +186,12 @@ class CreatorLinkBioPage extends Page
         }
 
         $defaults = match ($type) {
-            'product' => ['title' => 'Produk Digital Unggulan', 'subtitle' => 'Akses materi selamanya & update berkala', 'badge_text' => 'Best Seller'],
-            'portfolio' => ['title' => 'Portofolio Karya Terbaik', 'subtitle' => 'Lihat kumpulan karya & dokumen di Google Drive', 'badge_text' => 'Google Drive'],
-            'about_card' => ['title' => 'Tentang & Layanan Saya', 'subtitle' => 'Tersedia untuk mentoring, kolaborasi, dan pelatihan.', 'badge_text' => 'Highlight'],
-            'video_embed' => ['title' => 'Video Perkenalan & Trailer Kelas', 'subtitle' => 'Tonton cuplikan singkat materi pembelajaran', 'badge_text' => 'YouTube'],
-            default => ['title' => 'Kunjungi Tautan Saya', 'subtitle' => 'Klik untuk informasi selengkapnya', 'badge_text' => ''],
+            'product' => ['title' => 'Produk Digital Unggulan', 'subtitle' => 'Akses materi selamanya & update berkala', 'badge_text' => 'Best Seller', 'meta' => ['layout' => 'large_card']],
+            'portfolio' => ['title' => 'Portofolio Karya Terbaik', 'subtitle' => 'Lihat kumpulan karya & dokumen di Google Drive', 'badge_text' => 'Google Drive', 'meta' => []],
+            'about_card' => ['title' => 'Tentang & Layanan Saya', 'subtitle' => 'Tersedia untuk mentoring, kolaborasi, dan pelatihan.', 'badge_text' => 'Highlight', 'meta' => []],
+            'video_embed' => ['title' => 'Video Perkenalan & Trailer Kelas', 'subtitle' => 'Tonton cuplikan singkat materi pembelajaran', 'badge_text' => 'YouTube', 'meta' => []],
+            'banner_slide' => ['title' => 'Promo & Highlight Banner Slide', 'subtitle' => '', 'badge_text' => 'Slide', 'meta' => ['slides' => []]],
+            default => ['title' => 'Kunjungi Tautan Saya', 'subtitle' => 'Klik untuk informasi selengkapnya', 'badge_text' => '', 'meta' => []],
         };
 
         $this->blocks[] = [
@@ -165,15 +203,17 @@ class CreatorLinkBioPage extends Page
             'product_id' => '',
             'thumbnail_path' => null,
             'badge_text' => $defaults['badge_text'],
+            'meta' => $defaults['meta'],
             'is_active' => true,
         ];
     }
 
     public function removeBlock(int $index): void
     {
-        unset($this->blocks[$index], $this->blockThumbUploads[$index]);
+        unset($this->blocks[$index], $this->blockThumbUploads[$index], $this->blockSlideUploads[$index]);
         $this->blocks = array_values($this->blocks);
         $this->blockThumbUploads = array_values($this->blockThumbUploads);
+        $this->blockSlideUploads = array_values($this->blockSlideUploads);
     }
 
     public function moveBlock(int $index, string $direction): void
@@ -189,25 +229,30 @@ class CreatorLinkBioPage extends Page
         $this->blocks = array_values($this->blocks);
     }
 
-    public function removeBannerSlide(int $index): void
+    public function addSlideToBlock(int $blockIndex): void
     {
-        unset($this->existingBannerSlides[$index]);
-        $this->existingBannerSlides = array_values($this->existingBannerSlides);
-    }
+        if (! isset($this->blocks[$blockIndex])) {
+            return;
+        }
+        $slides = is_array($this->blocks[$blockIndex]['meta']['slides'] ?? null)
+            ? $this->blocks[$blockIndex]['meta']['slides']
+            : [];
 
-    public function updatedBannerSlideUploads(): void
-    {
-        if (! is_array($this->bannerSlideUploads) || $this->bannerSlideUploads === []) {
+        if (count($slides) >= 5) {
             return;
         }
 
-        foreach ($this->bannerSlideUploads as $file) {
-            if ($file && method_exists($file, 'store')) {
-                $this->existingBannerSlides[] = $file->store('creator/banners', 'public');
-            }
-        }
+        $slides[] = ['image' => '', 'caption' => '', 'url' => ''];
+        $this->blocks[$blockIndex]['meta']['slides'] = array_values($slides);
+    }
 
-        $this->bannerSlideUploads = [];
+    public function removeSlideFromBlock(int $blockIndex, int $slideIndex): void
+    {
+        if (! isset($this->blocks[$blockIndex]['meta']['slides'][$slideIndex])) {
+            return;
+        }
+        unset($this->blocks[$blockIndex]['meta']['slides'][$slideIndex]);
+        $this->blocks[$blockIndex]['meta']['slides'] = array_values($this->blocks[$blockIndex]['meta']['slides']);
     }
 
     public function saveLinkBio(): void
@@ -234,10 +279,10 @@ class CreatorLinkBioPage extends Page
             'tagline' => ['nullable', 'string', 'max:200'],
             'about_me' => ['nullable', 'string', 'max:3000'],
             'theme' => ['required', 'string', Rule::in(array_keys(CreatorPage::THEMES))],
-            'banner_mode' => ['required', 'string', Rule::in(['single', 'slider'])],
             'avatarUpload' => ['nullable', 'image', 'max:4096'],
             'bannerUpload' => ['nullable', 'image', 'max:6144'],
-            'bannerSlideUploads.*' => ['nullable', 'image', 'max:6144'],
+            'bgImageUpload' => ['nullable', 'image', 'max:6144'],
+            'shopBannerUpload' => ['nullable', 'image', 'max:6144'],
             'blocks.*.title' => ['required', 'string', 'max:200'],
         ], [
             'slugInput.required' => 'Slug URL wajib diisi.',
@@ -259,22 +304,24 @@ class CreatorLinkBioPage extends Page
             $this->bannerUpload = null;
         }
 
-        if (is_array($this->bannerSlideUploads) && $this->bannerSlideUploads !== []) {
-            foreach ($this->bannerSlideUploads as $file) {
-                if ($file && method_exists($file, 'store')) {
-                    $this->existingBannerSlides[] = $file->store('creator/banners', 'public');
-                }
-            }
-            $this->bannerSlideUploads = [];
+        if ($this->bgImageUpload) {
+            $this->customStyles['bg_image_path'] = $this->bgImageUpload->store('creator/backgrounds', 'public');
+            $this->bgImageUpload = null;
         }
 
-        $cleanSlides = array_values(array_filter($this->existingBannerSlides, fn ($p) => is_string($p) && trim($p) !== ''));
-        $this->existingBannerSlides = $cleanSlides;
+        $shopBannerPath = $this->existingShopBannerPath;
+        if ($this->shopBannerUpload) {
+            $shopBannerPath = $this->shopBannerUpload->store('creator/shop-banners', 'public');
+            $this->existingShopBannerPath = $shopBannerPath;
+            $this->shopBannerUpload = null;
+        }
 
         $cleanSocials = collect($this->socialLinks)
             ->map(fn ($v) => trim((string) $v))
             ->filter(fn ($v) => $v !== '')
             ->all();
+
+        $featuredIds = array_values(array_unique(array_filter(array_map('intval', $this->shop_featured_product_ids))));
 
         $page = CreatorPage::updateOrCreate(
             ['user_id' => $user->id],
@@ -286,23 +333,49 @@ class CreatorLinkBioPage extends Page
                 'avatar_path' => $avatarPath,
                 'banner_path' => $bannerPath,
                 'banner_mode' => $this->banner_mode,
-                'banner_slides' => $cleanSlides,
+                'banner_slides' => array_values(array_filter($this->existingBannerSlides, fn ($p) => is_string($p) && trim($p) !== '')),
                 'theme' => $this->theme,
+                'custom_styles' => $this->customStyles,
                 'social_links' => $cleanSocials,
                 'is_published' => $this->is_published,
                 'show_full_catalog' => $this->show_full_catalog,
+                'shop_name' => filled($this->shop_name) ? trim($this->shop_name) : ('Toko ' . trim($this->display_name)),
+                'shop_banner_path' => $shopBannerPath,
+                'shop_description' => filled($this->shop_description) ? trim($this->shop_description) : null,
+                'shop_accent_color' => filled($this->shop_accent_color) ? trim($this->shop_accent_color) : '#D4AF37',
+                'shop_featured_product_ids' => $featuredIds,
             ]
         );
 
         $this->creatorPageId = $page->id;
 
-        // Sync blocks cleanly
+        // Sync blocks cleanly (including banner_slide uploads)
         $page->blocks()->delete();
         foreach ($this->blocks as $idx => $b) {
             $thumbPath = $b['thumbnail_path'] ?? null;
             if (isset($this->blockThumbUploads[$idx]) && $this->blockThumbUploads[$idx]) {
                 $thumbPath = $this->blockThumbUploads[$idx]->store('creator/portfolio', 'public');
                 $this->blocks[$idx]['thumbnail_path'] = $thumbPath;
+            }
+
+            $meta = is_array($b['meta'] ?? null) ? $b['meta'] : [];
+
+            if (($b['block_type'] ?? '') === 'banner_slide') {
+                $slides = is_array($meta['slides'] ?? null) ? array_values($meta['slides']) : [];
+                if (isset($this->blockSlideUploads[$idx]) && is_array($this->blockSlideUploads[$idx])) {
+                    foreach ($this->blockSlideUploads[$idx] as $sIdx => $file) {
+                        if ($file && method_exists($file, 'store')) {
+                            $stored = $file->store('creator/slides', 'public');
+                            if (isset($slides[$sIdx])) {
+                                $slides[$sIdx]['image'] = $stored;
+                            } else {
+                                $slides[] = ['image' => $stored, 'caption' => '', 'url' => ''];
+                            }
+                        }
+                    }
+                }
+                $meta['slides'] = array_values(array_slice($slides, 0, 5));
+                $this->blocks[$idx]['meta'] = $meta;
             }
 
             $productId = filled($b['product_id'] ?? null) ? (int) $b['product_id'] : null;
@@ -316,16 +389,18 @@ class CreatorLinkBioPage extends Page
                 'product_id' => $productId,
                 'thumbnail_path' => $thumbPath,
                 'badge_text' => filled($b['badge_text'] ?? null) ? trim((string) $b['badge_text']) : null,
+                'meta' => $meta !== [] ? $meta : null,
                 'is_active' => (bool) ($b['is_active'] ?? true),
                 'sort_order' => $idx + 1,
             ]);
         }
 
         $this->blockThumbUploads = [];
+        $this->blockSlideUploads = [];
 
         Notification::make()
-            ->title('Landing Page Kreator Berhasil Disimpan!')
-            ->body('Halaman publik Anda siap diakses di ' . $page->publicUrl())
+            ->title('Landing Page & Desain Toko Berhasil Disimpan!')
+            ->body('Link Bio: ' . $page->publicUrl() . ' • Toko: ' . $page->shopUrl())
             ->success()
             ->send();
     }
@@ -340,44 +415,33 @@ class CreatorLinkBioPage extends Page
 
         $myProducts = $user
             ? Product::where('creator_id', $user->id)
-                ->with('variants')
+                ->with(['activeVariants', 'category'])
+                ->withCount('learningSessions')
                 ->orderByDesc('id')
                 ->get()
             : collect();
 
         $productsById = $myProducts->keyBy('id');
 
-        $avatarPreviewUrl = null;
-        if (filled($this->existingAvatarPath)) {
-            $avatarPreviewUrl = str_starts_with($this->existingAvatarPath, 'http')
-                ? $this->existingAvatarPath
-                : asset('storage/' . ltrim($this->existingAvatarPath, '/'));
-        } elseif ($user?->avatar_url) {
-            $avatarPreviewUrl = $user->avatar_url;
-        }
+        $resolveImg = static function (?string $path): ?string {
+            if (blank($path)) {
+                return null;
+            }
 
-        $bannerPreviewUrl = null;
-        if (filled($this->existingBannerPath)) {
-            $bannerPreviewUrl = str_starts_with($this->existingBannerPath, 'http')
-                ? $this->existingBannerPath
-                : asset('storage/' . ltrim($this->existingBannerPath, '/'));
-        }
-
-        $bannerSlidePreviewUrls = collect($this->existingBannerSlides)
-            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
-            ->map(fn (string $p): string => (str_starts_with($p, 'http://') || str_starts_with($p, 'https://'))
-                ? $p
-                : asset('storage/' . ltrim($p, '/')))
-            ->values()
-            ->all();
+            return (str_starts_with($path, 'http://') || str_starts_with($path, 'https://'))
+                ? $path
+                : asset('storage/' . ltrim($path, '/'));
+        };
 
         return [
             'publicUrl' => url('/@' . ($this->slugInput ?: 'kreator')),
+            'shopUrl' => url('/toko/' . ($this->slugInput ?: 'kreator')),
             'myProducts' => $myProducts,
             'productsById' => $productsById,
-            'avatarPreviewUrl' => $avatarPreviewUrl,
-            'bannerPreviewUrl' => $bannerPreviewUrl,
-            'bannerSlidePreviewUrls' => $bannerSlidePreviewUrls,
+            'avatarPreviewUrl' => $resolveImg($this->existingAvatarPath) ?? $user?->avatar_url,
+            'bannerPreviewUrl' => $resolveImg($this->existingBannerPath),
+            'shopBannerPreviewUrl' => $resolveImg($this->existingShopBannerPath) ?? $resolveImg($this->existingBannerPath),
+            'bgImagePreviewUrl' => $resolveImg($this->customStyles['bg_image_path'] ?? null),
         ];
     }
 }

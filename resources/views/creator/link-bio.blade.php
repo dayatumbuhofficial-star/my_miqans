@@ -38,10 +38,44 @@
         ],
     };
 
+    $custom = $page->resolvedCustomStyles();
+    $useCustom = (bool) ($custom['use_custom'] ?? false);
+    $bgImageUrl = filled($custom['bg_image_path'] ?? null)
+        ? (str_starts_with($custom['bg_image_path'], 'http') ? $custom['bg_image_path'] : asset('storage/' . ltrim($custom['bg_image_path'], '/')))
+        : null;
+
+    $bodyInlineStyle = '';
+    $shellInlineStyle = '';
+    $cardInlineStyle = '';
+    $btnRadius = in_array($custom['button_radius'] ?? '', ['rounded-none', 'rounded-xl', 'rounded-full'], true)
+        ? $custom['button_radius']
+        : 'rounded-xl';
+    $btnInlineStyle = '';
+
+    if ($useCustom) {
+        if (($custom['bg_type'] ?? 'solid') === 'gradient') {
+            $bodyInlineStyle = 'background: linear-gradient(180deg, ' . e($custom['bg_gradient_from']) . ' 0%, ' . e($custom['bg_gradient_to']) . ' 100%); color: ' . e($custom['text_color']) . ';';
+        } elseif (($custom['bg_type'] ?? 'solid') === 'image' && $bgImageUrl) {
+            $bodyInlineStyle = 'background-image: url(' . e($bgImageUrl) . '); background-size: cover; background-position: center; background-attachment: fixed; color: ' . e($custom['text_color']) . ';';
+        } else {
+            $bodyInlineStyle = 'background-color: ' . e($custom['bg_color']) . '; color: ' . e($custom['text_color']) . ';';
+        }
+        $shellInlineStyle = 'background-color: rgba(4, 20, 40, 0.35); backdrop-filter: blur(12px); border-color: rgba(255,255,255,0.18); color: ' . e($custom['text_color']) . ';';
+        $cardInlineStyle = 'background-color: ' . e($custom['card_bg_color']) . '; color: ' . e($custom['text_color']) . '; border-color: rgba(255,255,255,0.16);';
+    }
+
+    if ($useCustom || filled($custom['button_bg_color'] ?? null)) {
+        $btnBg = e($custom['button_bg_color'] ?? '#D4AF37');
+        $btnTxt = e($custom['button_text_color'] ?? '#041428');
+        $btnInlineStyle = ($custom['button_style'] ?? 'solid') === 'outline'
+            ? "background: transparent; border: 2px solid {$btnBg}; color: {$btnBg};"
+            : "background-color: {$btnBg}; color: {$btnTxt};";
+    }
+
     $brandName = app(\App\Services\SiteSettingService::class)->get('brand_name', 'My MIQANS');
     $socials = is_array($page->social_links) ? array_filter($page->social_links, fn ($v) => filled($v)) : [];
     $bannerSlides = $page->bannerSlideUrls();
-    $useSlider = ($page->banner_mode === 'slider' && count($bannerSlides) >= 2);
+    $useLegacyHeaderSlider = ($page->banner_mode === 'slider' && count($bannerSlides) >= 2);
     $singleBannerUrl = $page->banner_mode === 'slider' ? ($bannerSlides[0] ?? $page->bannerUrl()) : $page->bannerUrl();
 @endphp
 <!DOCTYPE html>
@@ -53,10 +87,9 @@
     <meta name="description" content="{{ $page->tagline ?: $page->about_me ?: 'Halaman Resmi Kreator ' . $brandName }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    {{-- Inject Creator Tracking Pixels (Header Scripts & Standard Platform Snippets) --}}
+    {{-- Inject Creator Tracking Pixels --}}
     @foreach($creatorPixels as $pixel)
         @if($pixel->platform === 'meta_pixel' && filled($pixel->pixel_id))
-            <!-- Creator Meta Pixel: {{ $pixel->name }} -->
             <script>
                 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
                 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
@@ -67,7 +100,6 @@
                 fbq('track', 'PageView');
             </script>
         @elseif($pixel->platform === 'tiktok_pixel' && filled($pixel->pixel_id))
-            <!-- Creator TikTok Pixel: {{ $pixel->name }} -->
             <script>
                 !function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];
                 ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];
@@ -76,26 +108,30 @@
                 ttq.load('{{ e($pixel->pixel_id) }}');ttq.page();}(window,document,'ttq');
             </script>
         @elseif($pixel->platform === 'google_tag_manager' && filled($pixel->pixel_id))
-            <!-- Creator GTM: {{ $pixel->name }} -->
             <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ e($pixel->pixel_id) }}');</script>
         @endif
-
         @if(filled($pixel->header_script))
             {!! $pixel->header_script !!}
         @endif
     @endforeach
 </head>
-<body class="min-h-screen {{ $palette['page_bg'] }} antialiased py-6 sm:py-10 px-4">
-    <div class="max-w-3xl mx-auto mb-4 flex items-center justify-between">
+<body class="min-h-screen {{ $useCustom ? '' : $palette['page_bg'] }} antialiased py-6 sm:py-10 px-4" style="{{ $bodyInlineStyle }}">
+    <div class="max-w-lg mx-auto mb-3 flex items-center justify-between gap-2">
         <a href="{{ url('/') }}"
-           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition hover:opacity-90 {{ $palette['card'] }}">
-            <span>← Kembali ke Katalog {{ $brandName }}</span>
+           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition hover:opacity-90 {{ $useCustom ? '' : $palette['card'] }}"
+           style="{{ $cardInlineStyle }}">
+            ← Katalog {{ $brandName }}
+        </a>
+        <a href="{{ url('/toko/' . $page->slug) }}"
+           class="inline-flex items-center gap-1 px-3 py-1.5 {{ $btnRadius }} text-[11px] font-extrabold shadow transition hover:brightness-110"
+           style="{{ $btnInlineStyle }}">
+            🛍️ Buka Toko Lengkap
         </a>
     </div>
 
-    <main class="max-w-3xl mx-auto rounded-[2rem] border shadow-2xl overflow-hidden {{ $palette['shell'] }}">
-        {{-- Header Banner (Isolated z-0 + overflow-hidden; Supports Single & Carousel Slide) --}}
-        @if($useSlider)
+    <main class="max-w-lg mx-auto rounded-[2rem] border shadow-2xl overflow-hidden {{ $useCustom ? '' : $palette['shell'] }}" style="{{ $shellInlineStyle }}">
+        {{-- Static Header Banner (keeps legacy header carousel compatible if already saved) --}}
+        @if($useLegacyHeaderSlider)
             <div class="relative z-0 h-40 sm:h-48 w-full overflow-hidden bg-[#041428]"
                  data-banner-carousel="true"
                  x-data="{ idx: 0, total: {{ count($bannerSlides) }}, init() { setInterval(() => { this.idx = (this.idx + 1) % this.total }, 4500); } }">
@@ -105,17 +141,8 @@
                          x-transition.opacity.duration.500ms
                          class="absolute inset-0 w-full h-full object-cover">
                 @endforeach
-                <button type="button" @click="idx = (idx - 1 + total) % total" aria-label="Slide sebelumnya"
-                        class="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white text-base font-bold transition">‹</button>
-                <button type="button" @click="idx = (idx + 1) % total" aria-label="Slide berikutnya"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white text-base font-bold transition">›</button>
-                <div class="absolute bottom-10 inset-x-0 z-10 flex justify-center gap-1.5">
-                    @foreach($bannerSlides as $sIdx => $slideUrl)
-                        <button type="button" @click="idx = {{ $sIdx }}"
-                                :class="idx === {{ $sIdx }} ? 'bg-[#D4AF37] w-5' : 'bg-white/60 w-2'"
-                                class="h-2 rounded-full transition-all"></button>
-                    @endforeach
-                </div>
+                <button type="button" @click="idx = (idx - 1 + total) % total" class="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 text-white font-bold">‹</button>
+                <button type="button" @click="idx = (idx + 1) % total" class="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 text-white font-bold">›</button>
             </div>
         @else
             <div class="relative z-0 h-36 sm:h-44 w-full overflow-hidden"
@@ -126,8 +153,8 @@
             </div>
         @endif
 
-        {{-- Profile Identity (relative z-20 OUTSIDE banner overflow-hidden so Avatar NEVER gets covered) --}}
-        <div class="relative z-20 px-6 pb-8 -mt-14 text-center space-y-3">
+        {{-- Profile Identity (relative z-20 OUTSIDE banner overflow-hidden) --}}
+        <div class="relative z-20 px-5 sm:px-6 pb-8 -mt-14 text-center space-y-3">
             @if($page->avatarUrl())
                 <img src="{{ $page->avatarUrl() }}" alt="{{ $page->display_name }}"
                      class="relative z-20 w-24 h-24 rounded-full object-cover mx-auto ring-4 ring-[#D4AF37] bg-[#041428] shadow-xl">
@@ -144,24 +171,22 @@
                           class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#D4AF37] text-[#041428] text-[11px] font-black">✓</span>
                 </h1>
                 @if(filled($page->tagline))
-                    <p class="mt-1 text-xs sm:text-sm font-semibold {{ $palette['muted'] }}">{{ $page->tagline }}</p>
+                    <p class="mt-1 text-xs sm:text-sm font-semibold opacity-80">{{ $page->tagline }}</p>
                 @endif
             </div>
 
             @if(filled($page->about_me))
-                <p class="text-xs sm:text-sm leading-relaxed max-w-md mx-auto {{ $palette['muted'] }}">
-                    {{ $page->about_me }}
-                </p>
+                <p class="text-xs sm:text-sm leading-relaxed max-w-md mx-auto opacity-80">{{ $page->about_me }}</p>
             @endif
 
-            {{-- Social Media Icons Bar (Official Brand SVG Icons) --}}
+            {{-- Official Brand SVG Social Icons --}}
             @if($socials !== [])
-                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                     @foreach($socials as $sk => $sUrl)
                         <a href="{{ $sUrl }}" target="_blank" rel="noopener noreferrer"
-                           title="{{ ucfirst($sk) }}"
-                           aria-label="{{ ucfirst($sk) }}"
-                           class="w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm transition hover:scale-110 {{ $palette['card'] }}">
+                           title="{{ ucfirst($sk) }}" aria-label="{{ ucfirst($sk) }}"
+                           class="w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm transition hover:scale-110 {{ $useCustom ? '' : $palette['card'] }}"
+                           style="{{ $cardInlineStyle }}">
                             <x-creator-social-icon :platform="$sk" class="w-5 h-5" />
                         </a>
                     @endforeach
@@ -171,57 +196,128 @@
             {{-- Modular Content Blocks --}}
             <div class="pt-4 space-y-3.5 text-left">
                 @foreach($page->activeBlocks as $block)
-                    @if($block->block_type === 'product' && $block->product)
+                    @if($block->block_type === 'banner_slide')
+                        @php
+                            $rawSlides = is_array($block->meta['slides'] ?? null) ? $block->meta['slides'] : [];
+                            $slides = collect($rawSlides)
+                                ->filter(fn ($s) => is_array($s) && filled($s['image'] ?? null))
+                                ->map(function (array $s): array {
+                                    $img = (string) $s['image'];
+                                    $s['image_url'] = (str_starts_with($img, 'http://') || str_starts_with($img, 'https://'))
+                                        ? $img
+                                        : asset('storage/' . ltrim($img, '/'));
+                                    return $s;
+                                })->values()->all();
+                        @endphp
+                        @if(count($slides) > 0)
+                            <div class="rounded-2xl overflow-hidden border shadow-md relative {{ $useCustom ? '' : $palette['card'] }}"
+                                 style="{{ $cardInlineStyle }}"
+                                 data-banner-slide-block="true"
+                                 x-data="{ idx: 0, total: {{ count($slides) }}, init() { if (this.total > 1) setInterval(() => { this.idx = (this.idx + 1) % this.total }, 4500); } }">
+                                <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-900/40">
+                                    @foreach($slides as $sIdx => $slide)
+                                        <div x-show="idx === {{ $sIdx }}" x-transition.opacity.duration.400ms class="absolute inset-0">
+                                            @if(filled($slide['url'] ?? null))
+                                                <a href="{{ $slide['url'] }}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
+                                                    <img src="{{ $slide['image_url'] }}" alt="{{ $slide['caption'] ?? $block->title }}" class="w-full h-full object-cover">
+                                                </a>
+                                            @else
+                                                <img src="{{ $slide['image_url'] }}" alt="{{ $slide['caption'] ?? $block->title }}" class="w-full h-full object-cover">
+                                            @endif
+                                            @if(filled($slide['caption'] ?? null))
+                                                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-3 text-xs font-bold text-white">
+                                                    {{ $slide['caption'] }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                    @if(count($slides) > 1)
+                                        <button type="button" @click="idx = (idx - 1 + total) % total" class="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/50 text-white font-bold">‹</button>
+                                        <button type="button" @click="idx = (idx + 1) % total" class="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/50 text-white font-bold">›</button>
+                                    @endif
+                                </div>
+                                @if(count($slides) > 1)
+                                    <div class="py-2 flex justify-center gap-1.5">
+                                        @foreach($slides as $sIdx => $slide)
+                                            <button type="button" @click="idx = {{ $sIdx }}" :class="idx === {{ $sIdx }} ? 'bg-[#D4AF37] w-4' : 'bg-white/40 w-1.5'" class="h-1.5 rounded-full transition-all"></button>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+
+                    @elseif($block->block_type === 'product' && $block->product)
                         @php
                             $prod = $block->product;
                             $activeVariants = $prod->variants->where('is_active', true);
-                            $displayPrice = $activeVariants->isNotEmpty() ? (float) $activeVariants->min('price') : (float) $prod->price;
-                            $hasVariants = $activeVariants->isNotEmpty();
+                            $firstVar = $activeVariants->sortBy('price')->first();
+                            $displayPrice = $firstVar ? (float) $firstVar->price : (float) $prod->price;
+                            $comparePrice = ($firstVar && $firstVar->compare_at_price && (float) $firstVar->compare_at_price > $displayPrice)
+                                ? (float) $firstVar->compare_at_price
+                                : ($prod->compare_at_price && (float) $prod->compare_at_price > $displayPrice ? (float) $prod->compare_at_price : null);
+                            $discountPct = ($comparePrice && $comparePrice > $displayPrice)
+                                ? (int) round((($comparePrice - $displayPrice) / $comparePrice) * 100)
+                                : 0;
+                            $catName = strtolower((string) ($prod->category?->name ?? ''));
+                            $isEbook = str_contains($catName, 'e-book') || str_contains($catName, 'ebook') || filled($prod->digital_file_path);
                             $prodUrl = route('storefront.show', $prod->slug);
                         @endphp
-                        <a href="{{ $prodUrl }}"
-                           class="block rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $palette['card'] }}">
-                            <div class="flex items-start gap-3.5">
-                                <div class="w-20 h-20 rounded-xl overflow-hidden bg-slate-800/30 shrink-0 flex items-center justify-center">
-                                    @if($prod->thumbnail)
-                                        <img src="{{ asset('storage/' . $prod->thumbnail) }}" alt="{{ $prod->name }}" class="w-full h-full object-cover">
-                                    @else
-                                        <span class="text-2xl">🎓</span>
+                        {{-- Mobile E-Commerce Product Card --}}
+                        <article class="rounded-2xl border overflow-hidden shadow-md transition hover:-translate-y-0.5 hover:shadow-xl {{ $useCustom ? '' : $palette['card'] }}"
+                                 style="{{ $cardInlineStyle }}">
+                            <a href="{{ $prodUrl }}" class="relative aspect-video w-full overflow-hidden bg-slate-900/30 block">
+                                @if($prod->thumbnail)
+                                    <img src="{{ asset('storage/' . $prod->thumbnail) }}" alt="{{ $prod->name }}" class="w-full h-full object-cover">
+                                @else
+                                    <div class="w-full h-full flex items-center justify-center text-4xl bg-gradient-to-br from-[#041428] to-[#0a2f5c]">
+                                        {{ $isEbook ? '📘' : '🎓' }}
+                                    </div>
+                                @endif
+                                <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#061E3A]/90 text-[#F4D57B] border border-[#D4AF37]/40">
+                                        {{ $isEbook ? 'E-Book' : 'E-Learning' }}
+                                    </span>
+                                    @if(filled($block->badge_text))
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4AF37] text-[#041428]">
+                                            {{ $block->badge_text }}
+                                        </span>
                                     @endif
                                 </div>
-                                <div class="flex-1 min-w-0 space-y-1">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4AF37]/20 text-[#D4AF37]">
-                                            {{ $prod->category?->name ?? 'Produk Digital' }}
-                                        </span>
-                                        @if(filled($block->badge_text))
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $palette['cta'] }}">
-                                                {{ $block->badge_text }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <h2 class="font-extrabold text-sm leading-snug">{{ $block->title ?: $prod->name }}</h2>
+                                @if($discountPct > 0)
+                                    <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow">
+                                        HEMAT {{ $discountPct }}%
+                                    </span>
+                                @endif
+                            </a>
+                            <div class="p-4 space-y-2.5">
+                                <div>
+                                    <h2 class="font-extrabold text-sm sm:text-base leading-snug">{{ $block->title ?: $prod->name }}</h2>
                                     @if(filled($block->subtitle))
-                                        <p class="text-[11px] {{ $palette['muted'] }} line-clamp-2">{{ $block->subtitle }}</p>
+                                        <p class="mt-1 text-xs opacity-75 line-clamp-2">{{ $block->subtitle }}</p>
                                     @endif
-                                    <div class="pt-1 flex items-center justify-between gap-2">
-                                        <div class="text-sm font-black text-[#D4AF37]">
-                                            @if($hasVariants)
-                                                <span class="text-[10px] font-semibold opacity-80">Mulai </span>
-                                            @endif
-                                            Rp {{ number_format($displayPrice, 0, ',', '.') }}
-                                        </div>
-                                        <span class="px-3 py-1 rounded-lg text-[11px] font-extrabold {{ $palette['cta'] }}">
-                                            Beli Sekarang →
-                                        </span>
-                                    </div>
                                 </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-base sm:text-lg font-black text-[#D4AF37]">
+                                        Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                                    </span>
+                                    @if($comparePrice)
+                                        <span class="text-xs line-through opacity-55">
+                                            Rp {{ number_format($comparePrice, 0, ',', '.') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <a href="{{ $prodUrl }}"
+                                   class="w-full inline-flex items-center justify-center px-4 py-2.5 text-xs font-extrabold shadow transition hover:brightness-110 {{ $btnRadius }}"
+                                   style="{{ $btnInlineStyle }}">
+                                    Lihat &amp; Beli →
+                                </a>
                             </div>
-                        </a>
+                        </article>
 
                     @elseif($block->block_type === 'portfolio')
                         <a href="{{ $block->url ?: '#' }}" target="_blank" rel="noopener noreferrer"
-                           class="block rounded-2xl border overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $palette['card'] }}">
+                           class="block rounded-2xl border overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg {{ $useCustom ? '' : $palette['card'] }}"
+                           style="{{ $cardInlineStyle }}">
                             @if($block->thumbnailUrl())
                                 <div class="aspect-video w-full overflow-hidden bg-slate-900/20">
                                     <img src="{{ $block->thumbnailUrl() }}" alt="{{ $block->title }}" class="w-full h-full object-cover">
@@ -229,32 +325,22 @@
                             @endif
                             <div class="p-4 flex items-center justify-between gap-3">
                                 <div class="min-w-0 space-y-1">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400">
-                                            {{ $block->isGoogleDriveUrl() ? '📁 Google Drive' : '🎨 Portofolio & Karya' }}
-                                        </span>
-                                        @if(filled($block->badge_text))
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D4AF37]/20 text-[#D4AF37]">{{ $block->badge_text }}</span>
-                                        @endif
-                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400">
+                                        {{ $block->isGoogleDriveUrl() ? '📁 Google Drive' : '🎨 Portofolio & Karya' }}
+                                    </span>
                                     <h2 class="font-extrabold text-sm">{{ $block->title }}</h2>
                                     @if(filled($block->subtitle))
-                                        <p class="text-[11px] {{ $palette['muted'] }}">{{ $block->subtitle }}</p>
+                                        <p class="text-[11px] opacity-75">{{ $block->subtitle }}</p>
                                     @endif
                                 </div>
-                                <span class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 {{ $palette['cta'] }}">
-                                    Buka ↗
-                                </span>
+                                <span class="px-3.5 py-1.5 text-[11px] font-extrabold shrink-0 {{ $btnRadius }}" style="{{ $btnInlineStyle }}">Buka ↗</span>
                             </div>
                         </a>
 
                     @elseif($block->block_type === 'video_embed' && $block->youtubeEmbedUrl())
-                        <div class="rounded-2xl border overflow-hidden {{ $palette['card'] }}">
+                        <div class="rounded-2xl border overflow-hidden {{ $useCustom ? '' : $palette['card'] }}" style="{{ $cardInlineStyle }}">
                             <div class="p-3.5 border-b border-white/10">
                                 <h2 class="font-extrabold text-sm">🎬 {{ $block->title }}</h2>
-                                @if(filled($block->subtitle))
-                                    <p class="text-[11px] {{ $palette['muted'] }} mt-0.5">{{ $block->subtitle }}</p>
-                                @endif
                             </div>
                             <div class="aspect-video w-full bg-black">
                                 <iframe src="{{ $block->youtubeEmbedUrl() }}" class="w-full h-full border-0" allowfullscreen loading="lazy"></iframe>
@@ -262,128 +348,46 @@
                         </div>
 
                     @elseif($block->block_type === 'about_card')
-                        <div class="rounded-2xl border p-4 space-y-1.5 {{ $palette['card'] }}">
-                            @if(filled($block->badge_text))
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4AF37]/20 text-[#D4AF37]">{{ $block->badge_text }}</span>
-                            @endif
+                        <div class="rounded-2xl border p-4 space-y-1.5 {{ $useCustom ? '' : $palette['card'] }}" style="{{ $cardInlineStyle }}">
                             <h2 class="font-extrabold text-sm">{{ $block->title }}</h2>
                             @if(filled($block->subtitle))
-                                <p class="text-xs leading-relaxed {{ $palette['muted'] }} whitespace-pre-line">{{ $block->subtitle }}</p>
+                                <p class="text-xs leading-relaxed opacity-80 whitespace-pre-line">{{ $block->subtitle }}</p>
                             @endif
                         </div>
 
                     @else
-                        {{-- Custom Link Button --}}
                         <a href="{{ $block->url ?: '#' }}" target="_blank" rel="noopener noreferrer"
-                           class="flex items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $palette['card'] }}">
+                           class="flex items-center justify-between gap-3 px-5 py-3.5 shadow transition hover:scale-[1.01] {{ $btnRadius }}"
+                           style="{{ $btnInlineStyle }}">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-extrabold text-sm truncate">{{ $block->title }}</span>
-                                    @if(filled($block->badge_text))
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $palette['cta'] }}">{{ $block->badge_text }}</span>
-                                    @endif
-                                </div>
+                                <div class="font-extrabold text-sm truncate">{{ $block->title }}</div>
                                 @if(filled($block->subtitle))
-                                    <p class="text-[11px] {{ $palette['muted'] }} truncate">{{ $block->subtitle }}</p>
+                                    <p class="text-[11px] opacity-80 truncate">{{ $block->subtitle }}</p>
                                 @endif
                             </div>
-                            <span class="text-sm font-black opacity-75 shrink-0">→</span>
+                            <span class="text-sm font-black shrink-0">→</span>
                         </a>
                     @endif
                 @endforeach
             </div>
 
-            {{-- Full Store Catalog Section ("Semua Produk Toko") --}}
-            @if(($page->show_full_catalog ?? true) && isset($creatorProducts) && $creatorProducts->isNotEmpty())
-                <section class="pt-8 mt-6 border-t border-white/15 text-left space-y-4" x-data="{ catalogFilter: 'all' }">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base sm:text-lg font-extrabold">🛍️ Semua Produk Toko ({{ $creatorProducts->count() }})</h2>
-                            <p class="text-[11px] {{ $palette['muted'] }}">Katalog lengkap produk digital resmi karya {{ $page->display_name }}.</p>
-                        </div>
-                        <div class="inline-flex items-center gap-1.5">
-                            @foreach(['all' => 'Semua', 'elearning' => 'E-Learning', 'ebook' => 'E-Book'] as $fk => $fl)
-                                <button type="button"
-                                        @click="catalogFilter = '{{ $fk }}'"
-                                        :class="catalogFilter === '{{ $fk }}' ? '{{ $palette['cta'] }}' : '{{ $palette['card'] }}'"
-                                        class="px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition">
-                                    {{ $fl }}
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        @foreach($creatorProducts as $cProd)
-                            @php
-                                $catName = strtolower((string) ($cProd->category?->name ?? ''));
-                                $isEbook = str_contains($catName, 'e-book') || str_contains($catName, 'ebook') || (filled($cProd->digital_file_path) && (int) ($cProd->learning_sessions_count ?? 0) === 0);
-                                $filterTag = $isEbook ? 'ebook' : 'elearning';
-
-                                $cVariants = $cProd->activeVariants;
-                                $firstVar = $cVariants->sortBy('price')->first();
-                                $cPrice = $firstVar ? (float) $firstVar->price : (float) $cProd->price;
-                                $cCompare = ($firstVar && $firstVar->compare_at_price && (float) $firstVar->compare_at_price > $cPrice)
-                                    ? (float) $firstVar->compare_at_price
-                                    : null;
-                            @endphp
-                            <div x-show="catalogFilter === 'all' || catalogFilter === '{{ $filterTag }}'"
-                                 x-transition.opacity.duration.200ms
-                                 class="flex flex-col rounded-2xl border overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg {{ $palette['card'] }}">
-                                <div class="relative aspect-video w-full overflow-hidden bg-slate-900/30">
-                                    @if($cProd->thumbnail)
-                                        <img src="{{ asset('storage/' . $cProd->thumbnail) }}" alt="{{ $cProd->name }}" class="w-full h-full object-cover">
-                                    @else
-                                        <div class="w-full h-full flex items-center justify-center text-3xl">
-                                            {{ $isEbook ? '📘' : '🎓' }}
-                                        </div>
-                                    @endif
-                                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#061E3A]/90 text-[#F4D57B] border border-[#D4AF37]/40">
-                                        {{ $isEbook ? 'E-Book' : 'E-Learning' }}
-                                    </span>
-                                </div>
-                                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-                                    <div>
-                                        <h3 class="font-extrabold text-sm leading-snug line-clamp-2">{{ $cProd->name }}</h3>
-                                        <div class="mt-2 flex flex-wrap items-baseline gap-2">
-                                            <span class="text-sm font-black text-[#D4AF37]">
-                                                Rp {{ number_format($cPrice, 0, ',', '.') }}
-                                            </span>
-                                            @if($cCompare)
-                                                <span class="text-[11px] line-through opacity-55">
-                                                    Rp {{ number_format($cCompare, 0, ',', '.') }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                    <a href="{{ route('storefront.show', $cProd->slug) }}"
-                                       class="w-full inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition {{ $palette['cta'] }}">
-                                        Beli / Lihat Detail →
-                                    </a>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </section>
-            @endif
-
             {{-- Footer --}}
-            <div class="pt-6 text-center space-y-3">
+            <div class="pt-6 text-center space-y-2">
+                <a href="{{ url('/toko/' . $page->slug) }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 {{ $btnRadius }} text-xs font-extrabold shadow transition hover:brightness-110"
+                   style="{{ $btnInlineStyle }}">
+                    🛍️ Kunjungi Semua Produk Toko
+                </a>
                 <div>
-                    <a href="{{ url('/') }}"
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition hover:opacity-90 {{ $palette['card'] }}">
-                        ← Kembali ke Katalog {{ $brandName }}
+                    <a href="{{ url('/') }}" class="inline-flex items-center gap-1.5 text-[11px] font-bold opacity-65 hover:opacity-100">
+                        <span>Powered by</span>
+                        <span class="text-[#D4AF37] font-extrabold">{{ $brandName }}</span>
                     </a>
                 </div>
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-1.5 text-[11px] font-bold opacity-65 hover:opacity-100 transition">
-                    <span>Powered by</span>
-                    <span class="text-[#D4AF37] font-extrabold">{{ $brandName }}</span>
-                </a>
             </div>
         </div>
     </main>
 
-    {{-- Inject Creator Tracking Pixels (Footer Scripts) --}}
     @foreach($creatorPixels as $pixel)
         @if(filled($pixel->footer_script))
             {!! $pixel->footer_script !!}

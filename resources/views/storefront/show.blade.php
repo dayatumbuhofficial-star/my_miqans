@@ -53,6 +53,8 @@
             variants: @js($variantsData),
             selectedVariantId: @js($initialVariantId),
             basePrice: {{ (float) $product->price }},
+            baseComparePrice: {{ $product->compare_at_price ? (float) $product->compare_at_price : 'null' }},
+            baseDiscountPercent: {{ $product->discountPercent() }},
             qty: 1,
             activeTab: 'description',
             get selectedVariant() {
@@ -62,12 +64,18 @@
                 return this.selectedVariant ? Number(this.selectedVariant.price) : this.basePrice;
             },
             get currentComparePrice() {
-                if (!this.selectedVariant || !this.selectedVariant.compare_at_price) return null;
-                const cp = Number(this.selectedVariant.compare_at_price);
-                return cp > this.currentPrice ? cp : null;
+                if (this.selectedVariant) {
+                    if (!this.selectedVariant.compare_at_price) return null;
+                    const cp = Number(this.selectedVariant.compare_at_price);
+                    return cp > this.currentPrice ? cp : null;
+                }
+                if (this.baseComparePrice && Number(this.baseComparePrice) > this.basePrice) {
+                    return Number(this.baseComparePrice);
+                }
+                return null;
             },
             get currentDiscountPercent() {
-                return this.selectedVariant ? Number(this.selectedVariant.discount_percent || 0) : 0;
+                return this.selectedVariant ? Number(this.selectedVariant.discount_percent || 0) : this.baseDiscountPercent;
             },
             get currentSubtotal() {
                 return Math.max(0, this.currentPrice * Math.max(1, Number(this.qty || 1)));
@@ -178,7 +186,7 @@
 
                         <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
                             @if ($product->creator_id && $product->creator && !empty($creatorPage))
-                                <a href="{{ url('/@' . $creatorPage->slug) }}"
+                                <a href="{{ url('/toko/' . $creatorPage->slug) }}"
                                    class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 hover:border-[#D4AF37] hover:bg-amber-50/70 hover:shadow-sm transition">
                                     @if ($organizerAvatar)
                                         <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-5 h-5 rounded-full object-cover border border-[#D4AF37]">
@@ -449,7 +457,7 @@
                             </p>
                             @if ($product->creator_id && !empty($creatorPage))
                                 <div class="pt-1">
-                                    <a href="{{ url('/@' . $creatorPage->slug) }}"
+                                    <a href="{{ url('/toko/' . $creatorPage->slug) }}"
                                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:bg-[#D4AF37] hover:text-[#041428] shadow transition">
                                         <span>Kunjungi Toko &amp; Katalog Kreator →</span>
                                     </a>

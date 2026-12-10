@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Creator\Pages\CreatorLinkBioPage;
+use App\Filament\Creator\Pages\CreatorPromoAndCouponPage;
+use App\Models\Coupon;
 use App\Models\CreatorPage;
 use App\Models\CreatorPixel;
 use App\Models\Product;
@@ -185,22 +187,131 @@ class CreatorLinkBioTest extends TestCase
             'approval_status' => 'approved',
         ]);
 
-        // Even before creator visits /creator/link-bio, opening /products/{slug} auto-generates CreatorPage and links to /@{slug}
+        // Even before creator visits /creator/link-bio, opening /products/{slug} auto-generates CreatorPage and links badge directly to /toko/{slug}
         $response = $this->get('/products/' . $product1->slug);
         $response->assertStatus(200);
 
         $creatorPage = CreatorPage::where('user_id', $creator->id)->first();
         $this->assertNotNull($creatorPage);
 
-        $response->assertSee('/@' . $creatorPage->slug)
+        $response->assertSee('/toko/' . $creatorPage->slug)
             ->assertSee('Kunjungi Toko &amp; Katalog Kreator', false);
 
-        // Public creator storefront displays full store catalog with BOTH digital products
-        $this->get('/@' . $creatorPage->slug)
+        // Public /toko/{slug} storefront displays full catalog with BOTH digital products & back button
+        $this->get('/toko/' . $creatorPage->slug)
             ->assertStatus(200)
-            ->assertSee('Semua Produk Toko')
             ->assertSee($product1->name)
             ->assertSee($product2->name)
             ->assertSee('Kembali ke Katalog');
+    }
+
+    public function test_custom_styles_banner_slide_block_shop_tab_and_creator_promo_coupons(): void
+    {
+        $creator = User::factory()->create([
+            'name' => 'Kreator Promo Test',
+            'email' => 'kreator.promo@example.com',
+        ]);
+        $creator->assignRole('creator');
+
+        $myProduct = Product::create([
+            'creator_id' => $creator->id,
+            'name' => 'E-Learning Desain Dakwah Pro',
+            'slug' => 'elearning-desain-dakwah-pro',
+            'type' => 'digital_product',
+            'price' => 250000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        CreatorPixel::create([
+            'user_id' => $creator->id,
+            'name' => 'Meta Pixel Toko Promo',
+            'platform' => 'meta_pixel',
+            'pixel_id' => '1122334455667788',
+            'is_active' => true,
+        ]);
+
+        // 1. Save custom styles, banner_slide block, and Tab 2 Shop settings via Livewire
+        Filament::setCurrentPanel(Filament::getPanel('creator'));
+        Livewire::actingAs($creator)
+            ->test(CreatorLinkBioPage::class)
+            ->set('slugInput', 'toko-dakwah-pro')
+            ->set('display_name', 'Ustadz Promo')
+            ->set('customStyles.use_custom', true)
+            ->set('customStyles.bg_type', 'gradient')
+            ->set('customStyles.bg_gradient_from', '#112233')
+            ->set('customStyles.bg_gradient_to', '#224466')
+            ->set('customStyles.button_radius', 'rounded-full')
+            ->set('customStyles.button_bg_color', '#EAB308')
+            ->set('shop_name', 'Toko Resmi Desain Dakwah')
+            ->set('shop_description', 'Semua e-learning & e-book desain dakwah.')
+            ->set('shop_accent_color', '#10B981')
+            ->set('blocks', [
+                [
+                    'block_type' => 'banner_slide',
+                    'title' => 'Carousel Promo Ramadhan',
+                    'meta' => [
+                        'slides' => [
+                            ['image' => 'https://example.com/slide-a.jpg', 'caption' => 'Promo Slide A', 'url' => 'https://example.com/a'],
+                            ['image' => 'https://example.com/slide-b.jpg', 'caption' => 'Promo Slide B', 'url' => 'https://example.com/b'],
+                        ],
+                    ],
+                    'is_active' => true,
+                ],
+                [
+                    'block_type' => 'product',
+                    'title' => 'Kelas Desain Dakwah Pro',
+                    'subtitle' => 'Lengkap dengan template Canva',
+                    'product_id' => (string) $myProduct->id,
+                    'meta' => ['layout' => 'large_card'],
+                    'is_active' => true,
+                ],
+            ])
+            ->call('saveLinkBio')
+            ->assertHasNoErrors();
+
+        // 2. Creator sets Promo Harga Coret & creates Scoped Creator Coupon in /creator/promos-and-coupons
+        $this->actingAs($creator)
+            ->get('/creator/promos-and-coupons')
+            ->assertStatus(200)
+            ->assertSee('Promo Harga Coret');
+
+        Livewire::actingAs($creator)
+            ->test(CreatorPromoAndCouponPage::class)
+            ->set("productPromos.{$myProduct->id}.price", '150000')
+            ->set("productPromos.{$myProduct->id}.compare_at_price", '300000')
+            ->call('saveProductPromo', $myProduct->id)
+            ->set('couponForm.code', 'DAKWAH25')
+            ->set('couponForm.discount_type', 'percent')
+            ->set('couponForm.discount_value', '25')
+            ->set('couponForm.applicable_product_ids', [(string) $myProduct->id])
+            ->call('createCoupon')
+            ->assertHasNoErrors();
+
+        $myProduct->refresh();
+        $this->assertSame(50, $myProduct->discountPercent());
+
+        $coupon = Coupon::where('code', 'DAKWAH25')->first();
+        $this->assertNotNull($coupon);
+        $this->assertSame($creator->id, $coupon->creator_id);
+        $this->assertContains($myProduct->id, $coupon->applicable_product_ids ?? []);
+
+        // 3. Verify /@toko-dakwah-pro renders custom gradient, rounded-full button, banner_slide block, HEMAT 50%, and Creator Pixel
+        $this->flushSession();
+        $this->get('/@toko-dakwah-pro')
+            ->assertStatus(200)
+            ->assertSee('#112233')
+            ->assertSee('rounded-full')
+            ->assertSee('data-banner-slide-block="true"', false)
+            ->assertSee('Promo Slide A')
+            ->assertSee('HEMAT 50%')
+            ->assertSee('1122334455667788');
+
+        // 4. Verify /toko/toko-dakwah-pro renders Shop Name, products, and Creator Pixel
+        $this->get('/toko/toko-dakwah-pro')
+            ->assertStatus(200)
+            ->assertSee('Toko Resmi Desain Dakwah')
+            ->assertSee('E-Learning Desain Dakwah Pro')
+            ->assertSee('1122334455667788');
     }
 }
