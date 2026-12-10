@@ -101,17 +101,17 @@ class DashboardAndAnnouncementsTest extends TestCase
 
         $adminResponse = $this->actingAs($superAdmin)->get($this->adminUrl());
         $adminResponse->assertStatus(200)
-            ->assertSee('Total Murid MIQANS Aktif')
-            ->assertSee('Tugas Online Menunggu Dinilai')
-            ->assertSee('Sesi Absensi Sedang Terbuka')
-            ->assertSee('Total Batch Aktif')
-            ->assertSee('Antrean Tugas Menunggu Penilaian Mentor')
-            ->assertSee('Antrean Pengiriman Merchandise (GA)');
+            ->assertSee('Executive Command Center')
+            ->assertSee('Ekosistem MIQANS & Alumni')
+            ->assertSee('Akademik & LMS Pulse')
+            ->assertSee('Action Center')
+            ->assertSee('Analitik Produk Terlaris & Performa Layanan');
 
         $this->flushSession();
         $mentorResponse = $this->actingAs($mentor)->get($this->adminUrl());
         $mentorResponse->assertStatus(200)
-            ->assertSee('Total Murid MIQANS Aktif')
-            ->assertSee('Antrean Tugas Menunggu Penilaian Mentor');
+            ->assertSee('Executive Command Center')
+            ->assertSee('Akademik & LMS Pulse')
+            ->assertSee('Action Center');
     }
 }

@@ -15,7 +15,8 @@
     --miqa-gold-light: #F4D57B;
     --miqa-gold-primary: #D4AF37;
     --miqa-gold-dark: #C89B2B;
-    --miqa-bg-workspace: #F6F8FB;
+    --miqa-bg-workspace: #F4F7FB;
+    --miqa-border-subtle: #E2E8F0;
 }
 
 /* 1. Workspace Background */
@@ -101,7 +102,7 @@
 /* Sidebar Menu Item — Hover State */
 .fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:hover,
 .fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:focus-visible {
-    background: rgba(212, 175, 55, 0.14) !important;
+    background: rgba(212, 175, 55, 0.16) !important;
     transform: translateX(2px);
 }
 
@@ -290,4 +291,160 @@
 
 .fi-sidebar .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-button:hover > .fi-icon {
     color: #FDE68A !important;
+}
+
+/* ==========================================================================
+   7. Global SaaS Design System Overhaul — Clean Canvas, Headers, Tables & Inputs
+   ========================================================================== */
+.fi-header {
+    padding-bottom: 0.25rem;
+}
+
+.fi-header-heading {
+    color: #061E3A !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+}
+
+.dark .fi-header-heading {
+    color: #FFFFFF !important;
+}
+
+.fi-breadcrumbs {
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: #64748B !important;
+}
+
+.fi-breadcrumbs-item-label:hover {
+    color: #061E3A !important;
+}
+
+/* Tables: Modern SaaS Container, Slate Header & Generous Row Padding */
+.fi-ta-ctn {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 1rem !important;
+    overflow: hidden;
+    box-shadow: 0 4px 20px -6px rgba(6, 30, 58, 0.06), 0 1px 3px rgba(6, 30, 58, 0.03) !important;
+}
+
+.dark .fi-ta-ctn {
+    background-color: #061E3A !important;
+    border-color: rgba(212, 175, 55, 0.18) !important;
+}
+
+.fi-ta-table thead {
+    background-color: #F8FAFC !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+}
+
+.dark .fi-ta-table thead {
+    background-color: rgba(4, 20, 40, 0.7) !important;
+    border-bottom-color: rgba(212, 175, 55, 0.16) !important;
+}
+
+.fi-ta-header-cell-label {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: #475569 !important;
+}
+
+.dark .fi-ta-header-cell-label {
+    color: #CBD5E1 !important;
+}
+
+.fi-ta-cell {
+    padding-top: 0.85rem !important;
+    padding-bottom: 0.85rem !important;
+}
+
+.fi-ta-row {
+    border-color: #F1F5F9 !important;
+}
+
+.fi-ta-row:hover {
+    background-color: #F8FAFC !important;
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgba(212, 175, 55, 0.07) !important;
+}
+
+/* Form Sections, Tabs & Cards */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-fo-tabs,
+.fi-in-section {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 4px 18px -6px rgba(6, 30, 58, 0.05), 0 1px 2px rgba(6, 30, 58, 0.02) !important;
+}
+
+.dark .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.dark .fi-fo-tabs,
+.dark .fi-in-section {
+    background-color: #061E3A;
+    border-color: rgba(212, 175, 55, 0.18) !important;
+}
+
+.fi-section-header-heading {
+    color: #061E3A !important;
+    font-weight: 700 !important;
+}
+
+.dark .fi-section-header-heading {
+    color: #FFFFFF !important;
+}
+
+/* Form Inputs & Focus Rings */
+.fi-input-wrp {
+    border-radius: 0.75rem !important;
+    border-color: #CBD5E1 !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.fi-input-wrp:focus-within {
+    border-color: #D4AF37 !important;
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22) !important;
+}
+
+/* Filter & Tab Pills */
+.fi-tabs {
+    border-radius: 0.9rem !important;
+    border: 1px solid #E2E8F0 !important;
+    padding: 0.3rem !important;
+    box-shadow: 0 2px 8px -2px rgba(6, 30, 58, 0.04) !important;
+}
+
+.fi-tabs-item {
+    border-radius: 0.65rem !important;
+    font-weight: 600 !important;
+}
+
+.fi-tabs-item.fi-active {
+    background-color: #061E3A !important;
+    color: #FFFFFF !important;
+}
+
+.fi-tabs-item.fi-active .fi-tabs-item-label,
+.fi-tabs-item.fi-active .fi-icon {
+    color: #FFFFFF !important;
+}
+
+/* Modals */
+.fi-modal-window {
+    border-radius: 1.25rem !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 24px 50px -12px rgba(6, 30, 58, 0.22) !important;
+}
+
+/* Status Pill Badges */
+.fi-badge {
+    border-radius: 9999px !important;
+    padding-inline: 0.65rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.015em !important;
 }

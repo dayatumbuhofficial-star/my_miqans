@@ -2,10 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Widgets\AcademicOverviewStatsWidget;
-use App\Filament\Widgets\FinancialOverviewWidget;
-use App\Filament\Widgets\PendingActionsWidget;
-use App\Filament\Widgets\ProductPerformanceAnalyticsWidget;
+use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\AdminAuthenticate;
 use App\Services\SiteSettingService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -13,11 +10,9 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -69,14 +64,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                FinancialOverviewWidget::class,
-                AcademicOverviewStatsWidget::class,
-                ProductPerformanceAnalyticsWidget::class,
-                PendingActionsWidget::class,
-                AccountWidget::class,
-            ])
+            ->widgets([])
             ->plugins([
                 FilamentShieldPlugin::make()
                     ->navigationGroup('Web Setup & Akses')
