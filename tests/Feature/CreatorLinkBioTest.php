@@ -154,4 +154,53 @@ class CreatorLinkBioTest extends TestCase
 
         $this->get('/@draft-creator-hidden')->assertStatus(404);
     }
+
+    public function test_product_detail_badge_links_to_creator_storefront_and_displays_full_catalog(): void
+    {
+        $creator = User::factory()->create([
+            'name' => 'Ustadz Hadi Kreator',
+            'email' => 'hadi.kreator@example.com',
+            'creator_specialty' => 'Spesialis Bahasa Arab Qur\'ani',
+        ]);
+        $creator->assignRole('creator');
+
+        $product1 = Product::create([
+            'creator_id' => $creator->id,
+            'name' => 'Kelas Bahasa Arab Dasar E-Learning',
+            'slug' => 'kelas-bahasa-arab-dasar-elearning',
+            'type' => 'digital_product',
+            'price' => 199000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        $product2 = Product::create([
+            'creator_id' => $creator->id,
+            'name' => 'E-Book Kamus Mufrodat Praktis',
+            'slug' => 'ebook-kamus-mufrodat-praktis',
+            'type' => 'digital_product',
+            'digital_file_path' => 'ebooks/kamus.pdf',
+            'price' => 79000,
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+
+        // Even before creator visits /creator/link-bio, opening /products/{slug} auto-generates CreatorPage and links to /@{slug}
+        $response = $this->get('/products/' . $product1->slug);
+        $response->assertStatus(200);
+
+        $creatorPage = CreatorPage::where('user_id', $creator->id)->first();
+        $this->assertNotNull($creatorPage);
+
+        $response->assertSee('/@' . $creatorPage->slug)
+            ->assertSee('Kunjungi Toko &amp; Katalog Kreator', false);
+
+        // Public creator storefront displays full store catalog with BOTH digital products
+        $this->get('/@' . $creatorPage->slug)
+            ->assertStatus(200)
+            ->assertSee('Semua Produk Toko')
+            ->assertSee($product1->name)
+            ->assertSee($product2->name)
+            ->assertSee('Kembali ke Katalog');
+    }
 }

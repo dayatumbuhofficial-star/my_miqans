@@ -177,21 +177,39 @@
                         </h1>
 
                         <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
-                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200">
-                                @if ($organizerAvatar)
-                                    <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-5 h-5 rounded-full object-cover border border-[#D4AF37]">
-                                @else
-                                    <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold bg-[#061E3A] text-[#F4D57B]">
-                                        {{ $organizerInitials ?: 'M' }}
+                            @if ($product->creator_id && $product->creator && !empty($creatorPage))
+                                <a href="{{ url('/@' . $creatorPage->slug) }}"
+                                   class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 hover:border-[#D4AF37] hover:bg-amber-50/70 hover:shadow-sm transition">
+                                    @if ($organizerAvatar)
+                                        <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-5 h-5 rounded-full object-cover border border-[#D4AF37]">
+                                    @else
+                                        <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold bg-[#061E3A] text-[#F4D57B]">
+                                            {{ $organizerInitials ?: 'M' }}
+                                        </span>
+                                    @endif
+                                    <span class="font-bold text-[#061E3A] group-hover:text-[#9A7412] transition">
+                                        Kelas Kreator • Oleh {{ $product->creator->name }}
                                     </span>
-                                @endif
-                                <span class="font-bold text-[#061E3A]">
-                                    {{ $product->creator_id && $product->creator ? 'Kelas Kreator • Oleh ' . $product->creator->name : 'Resmi MIQA' }}
-                                </span>
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
-                                    ✓ Terverifikasi
-                                </span>
-                            </div>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                                        ✓ Terverifikasi
+                                    </span>
+                                    <span class="text-[#C89B2B] font-extrabold group-hover:translate-x-0.5 transition">→</span>
+                                </a>
+                            @else
+                                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200">
+                                    @if ($organizerAvatar)
+                                        <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-5 h-5 rounded-full object-cover border border-[#D4AF37]">
+                                    @else
+                                        <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold bg-[#061E3A] text-[#F4D57B]">
+                                            {{ $organizerInitials ?: 'M' }}
+                                        </span>
+                                    @endif
+                                    <span class="font-bold text-[#061E3A]">Resmi MIQA</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                                        ✓ Terverifikasi
+                                    </span>
+                                </div>
+                            @endif
 
                             <span class="inline-flex items-center gap-1 text-slate-600 font-semibold">
                                 👥 <strong>{{ number_format($soldCount, 0, ',', '.') }}</strong> {{ $isMerchandise ? 'Terjual' : 'Peserta' }}
@@ -338,26 +356,26 @@
                     @endif
                 </div>
 
-                <!-- Content Tabs (Deskripsi, Kurikulum/Materi, Info Kreator) -->
+                <!-- Content Tabs (Deskripsi, Kurikulum, Info Kreator — Balanced 3-Column Bar, No Overflow Clipping) -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-                    <div class="flex border-b border-slate-200 bg-slate-50/80 overflow-x-auto">
+                    <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/80">
                         <button type="button"
                                 @click="activeTab = 'description'"
                                 :class="activeTab === 'description' ? 'border-b-2 border-[#D4AF37] text-[#061E3A] bg-white font-extrabold' : 'text-slate-500 hover:text-[#061E3A] font-semibold'"
-                                class="px-5 py-3.5 text-xs sm:text-sm whitespace-nowrap transition">
-                            Deskripsi Produk
+                                class="px-3 py-3.5 text-xs sm:text-sm text-center transition">
+                            Deskripsi
                         </button>
                         <button type="button"
                                 @click="activeTab = 'curriculum'"
                                 :class="activeTab === 'curriculum' ? 'border-b-2 border-[#D4AF37] text-[#061E3A] bg-white font-extrabold' : 'text-slate-500 hover:text-[#061E3A] font-semibold'"
-                                class="px-5 py-3.5 text-xs sm:text-sm whitespace-nowrap transition">
-                            Kurikulum / Materi
+                                class="px-3 py-3.5 text-xs sm:text-sm text-center transition">
+                            Kurikulum
                         </button>
                         <button type="button"
                                 @click="activeTab = 'organizer'"
                                 :class="activeTab === 'organizer' ? 'border-b-2 border-[#D4AF37] text-[#061E3A] bg-white font-extrabold' : 'text-slate-500 hover:text-[#061E3A] font-semibold'"
-                                class="px-5 py-3.5 text-xs sm:text-sm whitespace-nowrap transition">
-                            Info Kreator / Penyelenggara
+                                class="px-3 py-3.5 text-xs sm:text-sm text-center transition">
+                            Info Kreator
                         </button>
                     </div>
 
@@ -400,26 +418,43 @@
                         </div>
 
                         <!-- Tab 3: Info Kreator / Penyelenggara -->
-                        <div x-show="activeTab === 'organizer'" style="display: none;" class="space-y-3">
-                            <div class="flex items-center gap-3.5">
+                        <div x-show="activeTab === 'organizer'" style="display: none;" class="space-y-4">
+                            <div class="flex items-start gap-3.5">
                                 @if ($organizerAvatar)
-                                    <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-12 h-12 rounded-full object-cover border-2 border-[#D4AF37]">
+                                    <img src="{{ $organizerAvatar }}" alt="{{ $organizerName }}" class="w-14 h-14 rounded-full object-cover border-2 border-[#D4AF37] shrink-0">
                                 @else
-                                    <span class="w-12 h-12 rounded-full inline-flex items-center justify-center text-base font-extrabold bg-[#061E3A] text-[#F4D57B]">
+                                    <span class="w-14 h-14 rounded-full inline-flex items-center justify-center text-base font-extrabold bg-[#061E3A] text-[#F4D57B] shrink-0">
                                         {{ $organizerInitials ?: 'M' }}
                                     </span>
                                 @endif
-                                <div>
-                                    <p class="text-sm font-extrabold text-[#061E3A]">{{ $organizerName }}</p>
-                                    <p class="text-xs text-emerald-700 font-bold">✓ Penyelenggara Terverifikasi My MIQANS</p>
-                                    @if ($product->creator?->creator_specialty)
-                                        <p class="text-xs text-slate-500 mt-0.5">Keahlian: {{ $product->creator->creator_specialty }}</p>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm sm:text-base font-extrabold text-[#061E3A]">{{ $creatorPage?->display_name ?: $organizerName }}</p>
+                                    <div class="mt-0.5 flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                                            ✓ Penyelenggara Terverifikasi My MIQANS
+                                        </span>
+                                        @if ($product->creator_id && ($creatorProductsCount ?? 0) > 0)
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+                                                🛍️ {{ $creatorProductsCount }} Produk Tayang
+                                            </span>
+                                        @endif
+                                    </div>
+                                    @if ($creatorPage?->tagline || $product->creator?->creator_specialty)
+                                        <p class="text-xs text-slate-600 font-semibold mt-1">{{ $creatorPage?->tagline ?: $product->creator->creator_specialty }}</p>
                                     @endif
                                 </div>
                             </div>
                             <p class="text-xs text-slate-600 leading-relaxed">
-                                {{ $product->creator?->creator_bio ?: "Program dan produk resmi terkurasi di ekosistem Muslim Qur'anic Academy Aqsyanna (MIQA) dengan standar mutu akademik dan layanan terpercaya." }}
+                                {{ $creatorPage?->about_me ?: ($product->creator?->creator_bio ?: 'Program resmi berkualitas tinggi di ekosistem My MIQANS dengan dukungan akses pembelajaran terpusat.') }}
                             </p>
+                            @if ($product->creator_id && !empty($creatorPage))
+                                <div class="pt-1">
+                                    <a href="{{ url('/@' . $creatorPage->slug) }}"
+                                       class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:bg-[#D4AF37] hover:text-[#041428] shadow transition">
+                                        <span>Kunjungi Toko &amp; Katalog Kreator →</span>
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

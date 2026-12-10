@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CreatorPage;
 use App\Models\CreatorPixel;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -34,9 +35,21 @@ class CreatorLinkBioController extends Controller
         // Load active Creator Tracking Pixels for this creator
         $creatorPixels = CreatorPixel::activeForCreatorIds([$page->user_id]);
 
+        // Load all active approved digital products owned by this creator for the Full Store Catalog
+        $creatorProducts = Product::query()
+            ->with(['category', 'activeVariants'])
+            ->withCount('learningSessions')
+            ->where('creator_id', $page->user_id)
+            ->where('type', 'digital_product')
+            ->where('is_active', true)
+            ->where('approval_status', 'approved')
+            ->latest()
+            ->get();
+
         return view('creator.link-bio', [
             'page' => $page,
             'creatorPixels' => $creatorPixels,
+            'creatorProducts' => $creatorProducts,
         ]);
     }
 }

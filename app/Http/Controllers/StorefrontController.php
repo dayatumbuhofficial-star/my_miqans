@@ -90,10 +90,22 @@ class StorefrontController extends Controller
             ->limit(4)
             ->get();
 
+        $creatorPage = null;
+        $creatorProductsCount = 0;
+        if ($product->creator_id && $product->creator) {
+            $creatorPage = \App\Models\CreatorPage::ensureForUser($product->creator);
+            $creatorProductsCount = Product::where('creator_id', $product->creator_id)
+                ->where('is_active', true)
+                ->where('approval_status', 'approved')
+                ->count();
+        }
+
         return view('storefront.show', [
             'product' => $product,
             'soldCount' => $soldCount,
             'relatedProducts' => $relatedProducts,
+            'creatorPage' => $creatorPage,
+            'creatorProductsCount' => $creatorProductsCount,
             'cartCount' => $cart->count(),
         ]);
     }

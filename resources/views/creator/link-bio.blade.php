@@ -86,7 +86,14 @@
     @endforeach
 </head>
 <body class="min-h-screen {{ $palette['page_bg'] }} antialiased py-6 sm:py-10 px-4">
-    <main class="max-w-lg mx-auto rounded-[2rem] border shadow-2xl overflow-hidden {{ $palette['shell'] }}">
+    <div class="max-w-3xl mx-auto mb-4 flex items-center justify-between">
+        <a href="{{ url('/') }}"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition hover:opacity-90 {{ $palette['card'] }}">
+            <span>← Kembali ke Katalog {{ $brandName }}</span>
+        </a>
+    </div>
+
+    <main class="max-w-3xl mx-auto rounded-[2rem] border shadow-2xl overflow-hidden {{ $palette['shell'] }}">
         {{-- Header Banner (Isolated z-0 + overflow-hidden; Supports Single & Carousel Slide) --}}
         @if($useSlider)
             <div class="relative z-0 h-40 sm:h-48 w-full overflow-hidden bg-[#041428]"
@@ -286,8 +293,88 @@
                 @endforeach
             </div>
 
+            {{-- Full Store Catalog Section ("Semua Produk Toko") --}}
+            @if(($page->show_full_catalog ?? true) && isset($creatorProducts) && $creatorProducts->isNotEmpty())
+                <section class="pt-8 mt-6 border-t border-white/15 text-left space-y-4" x-data="{ catalogFilter: 'all' }">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold">🛍️ Semua Produk Toko ({{ $creatorProducts->count() }})</h2>
+                            <p class="text-[11px] {{ $palette['muted'] }}">Katalog lengkap produk digital resmi karya {{ $page->display_name }}.</p>
+                        </div>
+                        <div class="inline-flex items-center gap-1.5">
+                            @foreach(['all' => 'Semua', 'elearning' => 'E-Learning', 'ebook' => 'E-Book'] as $fk => $fl)
+                                <button type="button"
+                                        @click="catalogFilter = '{{ $fk }}'"
+                                        :class="catalogFilter === '{{ $fk }}' ? '{{ $palette['cta'] }}' : '{{ $palette['card'] }}'"
+                                        class="px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition">
+                                    {{ $fl }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @foreach($creatorProducts as $cProd)
+                            @php
+                                $catName = strtolower((string) ($cProd->category?->name ?? ''));
+                                $isEbook = str_contains($catName, 'e-book') || str_contains($catName, 'ebook') || (filled($cProd->digital_file_path) && (int) ($cProd->learning_sessions_count ?? 0) === 0);
+                                $filterTag = $isEbook ? 'ebook' : 'elearning';
+
+                                $cVariants = $cProd->activeVariants;
+                                $firstVar = $cVariants->sortBy('price')->first();
+                                $cPrice = $firstVar ? (float) $firstVar->price : (float) $cProd->price;
+                                $cCompare = ($firstVar && $firstVar->compare_at_price && (float) $firstVar->compare_at_price > $cPrice)
+                                    ? (float) $firstVar->compare_at_price
+                                    : null;
+                            @endphp
+                            <div x-show="catalogFilter === 'all' || catalogFilter === '{{ $filterTag }}'"
+                                 x-transition.opacity.duration.200ms
+                                 class="flex flex-col rounded-2xl border overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg {{ $palette['card'] }}">
+                                <div class="relative aspect-video w-full overflow-hidden bg-slate-900/30">
+                                    @if($cProd->thumbnail)
+                                        <img src="{{ asset('storage/' . $cProd->thumbnail) }}" alt="{{ $cProd->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        <div class="w-full h-full flex items-center justify-center text-3xl">
+                                            {{ $isEbook ? '📘' : '🎓' }}
+                                        </div>
+                                    @endif
+                                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#061E3A]/90 text-[#F4D57B] border border-[#D4AF37]/40">
+                                        {{ $isEbook ? 'E-Book' : 'E-Learning' }}
+                                    </span>
+                                </div>
+                                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                                    <div>
+                                        <h3 class="font-extrabold text-sm leading-snug line-clamp-2">{{ $cProd->name }}</h3>
+                                        <div class="mt-2 flex flex-wrap items-baseline gap-2">
+                                            <span class="text-sm font-black text-[#D4AF37]">
+                                                Rp {{ number_format($cPrice, 0, ',', '.') }}
+                                            </span>
+                                            @if($cCompare)
+                                                <span class="text-[11px] line-through opacity-55">
+                                                    Rp {{ number_format($cCompare, 0, ',', '.') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <a href="{{ route('storefront.show', $cProd->slug) }}"
+                                       class="w-full inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition {{ $palette['cta'] }}">
+                                        Beli / Lihat Detail →
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             {{-- Footer --}}
-            <div class="pt-6 text-center">
+            <div class="pt-6 text-center space-y-3">
+                <div>
+                    <a href="{{ url('/') }}"
+                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition hover:opacity-90 {{ $palette['card'] }}">
+                        ← Kembali ke Katalog {{ $brandName }}
+                    </a>
+                </div>
                 <a href="{{ url('/') }}" class="inline-flex items-center gap-1.5 text-[11px] font-bold opacity-65 hover:opacity-100 transition">
                     <span>Powered by</span>
                     <span class="text-[#D4AF37] font-extrabold">{{ $brandName }}</span>

@@ -45,6 +45,8 @@ class CreatorLinkBioPage extends Page
 
     public bool $is_published = true;
 
+    public bool $show_full_catalog = true;
+
     public int $views_count = 0;
 
     public ?string $existingAvatarPath = null;
@@ -115,6 +117,7 @@ class CreatorLinkBioPage extends Page
         $this->about_me = (string) ($page->about_me ?? '');
         $this->theme = (string) ($page->theme ?: 'navy_gold');
         $this->is_published = (bool) $page->is_published;
+        $this->show_full_catalog = (bool) ($page->show_full_catalog ?? true);
         $this->views_count = (int) $page->views_count;
         $this->existingAvatarPath = $page->avatar_path;
         $this->existingBannerPath = $page->banner_path;
@@ -287,6 +290,7 @@ class CreatorLinkBioPage extends Page
                 'theme' => $this->theme,
                 'social_links' => $cleanSocials,
                 'is_published' => $this->is_published,
+                'show_full_catalog' => $this->show_full_catalog,
             ]
         );
 

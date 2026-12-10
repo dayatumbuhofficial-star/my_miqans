@@ -68,9 +68,9 @@ class ProductVariantsAndModernDetailTest extends TestCase
             ->assertSee('Rp 350.000')
             ->assertSee('Rp 500.000')
             ->assertSee('Semua fitur Basic + 3x sesi mentoring eksklusif.')
-            ->assertSee('Deskripsi Produk')
-            ->assertSee('Kurikulum / Materi')
-            ->assertSee('Info Kreator / Penyelenggara')
+            ->assertSee('Deskripsi')
+            ->assertSee('Kurikulum')
+            ->assertSee('Info Kreator')
             ->assertSee('Produk &amp; Program Terkait', false)
             ->assertSee('Beli Sekarang');
     }

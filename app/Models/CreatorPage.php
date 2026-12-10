@@ -56,6 +56,7 @@ class CreatorPage extends Model
         'theme',
         'social_links',
         'is_published',
+        'show_full_catalog',
         'views_count',
     ];
 
@@ -65,6 +66,7 @@ class CreatorPage extends Model
             'banner_slides' => 'array',
             'social_links' => 'array',
             'is_published' => 'boolean',
+            'show_full_catalog' => 'boolean',
             'views_count' => 'integer',
         ];
     }
@@ -134,6 +136,25 @@ class CreatorPage extends Model
                 : asset('storage/' . ltrim($p, '/')))
             ->values()
             ->all();
+    }
+
+    public static function ensureForUser(User $user): self
+    {
+        return static::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'slug' => static::generateUniqueSlug($user->name ?: 'kreator-' . $user->id),
+                'display_name' => $user->name,
+                'tagline' => $user->creator_specialty ?: 'Kreator & Tutor Digital MIQA',
+                'about_me' => $user->creator_bio ?: '',
+                'avatar_path' => $user->avatar_path,
+                'theme' => 'navy_gold',
+                'banner_mode' => 'single',
+                'social_links' => [],
+                'is_published' => true,
+                'show_full_catalog' => true,
+            ]
+        );
     }
 
     public static function generateUniqueSlug(string $seed, ?int $ignoreId = null): string

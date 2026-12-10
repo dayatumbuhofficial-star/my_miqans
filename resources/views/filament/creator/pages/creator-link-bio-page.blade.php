@@ -32,12 +32,18 @@
             <form wire:submit="saveLinkBio" class="space-y-6">
                 {{-- 1. Identity & Appearance --}}
                 <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-6 shadow-sm space-y-5">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-extrabold text-[#061E3A] dark:text-white">🎨 Identitas &amp; Tampilan Halaman</h3>
-                        <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
-                            <input type="checkbox" wire:model.live="is_published" class="rounded text-[#D4AF37]">
-                            <span>Terbitkan Publik</span>
-                        </label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                                <input type="checkbox" wire:model.live="show_full_catalog" class="rounded text-[#D4AF37]">
+                                <span>Tampilkan Katalog Lengkap Toko</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                                <input type="checkbox" wire:model.live="is_published" class="rounded text-[#D4AF37]">
+                                <span>Terbitkan Publik</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
