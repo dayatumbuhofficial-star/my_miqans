@@ -8,14 +8,14 @@ use App\Models\AffiliatePayout;
 use App\Models\AlumniProfile;
 use App\Models\Attendance;
 use App\Models\BillingInvoice;
-use App\Models\CashLedger;
+use App\Models\CashAccount;
+use App\Models\CashTransaction;
 use App\Models\Certificate;
 use App\Models\ContentPlan;
 use App\Models\Coupon;
 use App\Models\CreatorPayout;
 use App\Models\Enrollment;
 use App\Models\ExamSubmission;
-use App\Models\FinancialAccount;
 use App\Models\Lead;
 use App\Models\NotificationCampaign;
 use App\Models\Order;
@@ -96,15 +96,15 @@ class Dashboard extends BaseDashboard
 
         $totalOmzet = $orderRevenue + $paidSppRevenue;
 
-        $totalBankBalance = Schema::hasTable('financial_accounts')
-            ? (float) FinancialAccount::where('is_active', true)->sum('balance')
+        $totalBankBalance = Schema::hasTable('cash_accounts')
+            ? (float) CashAccount::active()->get()->sum('current_balance')
             : 0.0;
 
-        $cashIncome = Schema::hasTable('cash_ledgers')
-            ? (float) CashLedger::where('type', 'income')->when($start, fn ($q) => $q->where('transaction_date', '>=', $start->toDateString()))->sum('amount')
+        $cashIncome = Schema::hasTable('cash_transactions')
+            ? (float) CashTransaction::where('type', 'income')->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))->sum('amount')
             : 0.0;
-        $cashExpense = Schema::hasTable('cash_ledgers')
-            ? (float) CashLedger::where('type', 'expense')->when($start, fn ($q) => $q->where('transaction_date', '>=', $start->toDateString()))->sum('amount')
+        $cashExpense = Schema::hasTable('cash_transactions')
+            ? (float) CashTransaction::where('type', 'expense')->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))->sum('amount')
             : 0.0;
         $netCashflow = $cashIncome - $cashExpense;
 
@@ -148,15 +148,15 @@ class Dashboard extends BaseDashboard
                 ->whereMonth('paid_at', $month->month)
                 ->sum('grand_total');
 
-            $trendIncome[] = Schema::hasTable('cash_ledgers')
-                ? (float) CashLedger::where('type', 'income')
+            $trendIncome[] = Schema::hasTable('cash_transactions')
+                ? (float) CashTransaction::where('type', 'income')
                     ->whereYear('transaction_date', $month->year)
                     ->whereMonth('transaction_date', $month->month)
                     ->sum('amount')
                 : 0.0;
 
-            $trendExpense[] = Schema::hasTable('cash_ledgers')
-                ? (float) CashLedger::where('type', 'expense')
+            $trendExpense[] = Schema::hasTable('cash_transactions')
+                ? (float) CashTransaction::where('type', 'expense')
                     ->whereYear('transaction_date', $month->year)
                     ->whereMonth('transaction_date', $month->month)
                     ->sum('amount')
@@ -208,8 +208,8 @@ class Dashboard extends BaseDashboard
         $hadirAttendance = Schema::hasTable('attendances') ? Attendance::where('status', 'hadir')->count() : 0;
         $avgAttendancePct = $totalAttendance > 0 ? round(($hadirAttendance / $totalAttendance) * 100, 1) : 100.0;
 
-        $pendingGradingCount = Schema::hasTable('exam_submissions')
-            ? ExamSubmission::whereNull('score')->count()
+        $pendingGradingCount = Schema::hasTable('exam_submissions') && Schema::hasColumn('exam_submissions', 'status')
+            ? ExamSubmission::where('status', 'submitted')->count()
             : 0;
         $totalCertificates = Schema::hasTable('certificates') ? Certificate::count() : 0;
 
