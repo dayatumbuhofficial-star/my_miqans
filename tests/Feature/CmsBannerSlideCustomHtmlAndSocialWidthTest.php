@@ -55,14 +55,18 @@ class CmsBannerSlideCustomHtmlAndSocialWidthTest extends TestCase
             'settings' => [
                 'auto_slide' => true,
                 'interval_seconds' => 4,
-                'height' => 'hero',
+                'height' => 'wide_modern',
                 'show_arrows' => true,
                 'show_dots' => true,
                 'slides' => [
                     [
-                        'image' => 'cms/banners/slide-1.jpg',
+                        'image' => 'cms/banners/slide-1-desktop.jpg',
+                        'mobile_image' => 'cms/banners/slide-1-mobile.jpg',
                         'title' => 'Promo Akbar Akhir Tahun',
                         'subtitle' => 'Diskon khusus pendaftaran pekan ini',
+                        'secondary_cta_text' => 'Selengkapnya',
+                        'secondary_cta_link_type' => 'cms_page',
+                        'secondary_cta_internal_url' => '/products',
                         'cta_text' => 'Gabung Sekarang',
                         'cta_link_type' => 'product',
                         'cta_product_url' => '/products/' . $product->slug,
@@ -71,6 +75,7 @@ class CmsBannerSlideCustomHtmlAndSocialWidthTest extends TestCase
                         'image' => 'cms/banners/slide-2-clean.jpg',
                         'title' => '',
                         'subtitle' => '',
+                        'secondary_cta_text' => '',
                         'cta_text' => '',
                     ],
                 ],
@@ -92,11 +97,18 @@ class CmsBannerSlideCustomHtmlAndSocialWidthTest extends TestCase
         // 1. Public CMS page /p/landing-step-4
         $publicRes = $this->get('/p/landing-step-4');
         $publicRes->assertOk()
-            ->assertSee('cms/banners/slide-1.jpg')
+            ->assertSee('aspect-[16/9] md:aspect-[8/3]', false)
+            ->assertSee('cms/banners/slide-1-desktop.jpg')
+            ->assertSee('cms/banners/slide-1-mobile.jpg')
+            ->assertSee('hidden md:block', false)
+            ->assertSee('md:hidden', false)
             ->assertSee('cms/banners/slide-2-clean.jpg')
             ->assertSee('Promo Akbar Akhir Tahun')
+            ->assertSee('Selengkapnya')
             ->assertSee('Gabung Sekarang')
             ->assertSee('/products/kelas-banner-promo')
+            ->assertSee('bottom-4 left-4 md:bottom-7 md:left-8', false)
+            ->assertSee('bottom-4 right-4 md:bottom-7 md:right-8', false)
             ->assertSee('Slide Sebelumnya')
             ->assertSee('Slide Berikutnya')
             ->assertSee('<div class="miqa-custom-card" data-custom-widget="ok"><h3>Blok HTML Kustom</h3></div>', false)

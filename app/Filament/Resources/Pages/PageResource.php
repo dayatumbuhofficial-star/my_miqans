@@ -792,13 +792,13 @@ class PageResource extends Resource
                                                             ->minValue(2)
                                                             ->maxValue(30),
                                                         Select::make('settings.height')
-                                                            ->label('Ukuran Tinggi Banner')
+                                                            ->label('Rasio / Ukuran Banner')
                                                             ->options([
-                                                                'compact' => 'Kompak (260px - 340px)',
-                                                                'standard' => 'Standar (360px - 460px)',
-                                                                'hero' => 'Hero Besar (460px - 580px)',
+                                                                'wide_modern' => 'Wide Modern (Desktop 8:3 / Mobile 16:9)',
+                                                                'compact' => 'Kompak (Desktop 3:1 / Mobile 16:9)',
+                                                                'hero' => 'Hero Besar (Desktop 21:9 / Mobile 4:3)',
                                                             ])
-                                                            ->default('standard'),
+                                                            ->default('wide_modern'),
                                                     ]),
                                                     Grid::make(2)->schema([
                                                         Toggle::make('settings.show_arrows')
@@ -815,24 +815,41 @@ class PageResource extends Resource
                                                         ->collapsible()
                                                         ->schema([
                                                             FileUpload::make('image')
-                                                                ->label('Gambar Banner')
+                                                                ->label('Gambar Banner Desktop (Wajib)')
+                                                                ->helperText('Rekomendasi resolusi: 1920 x 720 px (rasio lebar ~2.65:1 / 8:3).')
                                                                 ->image()
                                                                 ->disk('public')
                                                                 ->directory('cms/banners')
-                                                                ->required()
-                                                                ->columnSpanFull(),
+                                                                ->required(),
+                                                            FileUpload::make('mobile_image')
+                                                                ->label('Gambar Banner Mobile (Opsional)')
+                                                                ->helperText('Rekomendasi resolusi: 1080 x 600 px (rasio 16:9). Jika kosong, otomatis menggunakan Gambar Desktop.')
+                                                                ->image()
+                                                                ->disk('public')
+                                                                ->directory('cms/banners')
+                                                                ->nullable(),
                                                             TextInput::make('title')
                                                                 ->label('Judul / Headline (Opsional)')
                                                                 ->placeholder('Kosongkan jika ingin menampilkan gambar murni tanpa overlay'),
                                                             TextInput::make('subtitle')
                                                                 ->label('Subjudul (Opsional)'),
+                                                            TextInput::make('secondary_cta_text')
+                                                                ->label('Teks Tombol Sekunder (Pill Putih, Opsional)')
+                                                                ->placeholder('Selengkapnya / Jelajahi Program'),
+                                                            ...InternalLinkOptionsService::smartLinkFields(
+                                                                fieldPrefix: 'secondary_cta_',
+                                                                labelPrefix: 'Link Tombol Sekunder',
+                                                                defaultInternal: '/products',
+                                                                required: false,
+                                                                legacyField: 'secondary_cta_url',
+                                                            ),
                                                             TextInput::make('cta_text')
-                                                                ->label('Teks Tombol CTA (Opsional)')
-                                                                ->placeholder('Lihat Program'),
+                                                                ->label('Teks Tombol Utama (Pill Aksen + →, Opsional)')
+                                                                ->placeholder('Daftar Sekarang'),
                                                             ...InternalLinkOptionsService::smartLinkFields(
                                                                 fieldPrefix: 'cta_',
-                                                                labelPrefix: 'Link CTA',
-                                                                defaultInternal: '/products',
+                                                                labelPrefix: 'Link Tombol Utama',
+                                                                defaultInternal: '/miqans/register',
                                                                 required: false,
                                                                 legacyField: 'cta_url',
                                                             ),
