@@ -22,10 +22,27 @@ trait HasAdminDateFilter
 
     public ?string $dateUntil = null;
 
+    protected function resolveFilterPageKey(): string
+    {
+        if (method_exists($this, 'getResource')) {
+            $resource = static::getResource();
+            if (method_exists($resource, 'getSlug')) {
+                return trim((string) $resource::getSlug(), '/');
+            }
+        }
+
+        if (method_exists(static::class, 'getSlug')) {
+            return trim((string) static::getSlug(), '/');
+        }
+
+        return AdminDateFilter::resolvePageKey();
+    }
+
     public function initializeHasAdminDateFilter(): void
     {
         $now = now();
-        $global = AdminDateFilter::current();
+        $pageKey = $this->resolveFilterPageKey();
+        $global = AdminDateFilter::current($pageKey);
 
         $this->datePreset = $global['preset'];
         $this->dateFromMonth = (int) $now->month;
@@ -60,17 +77,19 @@ trait HasAdminDateFilter
             return AdminDateFilter::resolveRange($this->datePreset, $this->dateFilterParams());
         }
 
-        return AdminDateFilter::currentRange();
+        return AdminDateFilter::currentRange(null, $this->resolveFilterPageKey());
     }
 
     protected function activeDateFilterLabel(): ?string
     {
+        $pageKey = $this->resolveFilterPageKey();
+
         if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
             return AdminDateFilter::describe($this->datePreset, $this->dateFilterParams());
         }
 
-        return AdminDateFilter::isGlobalActive()
-            ? 'Periode: ' . AdminDateFilter::current()['label']
+        return AdminDateFilter::isGlobalActive($pageKey)
+            ? 'Periode: ' . AdminDateFilter::current($pageKey)['label']
             : null;
     }
 
@@ -86,6 +105,6 @@ trait HasAdminDateFilter
             );
         }
 
-        return AdminDateFilter::applyCurrentToQuery($query, $column, $isDateOnly);
+        return AdminDateFilter::applyCurrentToQuery($query, $column, $isDateOnly, $this->resolveFilterPageKey());
     }
 }

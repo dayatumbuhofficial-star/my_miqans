@@ -49,7 +49,7 @@ class Dashboard extends BaseDashboard
     public function mount(): void
     {
         $now = now();
-        $state = AdminDateFilter::current();
+        $state = AdminDateFilter::current('dashboard');
         $this->period = $state['preset'];
         $this->fromMonth = (int) $now->month;
         $this->fromYear = (int) $now->year;
@@ -106,7 +106,7 @@ class Dashboard extends BaseDashboard
             return AdminDateFilter::resolveRange($this->period, $this->dateFilterParams());
         }
 
-        return AdminDateFilter::currentRange();
+        return AdminDateFilter::currentRange(null, 'dashboard');
     }
 
     /**
@@ -118,7 +118,7 @@ class Dashboard extends BaseDashboard
         [$start, $end] = $this->periodRange();
         $activePeriodLabel = $this->period !== AdminDateFilter::PRESET_ALL
             ? AdminDateFilter::describe($this->period, $this->dateFilterParams())
-            : (AdminDateFilter::isGlobalActive() ? 'Periode: ' . AdminDateFilter::current()['label'] : null);
+            : (AdminDateFilter::isGlobalActive('dashboard') ? 'Periode: ' . AdminDateFilter::current('dashboard')['label'] : null);
         $adminPrefix = '/' . trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
 
         // Greeting based on WIB hour

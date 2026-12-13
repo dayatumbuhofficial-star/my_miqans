@@ -55,7 +55,9 @@ class CertificateResource extends Resource
         return AdminDateFilter::applyCurrentToQuery(
             parent::getEloquentQuery()
                 ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class')),
-            'issued_at'
+            'issued_at',
+            false,
+            trim((string) static::getSlug(), '/')
         );
     }
 

@@ -107,7 +107,7 @@ class MiqansCrmResource extends Resource
             ])
             ->withCount('orders');
 
-        return AdminDateFilter::applyCurrentToQuery($query, 'created_at');
+        return AdminDateFilter::applyCurrentToQuery($query, 'created_at', false, trim((string) static::getSlug(), '/'));
     }
 
     /**

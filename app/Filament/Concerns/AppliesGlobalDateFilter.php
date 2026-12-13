@@ -17,12 +17,22 @@ trait AppliesGlobalDateFilter
         return false;
     }
 
+    protected static function globalDateFilterPageKey(): string
+    {
+        if (method_exists(static::class, 'getSlug')) {
+            return trim((string) static::getSlug(), '/');
+        }
+
+        return AdminDateFilter::resolvePageKey();
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return AdminDateFilter::applyCurrentToQuery(
             parent::getEloquentQuery(),
             static::globalDateFilterColumn(),
             static::globalDateFilterIsDateOnly(),
+            static::globalDateFilterPageKey(),
         );
     }
 }

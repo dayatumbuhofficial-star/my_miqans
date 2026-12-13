@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 
 class AdminDateFilter
 {
-    public const SESSION_KEY = 'admin_date_filter';
+    public const SESSION_KEY = 'admin_page_date_filter';
 
     public const PRESET_ALL = 'all';
     public const PRESET_TODAY = 'today';
@@ -123,11 +123,65 @@ class AdminDateFilter
     }
 
     /**
-     * Get the current global session state for the admin date filter.
+     * Resolve deterministic page_key from current admin URL or explicit override.
+     */
+    public static function resolvePageKey(?string $explicitKey = null): string
+    {
+        if (filled($explicitKey)) {
+            return trim($explicitKey, '/');
+        }
+
+        if (! app()->bound('request')) {
+            return 'dashboard';
+        }
+
+        $adminPrefix = trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
+        $path = trim(request()->path(), '/');
+
+        if ($path === $adminPrefix || $path === '') {
+            return 'dashboard';
+        }
+
+        if (str_starts_with($path, $adminPrefix . '/')) {
+            $sub = substr($path, strlen($adminPrefix) + 1);
+            $firstSegment = explode('/', trim($sub, '/'))[0] ?? 'dashboard';
+
+            return $firstSegment !== '' ? $firstSegment : 'dashboard';
+        }
+
+        return 'dashboard';
+    }
+
+    public static function sessionKey(?string $pageKey = null): string
+    {
+        return self::SESSION_KEY . '.' . self::resolvePageKey($pageKey);
+    }
+
+    /**
+     * Whether the PageDateRangePicker should be rendered in the Filament page header hook.
+     * Excluded on Dashboard (rendered inside Dashboard view itself) and Create/Edit/View form pages.
+     */
+    public static function shouldRenderHeaderPicker(): bool
+    {
+        if (! app()->bound('request')) {
+            return false;
+        }
+
+        if (self::isSingleRecordRequest()) {
+            return false;
+        }
+
+        $pageKey = self::resolvePageKey();
+
+        return $pageKey !== 'dashboard';
+    }
+
+    /**
+     * Get the current per-page session state for the admin date filter.
      *
      * @return array{preset: string, start_date: ?string, end_date: ?string, label: string}
      */
-    public static function current(): array
+    public static function current(?string $pageKey = null): array
     {
         $default = [
             'preset' => self::PRESET_ALL,
@@ -140,7 +194,7 @@ class AdminDateFilter
             return $default;
         }
 
-        $stored = session()->get(self::SESSION_KEY);
+        $stored = session()->get(self::sessionKey($pageKey));
         if (! is_array($stored)) {
             return $default;
         }
@@ -154,11 +208,11 @@ class AdminDateFilter
     }
 
     /**
-     * Store global admin date filter state into session.
+     * Store per-page admin date filter state into session.
      *
      * @return array{preset: string, start_date: ?string, end_date: ?string, label: string}
      */
-    public static function setSession(string $preset, ?string $startDate = null, ?string $endDate = null, ?Carbon $now = null): array
+    public static function setSession(string $preset, ?string $startDate = null, ?string $endDate = null, ?Carbon $now = null, ?string $pageKey = null): array
     {
         if ($preset === 'this_month') {
             $preset = self::PRESET_MTD;
@@ -192,35 +246,35 @@ class AdminDateFilter
         }
 
         if (app()->bound('session')) {
-            session()->put(self::SESSION_KEY, $state);
+            session()->put(self::sessionKey($pageKey), $state);
         }
 
         return $state;
     }
 
-    public static function resetSession(): void
+    public static function resetSession(?string $pageKey = null): void
     {
         if (app()->bound('session')) {
-            session()->forget(self::SESSION_KEY);
+            session()->forget(self::sessionKey($pageKey));
         }
     }
 
-    public static function isGlobalActive(): bool
+    public static function isGlobalActive(?string $pageKey = null): bool
     {
-        $state = self::current();
+        $state = self::current($pageKey);
 
         return $state['preset'] !== self::PRESET_ALL
             && (filled($state['start_date']) || filled($state['end_date']));
     }
 
     /**
-     * Resolve current session global date filter into [?Carbon $start, ?Carbon $end].
+     * Resolve current session per-page date filter into [?Carbon $start, ?Carbon $end].
      *
      * @return array{0: ?Carbon, 1: ?Carbon}
      */
-    public static function currentRange(?Carbon $now = null): array
+    public static function currentRange(?Carbon $now = null, ?string $pageKey = null): array
     {
-        $state = self::current();
+        $state = self::current($pageKey);
 
         if ($state['preset'] === self::PRESET_ALL) {
             return [null, null];
@@ -256,15 +310,15 @@ class AdminDateFilter
     }
 
     /**
-     * Apply the global session date filter to an Eloquent Builder (safely skipped on edit/view routes).
+     * Apply the per-page session date filter to an Eloquent Builder (safely skipped on edit/view routes).
      */
-    public static function applyCurrentToQuery(Builder $query, string $column, bool $isDateOnly = false): Builder
+    public static function applyCurrentToQuery(Builder $query, string $column, bool $isDateOnly = false, ?string $pageKey = null): Builder
     {
         if (self::isSingleRecordRequest()) {
             return $query;
         }
 
-        [$start, $end] = self::currentRange();
+        [$start, $end] = self::currentRange(null, $pageKey);
 
         if (! $start && ! $end) {
             return $query;

@@ -63,7 +63,9 @@ class ExamResource extends Resource
         return AdminDateFilter::applyCurrentToQuery(
             parent::getEloquentQuery()
                 ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class')),
-            'created_at'
+            'created_at',
+            false,
+            trim((string) static::getSlug(), '/')
         );
     }
 

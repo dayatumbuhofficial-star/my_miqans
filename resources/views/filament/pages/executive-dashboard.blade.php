@@ -43,14 +43,12 @@
                 </div>
             </div>
 
-            {{-- Active Global Period Indicator & Operational Status --}}
+            {{-- Active Page Period Picker & Operational Status --}}
             <div class="relative z-10 mt-5 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex items-center gap-2 text-xs text-slate-200">
+                <div class="inline-flex flex-wrap items-center gap-2.5 text-xs text-slate-200">
+                    @livewire('page-date-range-picker', ['pageKey' => 'dashboard'])
                     <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 font-bold text-[#F4D57B]">
                         📅 {{ $activePeriodLabel ?? 'Periode: Semua Waktu' }}
-                    </span>
-                    <span class="hidden sm:inline text-[11px] text-slate-300">
-                        Gunakan pemilih tanggal di bilah atas untuk mengubah periode data seluruh panel.
                     </span>
                 </div>
                 <span class="text-[11px] font-semibold text-slate-300">

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\AdminAuthenticate;
 use App\Services\SiteSettingService;
+use App\Support\AdminDateFilter;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -69,9 +70,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->widgets([])
             ->renderHook(
-                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-                fn (): string => Auth::check()
-                    ? Blade::render('<div class="flex items-center me-2">@livewire(\'admin-global-date-picker\')</div>')
+                PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE,
+                fn (): string => Auth::check() && AdminDateFilter::shouldRenderHeaderPicker()
+                    ? Blade::render('<div class="inline-flex items-center me-1">@livewire(\'page-date-range-picker\', [\'pageKey\' => \App\Support\AdminDateFilter::resolvePageKey()])</div>')
                     : ''
             )
             ->plugins([

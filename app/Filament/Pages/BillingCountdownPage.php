@@ -118,7 +118,7 @@ class BillingCountdownPage extends Page
 
     public function mount(): void
     {
-        $global = AdminDateFilter::current();
+        $global = AdminDateFilter::current('billing-countdown');
         $this->datePreset = $global['preset'];
         $this->specificDate = now()->toDateString();
         $this->dateFrom = $global['start_date'] ?? now()->startOfMonth()->toDateString();
@@ -333,8 +333,8 @@ class BillingCountdownPage extends Page
 
         if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
             AdminDateFilter::applyToQuery($query, 'sent_at', $this->datePreset, $dateParams);
-        } elseif (AdminDateFilter::isGlobalActive()) {
-            AdminDateFilter::applyCurrentToQuery($query, 'sent_at');
+        } elseif (AdminDateFilter::isGlobalActive('billing-countdown')) {
+            AdminDateFilter::applyCurrentToQuery($query, 'sent_at', false, 'billing-countdown');
         } elseif ($this->dateFilterMode === 'date' && filled($this->specificDate)) {
             $query->whereDate('sent_at', $this->specificDate);
         } elseif ($this->dateFilterMode === 'range' && filled($this->dateFrom) && filled($this->dateTo)) {

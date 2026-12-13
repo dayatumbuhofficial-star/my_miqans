@@ -49,7 +49,7 @@ class FinancialReportPage extends Page
     public function mount(): void
     {
         $this->initializeHasAdminDateFilter();
-        if (! AdminDateFilter::isGlobalActive()) {
+        if (! AdminDateFilter::isGlobalActive('financial-report')) {
             $this->datePreset = AdminDateFilter::PRESET_MTD;
         }
         $this->customStart = $this->dateFrom ?? now()->startOfMonth()->toDateString();
