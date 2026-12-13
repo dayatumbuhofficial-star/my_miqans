@@ -10,6 +10,11 @@ use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamSubmission;
 use App\Models\FinancialCategory;
+use App\Models\Lead;
+use App\Models\Order;
+use App\Models\PaymentChannel;
+use App\Models\PaymentGateway;
+use App\Models\PaymentTransaction;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,6 +49,10 @@ class ExecutiveDashboardAndAdminUiTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Executive Command Center')
+            ->assertSee('Ringkasan Eksekutif')
+            ->assertSee('Keuangan &amp; Pembayaran', false)
+            ->assertSee('Marketing &amp; Channel', false)
+            ->assertSee('Akademik, MIQANS &amp; Alumni', false)
             ->assertSee('Omzet Order Lunas')
             ->assertSee('Pemasukan SPP Lunas')
             ->assertSee('Total Pemasukan Kas')
@@ -55,16 +64,19 @@ class ExecutiveDashboardAndAdminUiTest extends TestCase
             ->assertSee('Tagihan SPP Belum Lunas')
             ->assertSee('Pengajuan Pencairan Pending')
             ->assertSee('Total MIQANS Terdaftar')
-            ->assertSee('Peserta Intensive / Full Stack Aktif')
+            ->assertSee('Peserta Intensive Aktif')
             ->assertSee('Alumni Terverifikasi')
             ->assertSee('E-Sertifikat Diterbitkan')
             ->assertSee('Total Kreator / Tutor')
             ->assertSee('Total Affiliate Aktif')
             ->assertSee('Leads Umum Masuk')
             ->assertSee('Konversi Leads (%)')
+            ->assertSee('Top Channel Marketing')
+            ->assertSee('Performa Channel Marketing')
+            ->assertSee('Metode Pembayaran')
             ->assertSee('Grafik Arus Kas: Pemasukan vs Pengeluaran')
             ->assertSee('Grafik Sumber Pendapatan: Omzet Order vs Pemasukan SPP')
-            ->assertSee('Breakdown Penjualan 4 Pilar Produk')
+            ->assertSee('Breakdown 4 Pilar Produk')
             ->assertSee('Funnel Bisnis & Performa Ekosistem')
             ->assertSee('Action Center')
             ->assertSee('Analitik Produk Terlaris & Performa Layanan')
@@ -193,5 +205,100 @@ class ExecutiveDashboardAndAdminUiTest extends TestCase
         $response->assertOk()
             ->assertSee('Executive Command Center')
             ->assertSee('1.500.000');
+    }
+
+    public function test_executive_dashboard_ranks_marketing_channels_and_payment_methods_accurately(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $buyer = User::factory()->create(['email' => 'channel-buyer@miqa.web.id']);
+        $buyer->assignRole('miqans');
+
+        $gateway = PaymentGateway::create([
+            'name' => 'Gateway Uji',
+            'code' => 'gateway_uji',
+            'driver_class' => 'App\\Services\\Payment\\ManualTransferDriver',
+            'is_active' => true,
+        ]);
+
+        $qrisChannel = PaymentChannel::create([
+            'payment_gateway_id' => $gateway->id,
+            'name' => 'QRIS Statis MIQA',
+            'code' => 'qris_statis',
+            'type' => 'qris',
+            'is_active' => true,
+        ]);
+
+        $vaChannel = PaymentChannel::create([
+            'payment_gateway_id' => $gateway->id,
+            'name' => 'Transfer VA BSI',
+            'code' => 'va_bsi',
+            'type' => 'va',
+            'is_active' => true,
+        ]);
+
+        // 2 paid orders from Instagram via QRIS
+        for ($i = 1; $i <= 2; $i++) {
+            $o = Order::create([
+                'order_number' => 'ORD-IG-' . $i,
+                'user_id' => $buyer->id,
+                'subtotal' => 500000,
+                'discount_amount' => 0,
+                'shipping_cost' => 0,
+                'grand_total' => 500000,
+                'payment_status' => 'paid',
+                'utm_source' => 'instagram',
+                'paid_at' => now(),
+            ]);
+            PaymentTransaction::create([
+                'reference_code' => 'PAY-IG-' . $i,
+                'payable_type' => Order::class,
+                'payable_id' => $o->id,
+                'payment_gateway_id' => $gateway->id,
+                'payment_channel_id' => $qrisChannel->id,
+                'amount' => 500000,
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+        }
+
+        // 1 paid order from TikTok via VA
+        $ttOrder = Order::create([
+            'order_number' => 'ORD-TT-1',
+            'user_id' => $buyer->id,
+            'subtotal' => 300000,
+            'discount_amount' => 0,
+            'shipping_cost' => 0,
+            'grand_total' => 300000,
+            'payment_status' => 'paid',
+            'utm_source' => 'tiktok',
+            'paid_at' => now(),
+        ]);
+        PaymentTransaction::create([
+            'reference_code' => 'PAY-TT-1',
+            'payable_type' => Order::class,
+            'payable_id' => $ttOrder->id,
+            'payment_gateway_id' => $gateway->id,
+            'payment_channel_id' => $vaChannel->id,
+            'amount' => 300000,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        Lead::create([
+            'source_page_slug' => 'ig-landing',
+            'form_name' => 'Lead IG',
+            'name' => 'Lead Instagram',
+            'utm_source' => 'instagram',
+            'status' => 'new',
+        ]);
+
+        $response = $this->actingAs($admin)->get($this->adminUrl());
+        $response->assertOk()
+            ->assertSee('Instagram')
+            ->assertSee('TikTok')
+            ->assertSee('QRIS Statis MIQA')
+            ->assertSee('Transfer VA BSI')
+            ->assertSeeInOrder(['Instagram', 'TikTok'])
+            ->assertSeeInOrder(['QRIS Statis MIQA', 'Transfer VA BSI']);
     }
 }

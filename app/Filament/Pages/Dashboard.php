@@ -20,6 +20,7 @@ use App\Models\Lead;
 use App\Models\NotificationCampaign;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentTransaction;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\AdminDateFilter;
@@ -415,6 +416,157 @@ class Dashboard extends BaseDashboard
             : 0;
 
         // =====================================================================
+        // ANALITIK BARU A: PERFORMA CHANNEL MARKETING (TOP -> TERENDAH)
+        // =====================================================================
+        $channelMap = [];
+        $normalizeChannel = static function (?string $raw): string {
+            $val = trim((string) $raw);
+            if ($val === '') {
+                return 'Direct / Organik';
+            }
+
+            $lower = strtolower($val);
+            $aliases = [
+                'ig' => 'Instagram',
+                'instagram' => 'Instagram',
+                'tiktok' => 'TikTok',
+                'tt' => 'TikTok',
+                'meta' => 'Meta Ads',
+                'meta_ads' => 'Meta Ads',
+                'fb' => 'Facebook',
+                'facebook' => 'Facebook',
+                'wa' => 'WhatsApp',
+                'whatsapp' => 'WhatsApp',
+                'google' => 'Google',
+                'youtube' => 'YouTube',
+                'yt' => 'YouTube',
+                'affiliate' => 'Affiliate',
+                'direct' => 'Direct / Organik',
+            ];
+
+            if (isset($aliases[$lower])) {
+                return $aliases[$lower];
+            }
+
+            return ucwords(str_replace(['_', '-'], ' ', $val));
+        };
+
+        $ensureChannel = static function (string $name) use (&$channelMap): void {
+            if (! isset($channelMap[$name])) {
+                $channelMap[$name] = [
+                    'channel' => $name,
+                    'leads' => 0,
+                    'orders' => 0,
+                    'revenue' => 0.0,
+                    'share_pct' => 0.0,
+                ];
+            }
+        };
+
+        $paidOrdersForChannel = (clone $paidOrdersQuery)->get(['id', 'utm_source', 'referred_by_user_id', 'referral_code', 'grand_total']);
+        foreach ($paidOrdersForChannel as $ord) {
+            if (filled($ord->utm_source)) {
+                $ch = $normalizeChannel($ord->utm_source);
+            } elseif (filled($ord->referred_by_user_id) || filled($ord->referral_code)) {
+                $ch = 'Affiliate';
+            } else {
+                $ch = 'Direct / Organik';
+            }
+            $ensureChannel($ch);
+            $channelMap[$ch]['orders']++;
+            $channelMap[$ch]['revenue'] += (float) $ord->grand_total;
+        }
+
+        if (Schema::hasTable('leads')) {
+            $leadsForChannel = Lead::query()
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->get(['id', 'utm_source', 'source_page_title']);
+
+            foreach ($leadsForChannel as $ld) {
+                $ch = filled($ld->utm_source)
+                    ? $normalizeChannel($ld->utm_source)
+                    : (filled($ld->source_page_title) ? trim((string) $ld->source_page_title) : 'Direct / Organik');
+                $ensureChannel($ch);
+                $channelMap[$ch]['leads']++;
+            }
+        }
+
+        $totalChannelRevenue = collect($channelMap)->sum('revenue');
+        $totalChannelActivity = collect($channelMap)->sum(fn (array $c): int => $c['orders'] + $c['leads']);
+
+        $marketingChannels = collect($channelMap)
+            ->map(function (array $c) use ($totalChannelRevenue, $totalChannelActivity): array {
+                $c['share_pct'] = $totalChannelRevenue > 0
+                    ? round(($c['revenue'] / $totalChannelRevenue) * 100, 1)
+                    : ($totalChannelActivity > 0 ? round((($c['orders'] + $c['leads']) / $totalChannelActivity) * 100, 1) : 0.0);
+
+                return $c;
+            })
+            ->sort(function (array $a, array $b): int {
+                return [$b['revenue'], $b['orders'], $b['leads']] <=> [$a['revenue'], $a['orders'], $a['leads']];
+            })
+            ->values()
+            ->all();
+
+        // =====================================================================
+        // ANALITIK BARU B: METODE PEMBAYARAN (TERBANYAK -> PALING SEDIKIT)
+        // =====================================================================
+        $paymentMap = [];
+        $addPaymentStat = static function (string $methodName, float $amount) use (&$paymentMap): void {
+            if (! isset($paymentMap[$methodName])) {
+                $paymentMap[$methodName] = [
+                    'method' => $methodName,
+                    'count' => 0,
+                    'amount' => 0.0,
+                    'share_pct' => 0.0,
+                ];
+            }
+            $paymentMap[$methodName]['count']++;
+            $paymentMap[$methodName]['amount'] += $amount;
+        };
+
+        if (Schema::hasTable('payment_transactions')) {
+            $paidTx = PaymentTransaction::with(['paymentChannel', 'paymentGateway'])
+                ->where('status', 'paid')
+                ->when($start, fn ($q) => $q->whereRaw('COALESCE(paid_at, created_at) >= ?', [$start]))
+                ->when($end, fn ($q) => $q->whereRaw('COALESCE(paid_at, created_at) <= ?', [$end]))
+                ->get();
+
+            foreach ($paidTx as $tx) {
+                $label = $tx->paymentChannel?->name
+                    ?: ($tx->paymentGateway?->name ?: 'Transfer Bank Manual');
+                $addPaymentStat($label, (float) $tx->amount);
+            }
+        }
+
+        // Include any paid orders without a paid PaymentTransaction record
+        $ordersWithoutTx = Order::where('payment_status', 'paid')
+            ->whereDoesntHave('paymentTransactions', fn ($q) => $q->where('status', 'paid'))
+            ->when($start, fn ($q) => $q->where('paid_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('paid_at', '<=', $end))
+            ->get(['id', 'grand_total']);
+
+        foreach ($ordersWithoutTx as $ord) {
+            $addPaymentStat('Transfer / Verifikasi Admin', (float) $ord->grand_total);
+        }
+
+        $totalPaymentTxCount = collect($paymentMap)->sum('count');
+        $paymentMethods = collect($paymentMap)
+            ->map(function (array $m) use ($totalPaymentTxCount): array {
+                $m['share_pct'] = $totalPaymentTxCount > 0
+                    ? round(($m['count'] / $totalPaymentTxCount) * 100, 1)
+                    : 0.0;
+
+                return $m;
+            })
+            ->sort(function (array $a, array $b): int {
+                return [$b['count'], $b['amount']] <=> [$a['count'], $a['amount']];
+            })
+            ->values()
+            ->all();
+
+        // =====================================================================
         // ACTION CENTER & TOP PERFORMING PRODUCTS
         // =====================================================================
         $pendingOrdersList = Order::with('user')
@@ -528,6 +680,8 @@ class Dashboard extends BaseDashboard
             ],
             'pillars' => array_values($pillars),
             'funnel' => $funnel,
+            'marketingChannels' => $marketingChannels,
+            'paymentMethods' => $paymentMethods,
             'marketing' => [
                 'coupons_used' => $couponsUsed,
                 'affiliate_commission' => $totalAffiliateCommission,

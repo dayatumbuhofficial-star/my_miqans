@@ -103,7 +103,7 @@ class DashboardAndAnnouncementsTest extends TestCase
         $adminResponse->assertStatus(200)
             ->assertSee('Executive Command Center')
             ->assertSee('Omzet Order Lunas')
-            ->assertSee('Akademik & LMS Pulse')
+            ->assertSee('Agenda Kalender Akademik Terdekat')
             ->assertSee('Action Center')
             ->assertSee('Analitik Produk Terlaris & Performa Layanan');
 
@@ -111,7 +111,7 @@ class DashboardAndAnnouncementsTest extends TestCase
         $mentorResponse = $this->actingAs($mentor)->get($this->adminUrl());
         $mentorResponse->assertStatus(200)
             ->assertSee('Executive Command Center')
-            ->assertSee('Akademik & LMS Pulse')
+            ->assertSee('Agenda Kalender Akademik Terdekat')
             ->assertSee('Action Center');
     }
 }
