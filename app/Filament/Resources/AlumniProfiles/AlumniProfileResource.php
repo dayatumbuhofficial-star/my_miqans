@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\AlumniProfiles;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\AlumniProfiles\Pages\CreateAlumniProfile;
 use App\Filament\Resources\AlumniProfiles\Pages\EditAlumniProfile;
 use App\Filament\Resources\AlumniProfiles\Pages\ListAlumniProfiles;
@@ -183,6 +185,7 @@ class AlumniProfileResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Alumni'),
                 SelectFilter::make('graduation_batch')
                     ->label('Filter Angkatan / Batch')
                     ->options(fn (): array => AlumniProfile::query()

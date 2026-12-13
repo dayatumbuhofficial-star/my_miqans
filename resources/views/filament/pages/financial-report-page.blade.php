@@ -1,27 +1,21 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- Period Filter & Export Actions --}}
-        <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-3">
-                <select wire:model.live="period"
-                        aria-label="Periode Laporan"
-                        class="rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-white">
-                    @foreach ($periodOptions as $key => $label)
-                        <option value="{{ $key }}" class="text-slate-900">{{ $label }}</option>
-                    @endforeach
-                </select>
+        {{-- Reusable Flexible Date Picker Bar --}}
+        @include('filament.components.admin-date-filter-bar', [
+            'preset' => $datePreset,
+            'fromMonth' => $dateFromMonth,
+            'fromYear' => $dateFromYear,
+            'toMonth' => $dateToMonth,
+            'toYear' => $dateToYear,
+            'dateFrom' => $dateFrom,
+            'dateUntil' => $dateUntil,
+            'activeLabel' => $activeDateLabel,
+        ])
 
-                @if ($period === 'custom')
-                    <input type="date" wire:model.live="customStart"
-                           class="rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/5 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-                    <span class="text-xs text-slate-400">s/d</span>
-                    <input type="date" wire:model.live="customEnd"
-                           class="rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/5 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-                @endif
-
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-300">
-                    Periode: <strong>{{ $report['start_date']->format('d M Y') }} – {{ $report['end_date']->format('d M Y') }}</strong>
-                </span>
+        {{-- Period Summary & Export Actions --}}
+        <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Periode Laporan Aktif: <strong class="text-[#061E3A] dark:text-[#F4D57B]">{{ $report['start_date']->format('d M Y') }} – {{ $report['end_date']->format('d M Y') }}</strong>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">

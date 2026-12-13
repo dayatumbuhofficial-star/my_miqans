@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MiqansCrm;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\MiqansCrm\Pages\ListMiqansCrms;
 use App\Filament\Resources\MiqansCrm\Pages\ViewMiqansCrm;
 use App\Models\Batch;
@@ -277,6 +279,7 @@ class MiqansCrmResource extends Resource
             ->filtersLayout(FiltersLayout::AboveContentCollapsible)
             ->filtersFormColumns(3)
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Pendaftaran'),
                 SelectFilter::make('parent_type')
                     ->label('Induk Produk')
                     ->options(Product::parentTypeOptions())

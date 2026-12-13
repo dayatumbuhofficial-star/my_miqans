@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Certificates;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Certificates\Pages\CreateCertificate;
 use App\Filament\Resources\Certificates\Pages\EditCertificate;
 use App\Filament\Resources\Certificates\Pages\ListCertificates;
@@ -191,6 +193,7 @@ class CertificateResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                DatePeriodFilter::make('issued_at', 'Periode Terbit Sertifikat'),
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),

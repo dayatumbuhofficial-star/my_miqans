@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HasAdminDateFilter;
 use App\Models\AffiliateCommission;
 use App\Models\User;
 use App\Support\PhoneNormalizer;
@@ -14,6 +15,8 @@ use UnitEnum;
 
 class AffiliateDirectoryPage extends Page
 {
+    use HasAdminDateFilter;
+
     protected static ?string $slug = 'affiliates';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShare;
@@ -82,7 +85,11 @@ class AffiliateDirectoryPage extends Page
             ->orderByDesc('id')
             ->get();
 
+        [$start, $end] = $this->resolveDateRange();
+
         $commissionsByUser = AffiliateCommission::query()
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
             ->selectRaw('affiliate_user_id, COUNT(*) as tx_count, SUM(commission_amount) as total_commission')
             ->groupBy('affiliate_user_id')
             ->get()
@@ -133,6 +140,7 @@ class AffiliateDirectoryPage extends Page
         return [
             'kpi' => $kpi,
             'rows' => $filtered,
+            'activeDateLabel' => $this->activeDateFilterLabel(),
         ];
     }
 }

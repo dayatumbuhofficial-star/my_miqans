@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HasAdminDateFilter;
 use App\Models\Batch;
 use App\Models\User;
 use App\Services\AttendanceQualityService;
@@ -13,6 +14,8 @@ use UnitEnum;
 
 class AttendanceQualityPage extends Page
 {
+    use HasAdminDateFilter;
+
     protected static ?string $slug = 'attendance-quality';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
@@ -55,12 +58,16 @@ class AttendanceQualityPage extends Page
         /** @var User|null $viewer */
         $viewer = Auth::user();
 
+        [$dateStart, $dateEnd] = $this->resolveDateRange();
+
         $report = app(AttendanceQualityService::class)->buildReport(
             viewer: $viewer,
             batchId: filled($this->batchFilter) ? (int) $this->batchFilter : null,
             mentorId: filled($this->mentorFilter) ? (int) $this->mentorFilter : null,
             monthNumber: filled($this->monthFilter) ? (int) $this->monthFilter : null,
             attendanceMode: $this->modeFilter,
+            dateStart: $dateStart,
+            dateEnd: $dateEnd,
         );
 
         $exportParams = array_filter([
@@ -72,6 +79,7 @@ class AttendanceQualityPage extends Page
 
         return [
             'report' => $report,
+            'activeDateLabel' => $this->activeDateFilterLabel(),
             'exportUrl' => route('admin.attendance-quality.csv', $exportParams),
             'batches' => Batch::whereHas('product', fn ($q) => $q->where('type', 'batch_class'))
                 ->orderByDesc('id')

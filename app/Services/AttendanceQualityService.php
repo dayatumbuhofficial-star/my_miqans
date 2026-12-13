@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\LearningMaterial;
 use App\Models\LearningSession;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 class AttendanceQualityService
 {
@@ -55,7 +56,9 @@ class AttendanceQualityService
         ?int $productId = null,
         ?int $mentorId = null,
         ?int $monthNumber = null,
-        ?string $attendanceMode = null
+        ?string $attendanceMode = null,
+        ?Carbon $dateStart = null,
+        ?Carbon $dateEnd = null
     ): array {
         $scopedMentorId = static::isScopedMentor($viewer) ? (int) $viewer->id : $mentorId;
 
@@ -63,6 +66,8 @@ class AttendanceQualityService
             ->whereHas('product', fn ($q) => $q->where('type', 'batch_class'))
             ->when($batchId, fn ($q) => $q->where('batch_id', $batchId))
             ->when($productId, fn ($q) => $q->where('product_id', $productId))
+            ->when($dateStart, fn ($q) => $q->where('scheduled_at', '>=', $dateStart))
+            ->when($dateEnd, fn ($q) => $q->where('scheduled_at', '<=', $dateEnd))
             ->when($monthNumber, fn ($q) => $q->where('month_number', $monthNumber))
             ->when($attendanceMode && $attendanceMode !== 'all', fn ($q) => $q->where('attendance_mode', $attendanceMode))
             ->when($scopedMentorId, function ($q) use ($scopedMentorId): void {

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CashAccounts;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\CashAccounts\Pages\CreateCashAccount;
 use App\Filament\Resources\CashAccounts\Pages\EditCashAccount;
 use App\Filament\Resources\CashAccounts\Pages\ListCashAccounts;
@@ -137,6 +139,9 @@ class CashAccountResource extends Resource
                 IconColumn::make('is_active')
                     ->label('Aktif')
                     ->boolean(),
+            ])
+            ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
             ])
             ->recordActions([
                 EditAction::make(),

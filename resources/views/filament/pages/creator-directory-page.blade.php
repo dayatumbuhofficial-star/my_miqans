@@ -1,5 +1,16 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @include('filament.components.admin-date-filter-bar', [
+            'preset' => $datePreset,
+            'fromMonth' => $dateFromMonth,
+            'fromYear' => $dateFromYear,
+            'toMonth' => $dateToMonth,
+            'toYear' => $dateToYear,
+            'dateFrom' => $dateFrom,
+            'dateUntil' => $dateUntil,
+            'activeLabel' => $activeDateLabel,
+        ])
+
         <!-- Quick Global Toggle: Wajibkan KTP Kreator -->
         <div class="rounded-2xl border border-[#D4AF37]/45 bg-amber-50/70 dark:bg-[#061E3A] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div>

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Mentors;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Mentors\Pages\CreateMentor;
 use App\Filament\Resources\Mentors\Pages\EditMentor;
 use App\Filament\Resources\Mentors\Pages\ListMentors;
@@ -200,6 +202,9 @@ class MentorResource extends Resource
                 IconColumn::make('is_active')
                     ->label('Aktif')
                     ->boolean(),
+            ])
+            ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
             ])
             ->recordActions([
                 Action::make('chat_wa')

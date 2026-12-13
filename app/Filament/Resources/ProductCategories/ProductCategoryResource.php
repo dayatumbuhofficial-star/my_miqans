@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ProductCategories;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\ProductCategories\Pages\CreateProductCategory;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategories\Pages\ListProductCategories;
@@ -140,6 +142,7 @@ class ProductCategoryResource extends Resource
                     ->boolean(),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 SelectFilter::make('parent_type')
                     ->label('Induk Produk')
                     ->options(Product::parentTypeOptions()),

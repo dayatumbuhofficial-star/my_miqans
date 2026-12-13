@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HasAdminDateFilter;
 use App\Services\FinanceLedgerService;
+use App\Support\AdminDateFilter;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -12,6 +14,8 @@ use UnitEnum;
 
 class FinancialReportPage extends Page
 {
+    use HasAdminDateFilter;
+
     protected static ?string $slug = 'financial-report';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBarSquare;
@@ -44,6 +48,8 @@ class FinancialReportPage extends Page
 
     public function mount(): void
     {
+        $this->initializeHasAdminDateFilter();
+        $this->datePreset = AdminDateFilter::PRESET_MTD;
         $this->customStart = now()->startOfMonth()->toDateString();
         $this->customEnd = now()->endOfMonth()->toDateString();
     }
@@ -51,30 +57,22 @@ class FinancialReportPage extends Page
     /**
      * @return array{0: Carbon, 1: Carbon}
      */
-    public function resolveDateRange(): array
+    public function resolveReportDateRange(): array
     {
-        return match ($this->period) {
-            'last_month' => [
-                now()->subMonthNoOverflow()->startOfMonth(),
-                now()->subMonthNoOverflow()->endOfMonth(),
-            ],
-            'this_quarter' => [
-                now()->startOfQuarter(),
-                now()->endOfQuarter(),
-            ],
-            'this_year' => [
-                now()->startOfYear(),
-                now()->endOfYear(),
-            ],
-            'custom' => [
-                $this->customStart ? Carbon::parse($this->customStart)->startOfDay() : now()->startOfMonth(),
-                $this->customEnd ? Carbon::parse($this->customEnd)->endOfDay() : now()->endOfMonth(),
-            ],
-            default => [
-                now()->startOfMonth(),
-                now()->endOfMonth(),
-            ],
-        };
+        if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
+            [$start, $end] = $this->resolveDateRange();
+            if ($start || $end) {
+                return [
+                    $start ?? now()->startOfYear(),
+                    $end ?? now()->endOfDay(),
+                ];
+            }
+        }
+
+        return [
+            now()->subYears(5)->startOfYear(),
+            now()->endOfDay(),
+        ];
     }
 
     /**
@@ -82,20 +80,15 @@ class FinancialReportPage extends Page
      */
     protected function getViewData(): array
     {
-        [$startDate, $endDate] = $this->resolveDateRange();
+        [$startDate, $endDate] = $this->resolveReportDateRange();
         $report = app(FinanceLedgerService::class)->buildProfitAndLossReport($startDate, $endDate);
 
         return [
             'report' => $report,
             'startStr' => $startDate->toDateString(),
             'endStr' => $endDate->toDateString(),
-            'periodOptions' => [
-                'this_month' => 'Bulan Ini',
-                'last_month' => 'Bulan Lalu',
-                'this_quarter' => 'Kuartal Ini',
-                'this_year' => 'Tahun Ini',
-                'custom' => 'Rentang Tanggal Kustom',
-            ],
+            'activeDateLabel' => $this->activeDateFilterLabel(),
+            'periodOptions' => AdminDateFilter::presetOptions(),
         ];
     }
 }

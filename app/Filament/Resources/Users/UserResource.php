@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -143,6 +145,7 @@ class UserResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Pendaftaran'),
                 SelectFilter::make('roles')
                     ->label('Filter Role')
                     ->relationship('roles', 'name')

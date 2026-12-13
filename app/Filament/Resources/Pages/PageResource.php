@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Pages;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
@@ -827,6 +829,7 @@ class PageResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                DatePeriodFilter::make('updated_at', 'Periode Diperbarui'),
                 TernaryFilter::make('is_homepage')->label('Status Beranda'),
                 TernaryFilter::make('is_published')->label('Status Terbit'),
             ])

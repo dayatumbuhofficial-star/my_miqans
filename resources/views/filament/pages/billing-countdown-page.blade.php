@@ -17,53 +17,21 @@
 
         {{-- TAB 1: DASHBOARD & RIWAYAT BLASTING --}}
         @if($activeTab === 'dashboard')
-            {{-- Date Picker & Filter Bar --}}
+            {{-- Unified Flexible Date Picker Bar --}}
+            @include('filament.components.admin-date-filter-bar', [
+                'title' => 'Periode Analitik',
+                'preset' => $datePreset,
+                'fromMonth' => $dateFromMonth,
+                'fromYear' => $dateFromYear,
+                'toMonth' => $dateToMonth,
+                'toYear' => $dateToYear,
+                'dateFrom' => $dateFrom,
+                'dateUntil' => $dateUntil,
+                'activeLabel' => $activeDateLabel,
+            ])
+
+            {{-- Category & Search Filter Bar --}}
             <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-4 shadow-sm flex flex-wrap items-end gap-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Periode Analitik</label>
-                    <select wire:model.live="dateFilterMode"
-                            class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                        <option value="all">Semua Waktu</option>
-                        <option value="date">Tanggal Spesifik</option>
-                        <option value="range">Rentang Tanggal</option>
-                        <option value="month">Bulan &amp; Tahun</option>
-                    </select>
-                </div>
-
-                @if($dateFilterMode === 'date')
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pilih Tanggal</label>
-                        <input type="date" wire:model.live="specificDate"
-                               class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-                    </div>
-                @elseif($dateFilterMode === 'range')
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dari Tanggal</label>
-                        <input type="date" wire:model.live="dateFrom"
-                               class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sampai Tanggal</label>
-                        <input type="date" wire:model.live="dateTo"
-                               class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-                    </div>
-                @elseif($dateFilterMode === 'month')
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Bulan</label>
-                        <select wire:model.live="filterMonth"
-                                class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                            @for($m = 1; $m <= 12; $m++)
-                                <option value="{{ $m }}">{{ \Carbon\Carbon::create(2026, $m, 1)->translatedFormat('F') }}</option>
-                            @endfor
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tahun</label>
-                        <input type="number" wire:model.live="filterYear" min="2024" max="2035"
-                               class="w-24 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-bold text-slate-800 dark:text-white">
-                    </div>
-                @endif
-
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Kategori</label>
                     <select wire:model.live="categoryFilter"

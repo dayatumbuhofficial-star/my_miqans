@@ -12,6 +12,7 @@ use App\Services\Notifications\PushCampaignService;
 use App\Services\Notifications\SppEmailTemplateService;
 use App\Services\Notifications\WebPushNotificationService;
 use App\Services\Notifications\WhatsAppGatewayService;
+use App\Support\AdminDateFilter;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -39,7 +40,19 @@ class BillingCountdownPage extends Page
 
     public string $activeTab = 'dashboard'; // 'dashboard', 'email_builder', 'api_settings'
 
-    // Date Picker & History Filters
+    // Date Picker & History Filters (Unified AdminDateFilter + legacy compatible)
+    public string $datePreset = AdminDateFilter::PRESET_ALL;
+
+    public int $dateFromMonth = 1;
+
+    public int $dateFromYear = 2026;
+
+    public int $dateToMonth = 1;
+
+    public int $dateToYear = 2026;
+
+    public ?string $dateUntil = null;
+
     public string $dateFilterMode = 'all'; // 'all', 'date', 'range', 'month'
 
     public ?string $specificDate = null;
@@ -108,8 +121,13 @@ class BillingCountdownPage extends Page
         $this->specificDate = now()->toDateString();
         $this->dateFrom = now()->startOfMonth()->toDateString();
         $this->dateTo = now()->toDateString();
+        $this->dateUntil = now()->toDateString();
         $this->filterMonth = (int) now()->month;
         $this->filterYear = (int) now()->year;
+        $this->dateFromMonth = (int) now()->month;
+        $this->dateFromYear = (int) now()->year;
+        $this->dateToMonth = (int) now()->month;
+        $this->dateToYear = (int) now()->year;
 
         $this->emailBuilder = app(SppEmailTemplateService::class)->getConfig();
         $this->waConfig = app(WhatsAppGatewayService::class)->getConfig();
@@ -302,7 +320,18 @@ class BillingCountdownPage extends Page
     {
         $query = NotificationCampaign::query()->orderByDesc('sent_at')->orderByDesc('id');
 
-        if ($this->dateFilterMode === 'date' && filled($this->specificDate)) {
+        $dateParams = [
+            'from_month' => $this->dateFromMonth,
+            'from_year' => $this->dateFromYear,
+            'to_month' => $this->dateToMonth,
+            'to_year' => $this->dateToYear,
+            'date_from' => $this->dateFrom,
+            'date_until' => $this->dateUntil ?? $this->dateTo,
+        ];
+
+        if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
+            AdminDateFilter::applyToQuery($query, 'sent_at', $this->datePreset, $dateParams);
+        } elseif ($this->dateFilterMode === 'date' && filled($this->specificDate)) {
             $query->whereDate('sent_at', $this->specificDate);
         } elseif ($this->dateFilterMode === 'range' && filled($this->dateFrom) && filled($this->dateTo)) {
             $query->whereBetween('sent_at', [
@@ -391,6 +420,7 @@ class BillingCountdownPage extends Page
             'detailRecipients' => $detailRecipients,
             'previewHtml' => $previewHtml,
             'previewSubject' => $previewSubject,
+            'activeDateLabel' => AdminDateFilter::describe($this->datePreset, $dateParams),
         ];
     }
 }

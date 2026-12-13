@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Exams;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\Pages\ListExams;
@@ -236,6 +238,7 @@ class ExamResource extends Resource
                     ->placeholder('-'),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 SelectFilter::make('type')
                     ->label('Filter Tipe')
                     ->options(static::typeOptions()),

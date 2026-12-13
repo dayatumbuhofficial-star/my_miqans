@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ContentPlans\Pages;
 
+use App\Filament\Concerns\HasAdminDateFilter;
 use App\Filament\Resources\ContentPlans\ContentPlanResource;
 use App\Models\ContentPlan;
 use Carbon\Carbon;
@@ -11,6 +12,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListContentPlans extends ListRecords
 {
+    use HasAdminDateFilter;
+
     protected static string $resource = ContentPlanResource::class;
 
     protected string $view = 'filament.resources.content-plans.pages.list-content-plans';
@@ -28,6 +31,7 @@ class ListContentPlans extends ListRecords
     public function mount(): void
     {
         parent::mount();
+        $this->initializeHasAdminDateFilter();
 
         $this->calendarYear = (int) now()->year;
         $this->calendarMonth = (int) now()->month;
@@ -100,7 +104,11 @@ class ListContentPlans extends ListRecords
      */
     protected function getViewData(): array
     {
+        [$start, $end] = $this->resolveDateRange();
+
         $allPlans = ContentPlan::with('pic')
+            ->when($start, fn ($q) => $q->whereDate('scheduled_date', '>=', $start->toDateString()))
+            ->when($end, fn ($q) => $q->whereDate('scheduled_date', '<=', $end->toDateString()))
             ->orderBy('scheduled_date', 'asc')
             ->orderByDesc('id')
             ->get();
@@ -168,6 +176,7 @@ class ListContentPlans extends ListRecords
             'kanbanColumns' => $kanbanColumns,
             'calendarTitle' => $firstOfMonth->translatedFormat('F Y'),
             'calendarDays' => $calendarDays,
+            'activeDateLabel' => $this->activeDateFilterLabel(),
         ];
     }
 }

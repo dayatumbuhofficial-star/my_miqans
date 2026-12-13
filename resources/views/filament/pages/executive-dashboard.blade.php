@@ -43,20 +43,28 @@
                 </div>
             </div>
 
-            {{-- Period Filter Pills --}}
-            <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    @foreach(['today' => 'Hari Ini', '7d' => '7 Hari', '30d' => '30 Hari', 'this_month' => 'Bulan Ini', 'all' => 'Semua Waktu'] as $pKey => $pLabel)
-                        <button type="button"
-                                wire:click="setPeriod('{{ $pKey }}')"
-                                class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition {{ $period === $pKey ? 'bg-[#D4AF37] text-[#041428] shadow' : 'bg-white/10 text-slate-200 hover:bg-white/20' }}">
-                            {{ $pLabel }}
-                        </button>
-                    @endforeach
-                </div>
-                <span class="text-[11px] font-semibold text-slate-300">
-                    Status Sistem: <strong class="text-emerald-300">● Operasional Normal</strong>
-                </span>
+            {{-- Flexible Period Filter Bar (Date-to-Date, Month-to-Date, Month-to-Month & Presets) --}}
+            <div class="relative z-10 mt-6 pt-4 border-t border-white/10">
+                <x-filament::section :contained="false" class="!p-0 !bg-transparent !border-0 !shadow-none">
+                    @include('filament.components.admin-date-filter-bar', [
+                        'preset' => $period,
+                        'fromMonth' => $fromMonth,
+                        'fromYear' => $fromYear,
+                        'toMonth' => $toMonth,
+                        'toYear' => $toYear,
+                        'dateFrom' => $dateFrom,
+                        'dateUntil' => $dateUntil,
+                        'activeLabel' => $activePeriodLabel,
+                        'presetModel' => 'period',
+                        'fromMonthModel' => 'fromMonth',
+                        'fromYearModel' => 'fromYear',
+                        'toMonthModel' => 'toMonth',
+                        'toYearModel' => 'toYear',
+                        'dateFromModel' => 'dateFrom',
+                        'dateUntilModel' => 'dateUntil',
+                        'dark' => true,
+                    ])
+                </x-filament::section>
             </div>
         </section>
 

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CommunityGroups;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Pages\CommunityChatPage;
 use App\Filament\Resources\CommunityGroups\Pages\CreateCommunityGroup;
 use App\Filament\Resources\CommunityGroups\Pages\EditCommunityGroup;
@@ -157,6 +159,7 @@ class CommunityGroupResource extends Resource
                     ->boolean(),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 SelectFilter::make('type')
                     ->label('Tipe Grup')
                     ->options(CommunityGroup::TYPES),

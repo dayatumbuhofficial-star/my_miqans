@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\AffiliatePayouts;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\AffiliatePayouts\Pages\CreateAffiliatePayout;
 use App\Filament\Resources\AffiliatePayouts\Pages\EditAffiliatePayout;
 use App\Filament\Resources\AffiliatePayouts\Pages\ListAffiliatePayouts;
@@ -172,6 +174,7 @@ class AffiliatePayoutResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Pengajuan'),
                 SelectFilter::make('status')
                     ->label('Status Pencairan')
                     ->options([

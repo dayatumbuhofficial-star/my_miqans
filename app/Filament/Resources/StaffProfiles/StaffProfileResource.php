@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\StaffProfiles;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\StaffProfiles\Pages\CreateStaffProfile;
 use App\Filament\Resources\StaffProfiles\Pages\EditStaffProfile;
 use App\Filament\Resources\StaffProfiles\Pages\ListStaffProfiles;
@@ -143,6 +145,7 @@ class StaffProfileResource extends Resource
                     ->boolean(),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 SelectFilter::make('division')
                     ->label('Filter Divisi')
                     ->options([

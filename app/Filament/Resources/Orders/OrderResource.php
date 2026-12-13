@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders;
 
+use App\Filament\Filters\DatePeriodFilter;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -327,17 +328,7 @@ class OrderResource extends Resource
                         'delivered' => 'Delivered',
                     ]),
 
-                Filter::make('order_date_range')
-                    ->label('Rentang Tanggal Pesanan')
-                    ->form([
-                        DatePicker::make('from')->label('Dari Tanggal'),
-                        DatePicker::make('until')->label('Sampai Tanggal'),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date));
-                    }),
+                DatePeriodFilter::make('created_at', 'Periode Pesanan'),
             ])
             ->recordActions([
                 Action::make('follow_up_wa')

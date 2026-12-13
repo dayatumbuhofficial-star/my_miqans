@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ContentPlans;
 
+use App\Filament\Filters\DatePeriodFilter;
 use App\Filament\Resources\ContentPlans\Pages\CreateContentPlan;
 use App\Filament\Resources\ContentPlans\Pages\EditContentPlan;
 use App\Filament\Resources\ContentPlans\Pages\ListContentPlans;
@@ -163,6 +164,7 @@ class ContentPlanResource extends Resource
                     }),
             ])
             ->filters([
+                DatePeriodFilter::make('scheduled_date', 'Periode Jadwal Tayang', isDateOnly: true),
                 SelectFilter::make('platform')
                     ->label('Filter Platform')
                     ->options([

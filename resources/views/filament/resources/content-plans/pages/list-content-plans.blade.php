@@ -1,5 +1,16 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @include('filament.components.admin-date-filter-bar', [
+            'preset' => $datePreset,
+            'fromMonth' => $dateFromMonth,
+            'fromYear' => $dateFromYear,
+            'toMonth' => $dateToMonth,
+            'toYear' => $dateToYear,
+            'dateFrom' => $dateFrom,
+            'dateUntil' => $dateUntil,
+            'activeLabel' => $activeDateLabel,
+        ])
+
         {{-- KPI Summary Cards --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-5 shadow-sm">

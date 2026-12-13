@@ -22,6 +22,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\AdminDateFilter;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +32,30 @@ class Dashboard extends BaseDashboard
 {
     protected string $view = 'filament.pages.executive-dashboard';
 
-    public string $period = 'all'; // 'today', '7d', '30d', 'this_month', 'all'
+    public string $period = AdminDateFilter::PRESET_ALL;
+
+    public int $fromMonth = 1;
+
+    public int $fromYear = 2026;
+
+    public int $toMonth = 1;
+
+    public int $toYear = 2026;
+
+    public ?string $dateFrom = null;
+
+    public ?string $dateUntil = null;
+
+    public function mount(): void
+    {
+        $now = now();
+        $this->fromMonth = (int) $now->month;
+        $this->fromYear = (int) $now->year;
+        $this->toMonth = (int) $now->month;
+        $this->toYear = (int) $now->year;
+        $this->dateFrom = $now->copy()->startOfMonth()->toDateString();
+        $this->dateUntil = $now->toDateString();
+    }
 
     public function getTitle(): string
     {
@@ -50,20 +74,33 @@ class Dashboard extends BaseDashboard
 
     public function setPeriod(string $period): void
     {
-        if (in_array($period, ['today', '7d', '30d', 'this_month', 'all'], true)) {
-            $this->period = $period;
+        $allowed = array_merge(array_keys(AdminDateFilter::presetOptions()), ['this_month']);
+        if (in_array($period, $allowed, true)) {
+            $this->period = $period === 'this_month' ? AdminDateFilter::PRESET_MTD : $period;
         }
     }
 
-    protected function periodStart(): ?Carbon
+    /**
+     * @return array<string, mixed>
+     */
+    protected function dateFilterParams(): array
     {
-        return match ($this->period) {
-            'today' => now()->startOfDay(),
-            '7d' => now()->subDays(6)->startOfDay(),
-            '30d' => now()->subDays(29)->startOfDay(),
-            'this_month' => now()->startOfMonth(),
-            default => null,
-        };
+        return [
+            'from_month' => $this->fromMonth,
+            'from_year' => $this->fromYear,
+            'to_month' => $this->toMonth,
+            'to_year' => $this->toYear,
+            'date_from' => $this->dateFrom,
+            'date_until' => $this->dateUntil,
+        ];
+    }
+
+    /**
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    protected function periodRange(): array
+    {
+        return AdminDateFilter::resolveRange($this->period, $this->dateFilterParams());
     }
 
     /**
@@ -72,7 +109,8 @@ class Dashboard extends BaseDashboard
     protected function getViewData(): array
     {
         $user = Auth::user();
-        $start = $this->periodStart();
+        [$start, $end] = $this->periodRange();
+        $activePeriodLabel = AdminDateFilter::describe($this->period, $this->dateFilterParams());
         $adminPrefix = '/' . trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
 
         // Greeting based on WIB hour
@@ -86,12 +124,14 @@ class Dashboard extends BaseDashboard
 
         // 1. REVENUE & CASHFLOW
         $paidOrdersQuery = Order::where('payment_status', 'paid')
-            ->when($start, fn ($q) => $q->where('paid_at', '>=', $start));
+            ->when($start, fn ($q) => $q->where('paid_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('paid_at', '<=', $end));
         $paidOrdersCount = (clone $paidOrdersQuery)->count();
         $orderRevenue = (float) (clone $paidOrdersQuery)->sum('grand_total');
 
         $paidSppRevenue = (float) BillingInvoice::where('status', 'paid')
             ->when($start, fn ($q) => $q->where('paid_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('paid_at', '<=', $end))
             ->sum('amount');
 
         $totalOmzet = $orderRevenue + $paidSppRevenue;
@@ -101,10 +141,16 @@ class Dashboard extends BaseDashboard
             : 0.0;
 
         $cashIncome = Schema::hasTable('cash_transactions')
-            ? (float) CashTransaction::where('type', 'income')->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))->sum('amount')
+            ? (float) CashTransaction::where('type', 'income')
+                ->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))
+                ->when($end, fn ($q) => $q->whereDate('transaction_date', '<=', $end->toDateString()))
+                ->sum('amount')
             : 0.0;
         $cashExpense = Schema::hasTable('cash_transactions')
-            ? (float) CashTransaction::where('type', 'expense')->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))->sum('amount')
+            ? (float) CashTransaction::where('type', 'expense')
+                ->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))
+                ->when($end, fn ($q) => $q->whereDate('transaction_date', '<=', $end->toDateString()))
+                ->sum('amount')
             : 0.0;
         $netCashflow = $cashIncome - $cashExpense;
 
@@ -129,18 +175,33 @@ class Dashboard extends BaseDashboard
             ->where('is_active', true)
             ->where('approval_status', 'approved')
             ->count();
-        $totalLeads = Schema::hasTable('leads') ? Lead::when($start, fn ($q) => $q->where('created_at', '>=', $start))->count() : 0;
-        $newLeadsCount = Schema::hasTable('leads') ? Lead::where('status', 'new')->count() : 0;
-        $convertedLeads = Schema::hasTable('leads') ? Lead::where('status', 'converted')->when($start, fn ($q) => $q->where('created_at', '>=', $start))->count() : 0;
+        $totalLeads = Schema::hasTable('leads')
+            ? Lead::when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
+        $newLeadsCount = Schema::hasTable('leads')
+            ? Lead::where('status', 'new')
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
+        $convertedLeads = Schema::hasTable('leads')
+            ? Lead::where('status', 'converted')
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
         $leadConversionRate = $totalLeads > 0 ? round(($convertedLeads / $totalLeads) * 100, 1) : 0.0;
 
-        // CHART 1: 6-Month Revenue & Cashflow Trend
+        // CHART 1: Revenue & Cashflow Trend (6-Month anchor ending at selected end date or now)
+        $trendAnchor = ($end ? $end->copy() : now())->startOfMonth();
         $trendLabels = [];
         $trendIncome = [];
         $trendExpense = [];
         $trendOrders = [];
         for ($i = 5; $i >= 0; $i--) {
-            $month = now()->subMonths($i);
+            $month = $trendAnchor->copy()->subMonths($i);
             $trendLabels[] = $month->translatedFormat('M Y');
 
             $trendOrders[] = (float) Order::where('payment_status', 'paid')
@@ -176,6 +237,7 @@ class Dashboard extends BaseDashboard
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->where('orders.payment_status', 'paid')
             ->when($start, fn ($q) => $q->where('orders.paid_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('orders.paid_at', '<=', $end))
             ->selectRaw('products.type as ptype, SUM(order_items.subtotal) as rev, COUNT(DISTINCT orders.user_id) as buyers')
             ->groupBy('products.type')
             ->get();
@@ -190,28 +252,55 @@ class Dashboard extends BaseDashboard
         // DIVISION 1: Marketing, Funnel & Broadcast
         $couponsUsed = Schema::hasTable('coupons') ? (int) Coupon::sum('used_count') : 0;
         $totalAffiliateCommission = Schema::hasTable('affiliate_commissions')
-            ? (float) AffiliateCommission::when($start, fn ($q) => $q->where('created_at', '>=', $start))->sum('commission_amount')
+            ? (float) AffiliateCommission::when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->sum('commission_amount')
             : 0.0;
         $latestCampaign = Schema::hasTable('notification_campaigns')
-            ? NotificationCampaign::orderByDesc('sent_at')->first()
+            ? NotificationCampaign::when($start, fn ($q) => $q->where('sent_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('sent_at', '<=', $end))
+                ->orderByDesc('sent_at')
+                ->first()
             : null;
         $contentPlannerSummary = Schema::hasTable('content_plans')
             ? [
-                'draft_prod' => ContentPlan::whereIn('status', ['draft', 'in_production'])->count(),
-                'review' => ContentPlan::where('status', 'review')->count(),
-                'live' => ContentPlan::whereIn('status', ['approved', 'published'])->count(),
+                'draft_prod' => ContentPlan::whereIn('status', ['draft', 'in_production'])
+                    ->when($start, fn ($q) => $q->whereDate('scheduled_date', '>=', $start->toDateString()))
+                    ->when($end, fn ($q) => $q->whereDate('scheduled_date', '<=', $end->toDateString()))
+                    ->count(),
+                'review' => ContentPlan::where('status', 'review')
+                    ->when($start, fn ($q) => $q->whereDate('scheduled_date', '>=', $start->toDateString()))
+                    ->when($end, fn ($q) => $q->whereDate('scheduled_date', '<=', $end->toDateString()))
+                    ->count(),
+                'live' => ContentPlan::whereIn('status', ['approved', 'published'])
+                    ->when($start, fn ($q) => $q->whereDate('scheduled_date', '>=', $start->toDateString()))
+                    ->when($end, fn ($q) => $q->whereDate('scheduled_date', '<=', $end->toDateString()))
+                    ->count(),
             ]
             : ['draft_prod' => 0, 'review' => 0, 'live' => 0];
 
         // DIVISION 2: Akademik & LMS Pulse
-        $totalAttendance = Schema::hasTable('attendances') ? Attendance::count() : 0;
-        $hadirAttendance = Schema::hasTable('attendances') ? Attendance::where('status', 'hadir')->count() : 0;
+        $totalAttendance = Schema::hasTable('attendances')
+            ? Attendance::when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
+        $hadirAttendance = Schema::hasTable('attendances')
+            ? Attendance::where('status', 'hadir')
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
         $avgAttendancePct = $totalAttendance > 0 ? round(($hadirAttendance / $totalAttendance) * 100, 1) : 100.0;
 
         $pendingGradingCount = Schema::hasTable('exam_submissions') && Schema::hasColumn('exam_submissions', 'status')
             ? ExamSubmission::where('status', 'submitted')->count()
             : 0;
-        $totalCertificates = Schema::hasTable('certificates') ? Certificate::count() : 0;
+        $totalCertificates = Schema::hasTable('certificates')
+            ? Certificate::when($start, fn ($q) => $q->where('issued_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('issued_at', '<=', $end))
+                ->count()
+            : 0;
 
         $upcomingAcademicEvents = Schema::hasTable('academic_calendar_events')
             ? AcademicCalendarEvent::with('batch')
@@ -236,18 +325,23 @@ class Dashboard extends BaseDashboard
         $topProducts = Product::query()
             ->where('is_active', true)
             ->get()
-            ->map(function (Product $p) use ($start): array {
+            ->map(function (Product $p) use ($start, $end): array {
                 $itemRev = (float) OrderItem::where('product_id', $p->id)
-                    ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid')->when($start, fn ($sq) => $sq->where('paid_at', '>=', $start)))
+                    ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid')
+                        ->when($start, fn ($sq) => $sq->where('paid_at', '>=', $start))
+                        ->when($end, fn ($sq) => $sq->where('paid_at', '<=', $end)))
                     ->sum('subtotal');
 
                 $sppRev = (float) BillingInvoice::where('status', 'paid')
                     ->whereHas('enrollment', fn ($q) => $q->where('product_id', $p->id))
                     ->when($start, fn ($q) => $q->where('paid_at', '>=', $start))
+                    ->when($end, fn ($q) => $q->where('paid_at', '<=', $end))
                     ->sum('amount');
 
                 $buyers = (int) OrderItem::where('product_id', $p->id)
-                    ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid')->when($start, fn ($sq) => $sq->where('paid_at', '>=', $start)))
+                    ->whereHas('order', fn ($q) => $q->where('payment_status', 'paid')
+                        ->when($start, fn ($sq) => $sq->where('paid_at', '>=', $start))
+                        ->when($end, fn ($sq) => $sq->where('paid_at', '<=', $end)))
                     ->distinct('order_id')
                     ->count('order_id');
 
@@ -272,6 +366,7 @@ class Dashboard extends BaseDashboard
             'user' => $user,
             'greeting' => $greeting,
             'adminPrefix' => $adminPrefix,
+            'activePeriodLabel' => $activePeriodLabel,
             'kpi' => [
                 'total_omzet' => $totalOmzet,
                 'order_revenue' => $orderRevenue,

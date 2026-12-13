@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HasAdminDateFilter;
 use App\Models\User;
 use App\Services\CreatorMarketplaceService;
 use App\Services\SiteSettingService;
@@ -15,6 +16,8 @@ use UnitEnum;
 
 class CreatorDirectoryPage extends Page
 {
+    use HasAdminDateFilter;
+
     protected static ?string $slug = 'creators';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
@@ -44,6 +47,7 @@ class CreatorDirectoryPage extends Page
 
     public function mount(SiteSettingService $settings): void
     {
+        $this->initializeHasAdminDateFilter();
         $this->requireKtp = $settings->bool('creator_require_ktp', false);
     }
 
@@ -92,11 +96,15 @@ class CreatorDirectoryPage extends Page
     {
         $service = app(CreatorMarketplaceService::class);
 
+        [$start, $end] = $this->resolveDateRange();
+
         $creators = User::query()
             ->where(function ($q): void {
                 $q->role('creator')
                     ->orWhereHas('createdProducts');
             })
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
             ->orderByDesc('id')
             ->get();
 
@@ -154,6 +162,7 @@ class CreatorDirectoryPage extends Page
         return [
             'kpi' => $kpi,
             'rows' => $filtered,
+            'activeDateLabel' => $this->activeDateFilterLabel(),
         ];
     }
 }

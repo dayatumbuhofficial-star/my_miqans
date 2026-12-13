@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Enrollments;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\Enrollments\Pages\CreateEnrollment;
 use App\Filament\Resources\Enrollments\Pages\EditEnrollment;
 use App\Filament\Resources\Enrollments\Pages\ListEnrollments;
@@ -172,6 +174,7 @@ class EnrollmentResource extends Resource
                     }),
             ])
             ->filters([
+                DatePeriodFilter::make('created_at', 'Periode Pendaftaran'),
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),

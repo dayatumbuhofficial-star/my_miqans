@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\LearningSessions;
 
+use App\Filament\Filters\DatePeriodFilter;
+
 use App\Filament\Resources\LearningSessions\Pages\CreateLearningSession;
 use App\Filament\Resources\LearningSessions\Pages\EditLearningSession;
 use App\Filament\Resources\LearningSessions\Pages\ListLearningSessions;
@@ -279,6 +281,7 @@ class LearningSessionResource extends Resource
                     ->placeholder('-'),
             ])
             ->filters([
+                DatePeriodFilter::make('scheduled_at', 'Periode Jadwal Sesi'),
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),

@@ -1,5 +1,16 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @include('filament.components.admin-date-filter-bar', [
+            'preset' => $datePreset,
+            'fromMonth' => $dateFromMonth,
+            'fromYear' => $dateFromYear,
+            'toMonth' => $dateToMonth,
+            'toYear' => $dateToYear,
+            'dateFrom' => $dateFrom,
+            'dateUntil' => $dateUntil,
+            'activeLabel' => $activeDateLabel,
+        ])
+
         @if ($report['is_mentor_scoped'])
             <div class="rounded-xl border border-indigo-200 bg-indigo-50 dark:bg-indigo-500/15 dark:border-indigo-500/30 px-4 py-3 text-xs font-bold text-indigo-900 dark:text-indigo-200">
                 👨‍🏫 Mode Mentor Aktif: Data kualitas absensi di bawah ini difilter khusus untuk pertemuan &amp; materi yang Anda ampu.
