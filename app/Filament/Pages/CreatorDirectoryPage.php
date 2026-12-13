@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\HasAdminDateFilter;
+use App\Filament\Resources\CreatorPayouts\CreatorPayoutResource;
+use App\Models\CreatorPayout;
 use App\Models\User;
 use App\Services\CreatorMarketplaceService;
 use App\Services\SiteSettingService;
@@ -89,6 +91,29 @@ class CreatorDirectoryPage extends Page
             ->send();
     }
 
+    public function notifyFinanceTeam(): void
+    {
+        $pendingCount = CreatorPayout::where('status', 'pending')->count();
+        $pendingAmount = (float) CreatorPayout::where('status', 'pending')->sum('amount');
+
+        $recipients = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['finance', 'super_admin']))->get();
+        $sender = Auth::user()?->name ?? 'Tim Marketing & CRM';
+
+        foreach ($recipients as $recipient) {
+            Notification::make()
+                ->title('Pengingat Pencairan Kreator Pending')
+                ->body("{$sender} mengingatkan: ada {$pendingCount} pengajuan pencairan bagi hasil Kreator senilai Rp " . number_format($pendingAmount, 0, ',', '.') . ' yang menunggu diproses di Modul Keuangan.')
+                ->warning()
+                ->sendToDatabase($recipient);
+        }
+
+        Notification::make()
+            ->title('Pengingat Terkirim ke Tim Keuangan')
+            ->body("Notifikasi pengingat ({$pendingCount} pengajuan pending) berhasil dikirim ke {$recipients->count()} akun Tim Keuangan / Admin.")
+            ->success()
+            ->send();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -159,10 +184,18 @@ class CreatorDirectoryPage extends Page
             return true;
         })->values();
 
+        $pendingPayoutCount = CreatorPayout::where('status', 'pending')->count();
+        $pendingPayoutAmount = (float) CreatorPayout::where('status', 'pending')->sum('amount');
+        $canOpenFinance = Auth::user()?->hasAnyRole(['super_admin', 'finance']) ?? false;
+
         return [
             'kpi' => $kpi,
             'rows' => $filtered,
             'activeDateLabel' => $this->activeDateFilterLabel(),
+            'pendingPayoutCount' => $pendingPayoutCount,
+            'pendingPayoutAmount' => $pendingPayoutAmount,
+            'canOpenFinance' => $canOpenFinance,
+            'financePayoutUrl' => $canOpenFinance ? CreatorPayoutResource::getUrl('index') : null,
         ];
     }
 }

@@ -162,8 +162,11 @@ class FinanceLedgerService
             return null;
         }
 
-        $existing = CashTransaction::where('reference_type', AffiliatePayout::class)
-            ->where('reference_id', $payout->id)
+        $existing = CashTransaction::where(function ($q) use ($payout): void {
+            $q->where('reference_type', AffiliatePayout::class)
+                ->where('reference_id', $payout->id);
+        })
+            ->orWhere('description', 'like', "%#{$payout->payout_number}%")
             ->first();
 
         if ($existing) {
@@ -172,7 +175,7 @@ class FinanceLedgerService
 
         $payout->loadMissing('user');
 
-        $category = $this->resolveCategory('komisi-affiliate', 'Komisi Affiliate', 'expense');
+        $category = $this->resolveCategory('komisi-affiliate', 'Pencairan Komisi Affiliate', 'expense');
         $account = $cashAccountId ? CashAccount::find($cashAccountId) : null;
         $account ??= $this->defaultCashAccount();
 
@@ -206,8 +209,11 @@ class FinanceLedgerService
             return null;
         }
 
-        $existing = CashTransaction::where('reference_type', CreatorPayout::class)
-            ->where('reference_id', $payout->id)
+        $existing = CashTransaction::where(function ($q) use ($payout): void {
+            $q->where('reference_type', CreatorPayout::class)
+                ->where('reference_id', $payout->id);
+        })
+            ->orWhere('description', 'like', "%#{$payout->payout_number}%")
             ->first();
 
         if ($existing) {
@@ -216,7 +222,7 @@ class FinanceLedgerService
 
         $payout->loadMissing('creator');
 
-        $category = $this->resolveCategory('bagi-hasil-kreator', 'Bagi Hasil Kreator / Instructor', 'expense');
+        $category = $this->resolveCategory('bagi-hasil-kreator', 'Pencairan Bagi Hasil Kreator', 'expense');
         $account = $cashAccountId ? CashAccount::find($cashAccountId) : null;
         $account ??= $this->defaultCashAccount();
 
@@ -235,6 +241,36 @@ class FinanceLedgerService
             'reference_id' => $payout->id,
             'created_by' => $payout->processed_by,
         ]);
+    }
+
+    /**
+     * Idempotently sync all existing paid Affiliate & Creator payouts that are not yet recorded in cash_transactions.
+     */
+    public function syncPaidPayoutsToCashBook(): int
+    {
+        $synced = 0;
+
+        if (Schema::hasTable('affiliate_payouts')) {
+            foreach (AffiliatePayout::where('status', 'paid')->get() as $payout) {
+                $before = CashTransaction::where('reference_type', AffiliatePayout::class)->where('reference_id', $payout->id)->exists();
+                $tx = $this->recordAffiliatePayoutExpense($payout);
+                if ($tx && ! $before) {
+                    $synced++;
+                }
+            }
+        }
+
+        if (Schema::hasTable('creator_payouts')) {
+            foreach (CreatorPayout::where('status', 'paid')->get() as $payout) {
+                $before = CashTransaction::where('reference_type', CreatorPayout::class)->where('reference_id', $payout->id)->exists();
+                $tx = $this->recordCreatorPayoutExpense($payout);
+                if ($tx && ! $before) {
+                    $synced++;
+                }
+            }
+        }
+
+        return $synced;
     }
 
     /**

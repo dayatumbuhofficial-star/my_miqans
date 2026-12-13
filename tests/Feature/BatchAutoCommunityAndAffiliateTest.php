@@ -304,6 +304,6 @@ class BatchAutoCommunityAndAffiliateTest extends TestCase
         $this->assertNotNull($cashTx);
         $this->assertSame('expense', $cashTx->type);
         $this->assertEquals(125000.00, (float) $cashTx->amount);
-        $this->assertSame('Komisi Affiliate', $cashTx->category?->name);
+        $this->assertSame('Pencairan Komisi Affiliate', $cashTx->category?->name);
     }
 }

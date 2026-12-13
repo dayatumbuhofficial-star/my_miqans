@@ -333,6 +333,6 @@ class UdemyMarketplaceCreatorTest extends TestCase
         $this->assertNotNull($cashTx);
         $this->assertSame('expense', $cashTx->type);
         $this->assertEquals(240000.00, (float) $cashTx->amount);
-        $this->assertSame('Bagi Hasil Kreator / Instructor', $cashTx->category?->name);
+        $this->assertSame('Pencairan Bagi Hasil Kreator', $cashTx->category?->name);
     }
 }

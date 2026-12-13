@@ -3,7 +3,9 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\HasAdminDateFilter;
+use App\Filament\Resources\AffiliatePayouts\AffiliatePayoutResource;
 use App\Models\AffiliateCommission;
+use App\Models\AffiliatePayout;
 use App\Models\User;
 use App\Support\PhoneNormalizer;
 use BackedEnum;
@@ -63,6 +65,29 @@ class AffiliateDirectoryPage extends Page
 
         Notification::make()
             ->title("Status Affiliate {$user->name} diubah menjadi {$label}.")
+            ->success()
+            ->send();
+    }
+
+    public function notifyFinanceTeam(): void
+    {
+        $pendingCount = AffiliatePayout::where('status', 'pending')->count();
+        $pendingAmount = (float) AffiliatePayout::where('status', 'pending')->sum('amount');
+
+        $recipients = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['finance', 'super_admin']))->get();
+        $sender = Auth::user()?->name ?? 'Tim Marketing & CRM';
+
+        foreach ($recipients as $recipient) {
+            Notification::make()
+                ->title('Pengingat Pencairan Affiliate Pending')
+                ->body("{$sender} mengingatkan: ada {$pendingCount} pengajuan pencairan komisi Affiliate senilai Rp " . number_format($pendingAmount, 0, ',', '.') . ' yang menunggu diproses di Modul Keuangan.')
+                ->warning()
+                ->sendToDatabase($recipient);
+        }
+
+        Notification::make()
+            ->title('Pengingat Terkirim ke Tim Keuangan')
+            ->body("Notifikasi pengingat ({$pendingCount} pengajuan pending) berhasil dikirim ke {$recipients->count()} akun Tim Keuangan / Admin.")
             ->success()
             ->send();
     }
@@ -139,10 +164,18 @@ class AffiliateDirectoryPage extends Page
             return true;
         })->values();
 
+        $pendingPayoutCount = AffiliatePayout::where('status', 'pending')->count();
+        $pendingPayoutAmount = (float) AffiliatePayout::where('status', 'pending')->sum('amount');
+        $canOpenFinance = Auth::user()?->hasAnyRole(['super_admin', 'finance']) ?? false;
+
         return [
             'kpi' => $kpi,
             'rows' => $filtered,
             'activeDateLabel' => $this->activeDateFilterLabel(),
+            'pendingPayoutCount' => $pendingPayoutCount,
+            'pendingPayoutAmount' => $pendingPayoutAmount,
+            'canOpenFinance' => $canOpenFinance,
+            'financePayoutUrl' => $canOpenFinance ? AffiliatePayoutResource::getUrl('index') : null,
         ];
     }
 }

@@ -51,6 +51,13 @@ class CreatorPayoutResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'payout_number';
 
+    public static function canAccess(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && $user->hasAnyRole(['super_admin', 'finance']);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -86,6 +93,14 @@ class CreatorPayoutResource extends Resource
                             ])
                             ->default('pending')
                             ->required(),
+
+                        Select::make('cash_account_id')
+                            ->label('Rekening Kas Sumber (Buku Kas)')
+                            ->options(fn (): array => CashAccount::where('is_active', true)->orderBy('id')->pluck('name', 'id')->all())
+                            ->default(fn () => CashAccount::where('is_default', true)->where('is_active', true)->value('id'))
+                            ->dehydrated(false)
+                            ->helperText('Otomatis mencatat pengeluaran di Buku Kas saat status Sudah Ditransfer.')
+                            ->nullable(),
 
                         TextInput::make('bank_name')
                             ->label('Bank / E-Wallet')

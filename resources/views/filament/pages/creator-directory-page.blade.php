@@ -14,6 +14,37 @@
             </button>
         </div>
 
+        <!-- Banner Pengingat Pencairan Pending untuk Tim Keuangan -->
+        <div class="rounded-2xl border {{ $pendingPayoutCount > 0 ? 'border-amber-300 bg-amber-50/80 dark:bg-amber-950/30 dark:border-amber-500/40' : 'border-slate-200 bg-white dark:bg-[#061E3A] dark:border-white/10' }} p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+            <div class="space-y-1">
+                <div class="text-sm font-extrabold text-[#061E3A] dark:text-[#F4D57B] flex items-center gap-2">
+                    <span>💳 Koordinasi Pencairan Bagi Hasil Kreator</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold {{ $pendingPayoutCount > 0 ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-600' }}">
+                        {{ $pendingPayoutCount }} Pending
+                    </span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300">
+                    @if($pendingPayoutCount > 0)
+                        Terdapat <strong>{{ $pendingPayoutCount }} pengajuan pencairan</strong> menunggu proses transfer oleh Tim Keuangan senilai <strong>Rp {{ number_format($pendingPayoutAmount, 0, ',', '.') }}</strong>.
+                    @else
+                        Saat ini tidak ada pengajuan pencairan Kreator yang menunggu diproses.
+                    @endif
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button type="button" wire:click="notifyFinanceTeam"
+                        class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#061E3A] text-[#F4D57B] hover:brightness-110 shadow transition cursor-pointer">
+                    🔔 Ingatkan Tim Keuangan
+                </button>
+                @if($canOpenFinance && $financePayoutUrl)
+                    <a href="{{ $financePayoutUrl }}"
+                       class="px-4 py-2 rounded-xl text-xs font-extrabold border border-[#D4AF37] bg-white dark:bg-white/10 text-[#061E3A] dark:text-white hover:bg-amber-50 transition">
+                        Buka di Modul Keuangan →
+                    </a>
+                @endif
+            </div>
+        </div>
+
         <!-- KPI Summary -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-5 shadow-sm">

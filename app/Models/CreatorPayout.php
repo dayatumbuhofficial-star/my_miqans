@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Services\FinanceLedgerService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 
 class CreatorPayout extends Model
 {
     use HasFactory;
+
+    public ?int $selectedCashAccountId = null;
 
     protected $fillable = [
         'payout_number',
@@ -31,6 +35,26 @@ class CreatorPayout extends Model
             'amount' => 'decimal:2',
             'processed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (CreatorPayout $payout): void {
+            if ($payout->status === 'paid') {
+                $payout->processed_at ??= now();
+                $payout->processed_by ??= Auth::id();
+            }
+        });
+
+        static::saved(function (CreatorPayout $payout): void {
+            if ($payout->status === 'paid') {
+                $payout->earnings()->where('status', '!=', 'paid')->update([
+                    'status' => 'paid',
+                ]);
+
+                app(FinanceLedgerService::class)->recordCreatorPayoutExpense($payout, $payout->selectedCashAccountId);
+            }
+        });
     }
 
     public static function generatePayoutNumber(): string
