@@ -21,6 +21,9 @@
             @case('hero_banner')
                 <x-cms.widgets.hero-banner :widget="$widget" />
                 @break
+            @case('banner_slide')
+                <x-cms.widgets.banner-slide :widget="$widget" />
+                @break
             @case('product_catalog')
                 <x-cms.widgets.product-catalog :widget="$widget" />
                 @break
@@ -68,6 +71,9 @@
                 @break
             @case('rich_text')
                 <x-cms.widgets.rich-text :widget="$widget" />
+                @break
+            @case('custom_html')
+                <x-cms.widgets.custom-html :widget="$widget" />
                 @break
             @case('media')
                 <x-cms.widgets.media :widget="$widget" />

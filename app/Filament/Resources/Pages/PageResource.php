@@ -174,6 +174,7 @@ class PageResource extends Resource
                                     ->cloneable()
                                     ->itemLabel(fn (array $state): ?string => match ($state['type'] ?? '') {
                                         'hero_banner' => '🌟 Hero Banner',
+                                        'banner_slide' => '🖼️ Banner Slide (Carousel)',
                                         'product_catalog' => '🛍️ Katalog Produk & Program',
                                         'cta_button' => '🔘 Tombol CTA',
                                         'lead_form' => '📩 Form / Lead Capture',
@@ -190,6 +191,7 @@ class PageResource extends Resource
                                         'faq_accordion' => '❓ FAQ Accordion',
                                         'cta_banner' => '📢 CTA Banner',
                                         'rich_text' => '📝 Rich Text / Artikel',
+                                        'custom_html' => '💻 Custom HTML & CSS',
                                         'media' => '🎬 Gambar / Video YouTube',
                                         default => 'Widget Baru',
                                     })
@@ -200,6 +202,7 @@ class PageResource extends Resource
                                                     ->label('Tipe Widget')
                                                     ->options([
                                                         'hero_banner' => 'Hero Banner',
+                                                        'banner_slide' => 'Banner Slide (Carousel)',
                                                         'product_catalog' => 'Katalog Program & Merchandise',
                                                         'cta_button' => 'Tombol CTA (Smart Link)',
                                                         'lead_form' => 'Form / Lead Capture (Leads Umum)',
@@ -215,7 +218,8 @@ class PageResource extends Resource
                                                         'testimonials' => 'Testimoni Alumni & Peserta',
                                                         'faq_accordion' => 'FAQ Accordion',
                                                         'cta_banner' => 'CTA Banner',
-                                                        'rich_text' => 'Rich Text (HTML Bebas)',
+                                                        'rich_text' => 'Rich Text (Artikel)',
+                                                        'custom_html' => 'Custom HTML & CSS',
                                                         'media' => 'Media (Gambar / Video YouTube)',
                                                     ])
                                                     ->searchable()
@@ -774,6 +778,87 @@ class PageResource extends Resource
 
                                                 'rich_text' => [
                                                     RichEditor::make('settings.content')->label('Konten Bebas')->required(),
+                                                ],
+
+                                                'banner_slide' => [
+                                                    Grid::make(3)->schema([
+                                                        Toggle::make('settings.auto_slide')
+                                                            ->label('Auto-Slide')
+                                                            ->default(true),
+                                                        TextInput::make('settings.interval_seconds')
+                                                            ->label('Interval Slide (detik)')
+                                                            ->numeric()
+                                                            ->default(5)
+                                                            ->minValue(2)
+                                                            ->maxValue(30),
+                                                        Select::make('settings.height')
+                                                            ->label('Ukuran Tinggi Banner')
+                                                            ->options([
+                                                                'compact' => 'Kompak (260px - 340px)',
+                                                                'standard' => 'Standar (360px - 460px)',
+                                                                'hero' => 'Hero Besar (460px - 580px)',
+                                                            ])
+                                                            ->default('standard'),
+                                                    ]),
+                                                    Grid::make(2)->schema([
+                                                        Toggle::make('settings.show_arrows')
+                                                            ->label('Tampilkan Panah Kiri/Kanan')
+                                                            ->default(true),
+                                                        Toggle::make('settings.show_dots')
+                                                            ->label('Tampilkan Indikator Titik (Dots)')
+                                                            ->default(true),
+                                                    ]),
+                                                    Repeater::make('settings.slides')
+                                                        ->label('Daftar Slide Banner')
+                                                        ->minItems(1)
+                                                        ->defaultItems(1)
+                                                        ->collapsible()
+                                                        ->schema([
+                                                            FileUpload::make('image')
+                                                                ->label('Gambar Banner')
+                                                                ->image()
+                                                                ->disk('public')
+                                                                ->directory('cms/banners')
+                                                                ->required()
+                                                                ->columnSpanFull(),
+                                                            TextInput::make('title')
+                                                                ->label('Judul / Headline (Opsional)')
+                                                                ->placeholder('Kosongkan jika ingin menampilkan gambar murni tanpa overlay'),
+                                                            TextInput::make('subtitle')
+                                                                ->label('Subjudul (Opsional)'),
+                                                            TextInput::make('cta_text')
+                                                                ->label('Teks Tombol CTA (Opsional)')
+                                                                ->placeholder('Lihat Program'),
+                                                            ...InternalLinkOptionsService::smartLinkFields(
+                                                                fieldPrefix: 'cta_',
+                                                                labelPrefix: 'Link CTA',
+                                                                defaultInternal: '/products',
+                                                                required: false,
+                                                                legacyField: 'cta_url',
+                                                            ),
+                                                        ])
+                                                        ->columns(2),
+                                                ],
+
+                                                'custom_html' => [
+                                                    Select::make('settings.width_mode')
+                                                        ->label('Lebar Tampilan')
+                                                        ->options([
+                                                            'container' => 'Mengikuti Container Halaman',
+                                                            'full' => 'Full Width (100% Layar)',
+                                                        ])
+                                                        ->default('container'),
+                                                    Textarea::make('settings.html')
+                                                        ->label('Kode HTML')
+                                                        ->rows(10)
+                                                        ->required()
+                                                        ->placeholder('<div class="miqa-custom-box">...</div>')
+                                                        ->extraAttributes(['style' => 'font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;']),
+                                                    Textarea::make('settings.css')
+                                                        ->label('Kode CSS Kustom (Opsional)')
+                                                        ->rows(6)
+                                                        ->placeholder('.miqa-custom-box { padding: 24px; border-radius: 16px; }')
+                                                        ->extraAttributes(['style' => 'font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;']),
                                                 ],
 
                                                 'media' => [
