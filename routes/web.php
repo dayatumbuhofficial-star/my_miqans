@@ -122,4 +122,18 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/admin/pages-preview-draft', [\App\Http\Controllers\CmsPageController::class, 'previewDraft'])->name('admin.pages.preview.draft');
 });
 
+// Universal Admin Panel Import & Export (CSV / XLSX + Template) under dynamic ADMIN_PANEL_PATH
+Route::middleware(['web', 'auth'])
+    ->prefix(trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/'))
+    ->group(function () {
+        Route::get('/data-tools/{pageKey}/export/{format}', [\App\Http\Controllers\AdminDataToolsController::class, 'export'])
+            ->where('format', 'csv|xlsx')
+            ->name('admin.data-tools.export');
+        Route::get('/data-tools/{pageKey}/template/{format}', [\App\Http\Controllers\AdminDataToolsController::class, 'template'])
+            ->where('format', 'csv|xlsx')
+            ->name('admin.data-tools.template');
+        Route::post('/data-tools/{pageKey}/import', [\App\Http\Controllers\AdminDataToolsController::class, 'import'])
+            ->name('admin.data-tools.import');
+    });
+
 

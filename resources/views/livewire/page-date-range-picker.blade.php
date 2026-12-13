@@ -1,13 +1,25 @@
 @php
     $initialMonth = $endDate ? (int) \Illuminate\Support\Carbon::parse($endDate)->month : (int) now()->month;
     $initialYear = $endDate ? (int) \Illuminate\Support\Carbon::parse($endDate)->year : (int) now()->year;
+    $exportCsvUrl = route('admin.data-tools.export', ['pageKey' => $pageKey, 'format' => 'csv']);
+    $exportXlsxUrl = route('admin.data-tools.export', ['pageKey' => $pageKey, 'format' => 'xlsx']);
+    $templateCsvUrl = route('admin.data-tools.template', ['pageKey' => $pageKey, 'format' => 'csv']);
+    $templateXlsxUrl = route('admin.data-tools.template', ['pageKey' => $pageKey, 'format' => 'xlsx']);
+    $importPostUrl = route('admin.data-tools.import', ['pageKey' => $pageKey]);
 @endphp
 
 <div
-    class="miqa-drp-wrapper"
+    class="miqa-dt-toolbar"
     x-data="{
         open: false,
         alignRight: false,
+        exportOpen: false,
+        exportAlignRight: true,
+        importOpen: false,
+        importing: false,
+        importFileName: '',
+        importResult: null,
+        importError: '',
         selectedPreset: @js($preset),
         startDate: @js($startDate),
         endDate: @js($endDate),
@@ -123,10 +135,81 @@
         },
 
         toggleOpen() {
+            this.exportOpen = false;
             this.open = !this.open;
             if (this.open && this.$refs.trigger) {
                 const rect = this.$refs.trigger.getBoundingClientRect();
                 this.alignRight = (window.innerWidth - rect.left) < 560;
+            }
+        },
+
+        toggleExport() {
+            this.open = false;
+            this.exportOpen = !this.exportOpen;
+            if (this.exportOpen && this.$refs.exportTrigger) {
+                const rect = this.$refs.exportTrigger.getBoundingClientRect();
+                this.exportAlignRight = (window.innerWidth - rect.left) < 220;
+            }
+        },
+
+        openImportModal() {
+            this.open = false;
+            this.exportOpen = false;
+            this.importOpen = true;
+            this.importResult = null;
+            this.importError = '';
+            this.importFileName = '';
+            if (this.$refs.fileInput) {
+                this.$refs.fileInput.value = '';
+            }
+        },
+
+        onFileChosen(e) {
+            const f = e.target.files && e.target.files[0];
+            this.importFileName = f ? f.name : '';
+            this.importError = '';
+            this.importResult = null;
+        },
+
+        async submitImport() {
+            const input = this.$refs.fileInput;
+            if (!input || !input.files || !input.files[0]) {
+                this.importError = 'Silakan pilih file .csv atau .xlsx terlebih dahulu.';
+                return;
+            }
+
+            this.importing = true;
+            this.importError = '';
+            this.importResult = null;
+
+            const fd = new FormData();
+            fd.append('import_file', input.files[0]);
+
+            const csrfMeta = document.querySelector('meta[name=csrf-token]');
+            const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+            try {
+                const res = await fetch(@js($importPostUrl), {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: fd
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) {
+                    this.importError = data.message || (data.errors && data.errors.import_file ? data.errors.import_file[0] : 'Gagal memproses file import.');
+                } else {
+                    this.importResult = data;
+                    if (data.imported > 0) {
+                        setTimeout(() => { window.location.reload(); }, 1100);
+                    }
+                }
+            } catch (err) {
+                this.importError = 'Terjadi gangguan jaringan saat mengunggah file.';
+            } finally {
+                this.importing = false;
             }
         },
 
@@ -136,31 +219,41 @@
             $wire.applyRange(this.selectedPreset, this.startDate, finalEnd, window.location.href);
         }
     }"
-    @keydown.escape.window="open = false"
+    @keydown.escape.window="open = false; exportOpen = false; importOpen = false"
 >
     @once
         <style>
-            .miqa-drp-wrapper {
+            .miqa-dt-toolbar {
+                display: inline-flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+            }
+            .miqa-drp-wrapper,
+            .miqa-dt-dropdown-wrap {
                 position: relative;
                 display: inline-block;
             }
-            .miqa-drp-trigger {
+            .miqa-drp-trigger,
+            .miqa-dt-btn {
                 background: #ffffff;
                 color: #0f172a;
                 border: 1px solid #d1d5db;
                 border-radius: 10px;
-                padding: 8px 14px;
+                padding: 8px 13px;
                 font-size: 13px;
-                font-weight: 500;
+                font-weight: 600;
                 line-height: 1.25;
                 display: inline-flex;
                 align-items: center;
-                gap: 8px;
+                gap: 7px;
                 cursor: pointer;
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
                 transition: background-color 0.15s ease, border-color 0.15s ease;
+                text-decoration: none;
             }
-            .miqa-drp-trigger:hover {
+            .miqa-drp-trigger:hover,
+            .miqa-dt-btn:hover {
                 background: #f8fafc;
                 border-color: #94a3b8;
             }
@@ -178,6 +271,131 @@
                 flex-direction: row;
                 overflow: hidden;
                 color: #0f172a;
+            }
+            .miqa-dt-export-menu {
+                position: absolute;
+                top: calc(100% + 8px);
+                z-index: 9999;
+                width: 210px;
+                background: #ffffff;
+                border: 1px solid #e5e7eb;
+                border-radius: 12px;
+                box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+                padding: 6px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                color: #0f172a;
+            }
+            .miqa-dt-export-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 8px 10px;
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: #1e293b;
+                text-decoration: none;
+                transition: background-color 0.12s ease;
+            }
+            .miqa-dt-export-item:hover {
+                background: #f1f5f9;
+                color: #0f172a;
+            }
+            .miqa-dt-export-badge {
+                font-size: 10px;
+                font-weight: 700;
+                padding: 2px 6px;
+                border-radius: 6px;
+                background: #e2e8f0;
+                color: #334155;
+            }
+            .miqa-dt-modal-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 100000;
+                background: rgba(15, 23, 42, 0.55);
+                backdrop-filter: blur(2px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .miqa-dt-modal {
+                width: 100%;
+                max-width: 500px;
+                background: #ffffff;
+                color: #0f172a;
+                border-radius: 18px;
+                border: 1px solid #e2e8f0;
+                box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.32);
+                overflow: hidden;
+            }
+            .miqa-dt-modal-header {
+                padding: 18px 22px;
+                border-bottom: 1px solid #f1f5f9;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background: #061E3A;
+                color: #ffffff;
+            }
+            .miqa-dt-modal-body {
+                padding: 20px 22px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+            .miqa-dt-template-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .miqa-dt-tpl-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                padding: 10px 12px;
+                border-radius: 10px;
+                border: 1px solid #cbd5e1;
+                background: #f8fafc;
+                color: #0f172a;
+                font-size: 12.5px;
+                font-weight: 700;
+                text-decoration: none;
+                transition: background-color 0.15s ease, border-color 0.15s ease;
+            }
+            .miqa-dt-tpl-btn:hover {
+                background: #f1f5f9;
+                border-color: #061E3A;
+            }
+            .miqa-dt-dropzone {
+                border: 1.5px dashed #cbd5e1;
+                border-radius: 12px;
+                padding: 16px;
+                text-align: center;
+                background: #f8fafc;
+            }
+            .miqa-dt-submit {
+                width: 100%;
+                padding: 11px 16px;
+                border-radius: 10px;
+                border: none;
+                background: #061E3A;
+                color: #F4D57B;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: filter 0.15s ease;
+            }
+            .miqa-dt-submit:hover {
+                filter: brightness(1.12);
+            }
+            .miqa-dt-submit:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
             }
             .miqa-drp-left {
                 width: 190px;
@@ -366,146 +584,265 @@
                     width: auto;
                     white-space: nowrap;
                 }
+                .miqa-dt-template-grid {
+                    grid-template-columns: 1fr;
+                }
             }
         </style>
     @endonce
 
-    {{-- Compact Trigger Button --}}
-    <button
-        type="button"
-        x-ref="trigger"
-        @click="toggleOpen()"
-        data-testid="page-date-range-picker-trigger"
-        data-page-key="{{ $pageKey }}"
-        class="miqa-drp-trigger"
-        title="Filter Periode Tanggal Halaman"
-    >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink: 0; color: #475569;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-        <span style="white-space: nowrap;">{{ $label }}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: #94a3b8; transition: transform 0.15s;" :style="open ? 'transform: rotate(180deg)' : ''">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-    </button>
+    {{-- 1. DATE RANGE PICKER --}}
+    <div class="miqa-drp-wrapper">
+        <button
+            type="button"
+            x-ref="trigger"
+            @click="toggleOpen()"
+            data-testid="page-date-range-picker-trigger"
+            data-page-key="{{ $pageKey }}"
+            class="miqa-drp-trigger"
+            title="Filter Periode Tanggal Halaman"
+        >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink: 0; color: #475569;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span style="white-space: nowrap;">{{ $label }}</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: #94a3b8; transition: transform 0.15s;" :style="open ? 'transform: rotate(180deg)' : ''">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+        </button>
 
-    {{-- 2-Panel Popover --}}
-    <div
-        x-show="open"
-        x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 scale-95"
-        x-transition:enter-end="opacity-100 scale-100"
-        x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95"
-        @click.outside="open = false"
-        :style="alignRight ? 'right: 0; left: auto;' : 'left: 0; right: auto;'"
-        class="miqa-drp-popover"
-    >
-        {{-- LEFT PANEL: Vertical Presets --}}
-        <div class="miqa-drp-left">
-            @foreach($presets as $key => $presetLabel)
-                <button
-                    type="button"
-                    @click="pickPreset('{{ $key }}')"
-                    :class="selectedPreset === '{{ $key }}' ? 'miqa-drp-preset is-active' : 'miqa-drp-preset'"
-                >
-                    {{ $presetLabel }}
-                </button>
-            @endforeach
-        </div>
+        {{-- 2-Panel Date Popover --}}
+        <div
+            x-show="open"
+            x-cloak
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            @click.outside="open = false"
+            :style="alignRight ? 'right: 0; left: auto;' : 'left: 0; right: auto;'"
+            class="miqa-drp-popover"
+        >
+            <div class="miqa-drp-left">
+                @foreach($presets as $key => $presetLabel)
+                    <button
+                        type="button"
+                        @click="pickPreset('{{ $key }}')"
+                        :class="selectedPreset === '{{ $key }}' ? 'miqa-drp-preset is-active' : 'miqa-drp-preset'"
+                    >
+                        {{ $presetLabel }}
+                    </button>
+                @endforeach
+            </div>
 
-        {{-- RIGHT PANEL: Interactive Range Block Calendar --}}
-        <div class="miqa-drp-right">
-            {{-- Month & Year Navigation Header --}}
-            <div class="miqa-drp-nav">
-                <button
-                    type="button"
-                    @click="prevMonth()"
-                    class="miqa-drp-nav-btn"
-                    title="Bulan Sebelumnya"
-                >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
-                </button>
+            <div class="miqa-drp-right">
+                <div class="miqa-drp-nav">
+                    <button type="button" @click="prevMonth()" class="miqa-drp-nav-btn" title="Bulan Sebelumnya">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
 
-                <div class="miqa-drp-selects">
-                    <select x-model.number="viewMonth" class="miqa-drp-select">
-                        @foreach($months as $mNum => $mLabel)
-                            <option value="{{ $mNum }}">{{ $mLabel }}</option>
-                        @endforeach
-                    </select>
+                    <div class="miqa-drp-selects">
+                        <select x-model.number="viewMonth" class="miqa-drp-select">
+                            @foreach($months as $mNum => $mLabel)
+                                <option value="{{ $mNum }}">{{ $mLabel }}</option>
+                            @endforeach
+                        </select>
 
-                    <select x-model.number="viewYear" class="miqa-drp-select">
-                        @foreach($years as $yNum => $yLabel)
-                            <option value="{{ $yNum }}">{{ $yLabel }}</option>
-                        @endforeach
-                    </select>
+                        <select x-model.number="viewYear" class="miqa-drp-select">
+                            @foreach($years as $yNum => $yLabel)
+                                <option value="{{ $yNum }}">{{ $yLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <button type="button" @click="nextMonth()" class="miqa-drp-nav-btn" title="Bulan Berikutnya">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
                 </div>
 
-                <button
-                    type="button"
-                    @click="nextMonth()"
-                    class="miqa-drp-nav-btn"
-                    title="Bulan Berikutnya"
-                >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
+                <div class="miqa-drp-weekdays">
+                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                </div>
+
+                <div class="miqa-drp-grid">
+                    <template x-for="cell in calendarDays" :key="cell.iso">
+                        <div
+                            class="miqa-drp-cell"
+                            :class="{
+                                'is-between': isBetween(cell.iso),
+                                'is-range-start': isStart(cell.iso) && endDate && startDate !== endDate,
+                                'is-range-end': isEnd(cell.iso) && startDate && startDate !== endDate
+                            }"
+                        >
+                            <button
+                                type="button"
+                                @click="pickDay(cell.iso)"
+                                x-text="cell.day"
+                                class="miqa-drp-day"
+                                :class="{
+                                    'is-selected': isStart(cell.iso) || isEnd(cell.iso),
+                                    'is-outside': !isStart(cell.iso) && !isEnd(cell.iso) && !isBetween(cell.iso) && !cell.inMonth
+                                }"
+                            ></button>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="miqa-drp-preview">
+                    <span>Rentang:</span>
+                    <strong x-text="formatPreview()"></strong>
+                </div>
+
+                <button type="button" @click="applySelection()" class="miqa-drp-apply">
+                    Terapkan
                 </button>
             </div>
-
-            {{-- Weekday Labels (Sen - Min) --}}
-            <div class="miqa-drp-weekdays">
-                <span>Sen</span>
-                <span>Sel</span>
-                <span>Rab</span>
-                <span>Kam</span>
-                <span>Jum</span>
-                <span>Sab</span>
-                <span>Min</span>
-            </div>
-
-            {{-- Calendar Days Grid with Range Block Highlight --}}
-            <div class="miqa-drp-grid">
-                <template x-for="cell in calendarDays" :key="cell.iso">
-                    <div
-                        class="miqa-drp-cell"
-                        :class="{
-                            'is-between': isBetween(cell.iso),
-                            'is-range-start': isStart(cell.iso) && endDate && startDate !== endDate,
-                            'is-range-end': isEnd(cell.iso) && startDate && startDate !== endDate
-                        }"
-                    >
-                        <button
-                            type="button"
-                            @click="pickDay(cell.iso)"
-                            x-text="cell.day"
-                            class="miqa-drp-day"
-                            :class="{
-                                'is-selected': isStart(cell.iso) || isEnd(cell.iso),
-                                'is-outside': !isStart(cell.iso) && !isEnd(cell.iso) && !isBetween(cell.iso) && !cell.inMonth
-                            }"
-                        ></button>
-                    </div>
-                </template>
-            </div>
-
-            {{-- Preview & Apply Button --}}
-            <div class="miqa-drp-preview">
-                <span>Rentang:</span>
-                <strong x-text="formatPreview()"></strong>
-            </div>
-
-            <button
-                type="button"
-                @click="applySelection()"
-                class="miqa-drp-apply"
-            >
-                Terapkan
-            </button>
         </div>
     </div>
+
+    {{-- 2. EXPORT BUTTON + DROPDOWN (.CSV & .XLSX) --}}
+    <div class="miqa-dt-dropdown-wrap">
+        <button
+            type="button"
+            x-ref="exportTrigger"
+            @click="toggleExport()"
+            data-testid="page-data-export-trigger"
+            class="miqa-dt-btn"
+            title="Export Data Halaman Ini"
+        >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="flex-shrink: 0; color: #0f766e;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" />
+            </svg>
+            <span>Export</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #94a3b8;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+        </button>
+
+        <div
+            x-show="exportOpen"
+            x-cloak
+            @click.outside="exportOpen = false"
+            :style="exportAlignRight ? 'right: 0; left: auto;' : 'left: 0; right: auto;'"
+            class="miqa-dt-export-menu"
+        >
+            <a href="{{ $exportCsvUrl }}" @click="exportOpen = false" class="miqa-dt-export-item">
+                <span>Export CSV (.csv)</span>
+                <span class="miqa-dt-export-badge">CSV</span>
+            </a>
+            <a href="{{ $exportXlsxUrl }}" @click="exportOpen = false" class="miqa-dt-export-item">
+                <span>Export Excel (.xlsx)</span>
+                <span class="miqa-dt-export-badge" style="background: #dcfce7; color: #166534;">XLSX</span>
+            </a>
+        </div>
+    </div>
+
+    {{-- 3. IMPORT BUTTON + MODAL (TELEPORTED TO BODY SO NEVER CLIPPED) --}}
+    <button
+        type="button"
+        @click="openImportModal()"
+        data-testid="page-data-import-trigger"
+        class="miqa-dt-btn"
+        title="Import Data & Unduh Template"
+    >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="flex-shrink: 0; color: #1d4ed8;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" />
+        </svg>
+        <span>Import</span>
+    </button>
+
+    <template x-teleport="body">
+        <div
+            x-show="importOpen"
+            x-cloak
+            class="miqa-dt-modal-backdrop"
+            @click.self="importOpen = false"
+        >
+            <div class="miqa-dt-modal">
+                <div class="miqa-dt-modal-header">
+                    <div>
+                        <div style="font-size: 14px; font-weight: 800;">Import Data — {{ $pageTitle }}</div>
+                        <div style="font-size: 11px; color: #cbd5e1; margin-top: 2px;">Unduh template resmi lalu unggah file .csv atau .xlsx</div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="importOpen = false"
+                        style="background: rgba(255,255,255,0.12); border: none; color: #ffffff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-weight: 700;"
+                    >✕</button>
+                </div>
+
+                <div class="miqa-dt-modal-body">
+                    {{-- Step 1: Download Official Templates --}}
+                    <div>
+                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 8px;">
+                            1. Unduh Template Kolom Resmi
+                        </div>
+                        <div class="miqa-dt-template-grid">
+                            <a href="{{ $templateCsvUrl }}" class="miqa-dt-tpl-btn">
+                                <span>📄 Unduh Template CSV</span>
+                            </a>
+                            <a href="{{ $templateXlsxUrl }}" class="miqa-dt-tpl-btn">
+                                <span>📊 Unduh Template XLSX</span>
+                            </a>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 11px; color: #64748b; line-height: 1.45;">
+                            Kolom: <strong style="color: #334155;">{{ implode(', ', $templateHeaders) }}</strong>
+                        </div>
+                    </div>
+
+                    {{-- Step 2: Upload & Import Now --}}
+                    <div>
+                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 8px;">
+                            2. Unggah File &amp; Import Sekarang
+                        </div>
+                        <div class="miqa-dt-dropzone">
+                            <input
+                                type="file"
+                                x-ref="fileInput"
+                                accept=".csv,.xlsx"
+                                @change="onFileChosen($event)"
+                                style="font-size: 12px; width: 100%;"
+                            />
+                            <div style="margin-top: 6px; font-size: 11px; color: #64748b;">
+                                Mendukung format <strong>.csv</strong> dan <strong>.xlsx</strong> (maks. 10 MB)
+                            </div>
+                        </div>
+                    </div>
+
+                    <template x-if="importError">
+                        <div style="padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12px; font-weight: 600;" x-text="importError"></div>
+                    </template>
+
+                    <template x-if="importResult">
+                        <div style="padding: 10px 12px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px;">
+                            <div style="font-weight: 800;" x-text="importResult.message"></div>
+                            <template x-if="importResult.errors && importResult.errors.length">
+                                <ul style="margin: 6px 0 0 16px; padding: 0; color: #b45309; font-size: 11px;">
+                                    <template x-for="(err, idx) in importResult.errors" :key="idx">
+                                        <li x-text="err"></li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+
+                    <button
+                        type="button"
+                        class="miqa-dt-submit"
+                        :disabled="importing"
+                        @click="submitImport()"
+                    >
+                        <span x-show="!importing">🚀 Import Sekarang</span>
+                        <span x-show="importing">⏳ Memproses Import Data...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
 </div>

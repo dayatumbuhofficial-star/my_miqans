@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Support\AdminDateFilter;
+use App\Support\AdminPageExportRegistry;
 use Livewire\Component;
 
 class PageDateRangePicker extends Component
@@ -90,11 +91,15 @@ class PageDateRangePicker extends Component
             ];
         }
 
+        $meta = AdminPageExportRegistry::resolve($this->pageKey);
+
         return view('livewire.page-date-range-picker', [
             'presets' => AdminDateFilter::globalPresetOptions(),
             'presetRanges' => $presetRanges,
             'months' => AdminDateFilter::shortMonthOptions(),
             'years' => AdminDateFilter::yearOptions(),
+            'pageTitle' => $meta['title'],
+            'templateHeaders' => $meta['headers'],
         ]);
     }
 }
