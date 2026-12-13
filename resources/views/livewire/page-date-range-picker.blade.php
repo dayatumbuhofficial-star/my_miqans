@@ -7,6 +7,7 @@
     class="miqa-drp-wrapper"
     x-data="{
         open: false,
+        alignRight: false,
         selectedPreset: @js($preset),
         startDate: @js($startDate),
         endDate: @js($endDate),
@@ -121,6 +122,14 @@
             return fmt(this.startDate || this.endDate);
         },
 
+        toggleOpen() {
+            this.open = !this.open;
+            if (this.open && this.$refs.trigger) {
+                const rect = this.$refs.trigger.getBoundingClientRect();
+                this.alignRight = (window.innerWidth - rect.left) < 560;
+            }
+        },
+
         applySelection() {
             const finalEnd = this.endDate || this.startDate;
             this.open = false;
@@ -158,7 +167,6 @@
             .miqa-drp-popover {
                 position: absolute;
                 top: calc(100% + 8px);
-                right: 0;
                 z-index: 9999;
                 width: 540px;
                 max-width: calc(100vw - 32px);
@@ -365,7 +373,8 @@
     {{-- Compact Trigger Button --}}
     <button
         type="button"
-        @click="open = !open"
+        x-ref="trigger"
+        @click="toggleOpen()"
         data-testid="page-date-range-picker-trigger"
         data-page-key="{{ $pageKey }}"
         class="miqa-drp-trigger"
@@ -391,6 +400,7 @@
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-95"
         @click.outside="open = false"
+        :style="alignRight ? 'right: 0; left: auto;' : 'left: 0; right: auto;'"
         class="miqa-drp-popover"
     >
         {{-- LEFT PANEL: Vertical Presets --}}

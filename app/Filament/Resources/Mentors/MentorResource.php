@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Mentors;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Mentors\Pages\CreateMentor;
 use App\Filament\Resources\Mentors\Pages\EditMentor;
@@ -206,7 +205,6 @@ class MentorResource extends Resource
                     ->boolean(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
             ])
             ->recordActions([
                 Action::make('chat_wa')

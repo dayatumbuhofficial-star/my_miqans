@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\CashTransactions;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CashTransactions\Pages\CreateCashTransaction;
 use App\Filament\Resources\CashTransactions\Pages\EditCashTransaction;
@@ -187,7 +186,6 @@ class CashTransactionResource extends Resource
                     ->searchable(),
             ])
             ->filters([
-                DatePeriodFilter::make('transaction_date', 'Periode Transaksi Kas', isDateOnly: true),
                 SelectFilter::make('type')
                     ->label('Tipe Transaksi')
                     ->options([

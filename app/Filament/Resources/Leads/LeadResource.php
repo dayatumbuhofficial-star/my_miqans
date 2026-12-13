@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Leads;
 
 use App\Filament\Resources\Leads\Pages\EditLead;
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 use App\Filament\Resources\Leads\Pages\ListLeads;
 use App\Models\Lead;
 use BackedEnum;
@@ -143,7 +142,6 @@ class LeadResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Masuk Leads'),
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options(Lead::STATUS_OPTIONS),

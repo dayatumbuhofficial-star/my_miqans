@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         {{-- A. EXECUTIVE HEADER BANNER --}}
-        <section class="rounded-3xl p-6 sm:p-8 shadow-xl border border-[#D4AF37]/35 relative overflow-hidden"
+        <section class="rounded-3xl p-6 sm:p-8 shadow-xl border border-[#D4AF37]/35 relative z-20"
                  style="background: linear-gradient(135deg, #041428 0%, #061E3A 55%, #0c315e 100%); color: #FFFFFF;">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
                 <div class="space-y-2">
@@ -43,13 +43,10 @@
                 </div>
             </div>
 
-            {{-- Active Page Period Picker & Operational Status --}}
-            <div class="relative z-10 mt-5 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex flex-wrap items-center gap-2.5 text-xs text-slate-200">
+            {{-- Page Date Range Picker & Operational Status --}}
+            <div class="relative z-20 mt-5 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex items-center">
                     @livewire('page-date-range-picker', ['pageKey' => 'dashboard'])
-                    <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 font-bold text-[#F4D57B]">
-                        📅 {{ $activePeriodLabel ?? 'Periode: Semua Waktu' }}
-                    </span>
                 </div>
                 <span class="text-[11px] font-semibold text-slate-300">
                     Status Sistem: <strong class="text-emerald-300">● Operasional Normal</strong>

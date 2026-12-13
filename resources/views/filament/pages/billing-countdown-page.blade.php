@@ -17,19 +17,6 @@
 
         {{-- TAB 1: DASHBOARD & RIWAYAT BLASTING --}}
         @if($activeTab === 'dashboard')
-            {{-- Unified Flexible Date Picker Bar --}}
-            @include('filament.components.admin-date-filter-bar', [
-                'title' => 'Periode Analitik',
-                'preset' => $datePreset,
-                'fromMonth' => $dateFromMonth,
-                'fromYear' => $dateFromYear,
-                'toMonth' => $dateToMonth,
-                'toYear' => $dateToYear,
-                'dateFrom' => $dateFrom,
-                'dateUntil' => $dateUntil,
-                'activeLabel' => $activeDateLabel,
-            ])
-
             {{-- Category & Search Filter Bar --}}
             <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-4 shadow-sm flex flex-wrap items-end gap-3">
                 <div>

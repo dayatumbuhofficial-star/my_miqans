@@ -58,9 +58,13 @@ class AdminGlobalDatePickerTest extends TestCase
                 ->get($this->adminUrl($path))
                 ->assertOk()
                 ->assertDontSee('admin-global-date-picker-trigger')
+                ->assertDontSee('Month-to-Date')
+                ->assertDontSee('Date-to-Date')
+                ->assertDontSee('Periode Analitik')
                 ->assertSee('page-date-range-picker-trigger')
                 ->assertSee('data-page-key="' . $expectedPageKey . '"', false)
                 ->assertSee('miqa-drp-popover')
+                ->assertSee('getBoundingClientRect')
                 ->assertSee('Semua Waktu')
                 ->assertSee('Terapkan');
         }

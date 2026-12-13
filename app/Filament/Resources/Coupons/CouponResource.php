@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Coupons;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Coupons\Pages\CreateCoupon;
 use App\Filament\Resources\Coupons\Pages\EditCoupon;
@@ -160,7 +159,6 @@ class CouponResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 //
             ])
             ->recordActions([

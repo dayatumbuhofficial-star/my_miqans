@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -421,7 +420,6 @@ class ProductResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
                 SelectFilter::make('type')
                     ->label('Filter Induk Produk')
                     ->options(Product::parentTypeOptions()),

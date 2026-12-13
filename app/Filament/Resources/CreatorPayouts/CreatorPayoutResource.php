@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\CreatorPayouts;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CreatorPayouts\Pages\CreateCreatorPayout;
 use App\Filament\Resources\CreatorPayouts\Pages\EditCreatorPayout;
@@ -176,7 +175,6 @@ class CreatorPayoutResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Pengajuan'),
                 SelectFilter::make('status')
                     ->label('Status Pencairan')
                     ->options([

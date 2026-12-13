@@ -1,17 +1,5 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- Reusable Flexible Date Picker Bar --}}
-        @include('filament.components.admin-date-filter-bar', [
-            'preset' => $datePreset,
-            'fromMonth' => $dateFromMonth,
-            'fromYear' => $dateFromYear,
-            'toMonth' => $dateToMonth,
-            'toYear' => $dateToYear,
-            'dateFrom' => $dateFrom,
-            'dateUntil' => $dateUntil,
-            'activeLabel' => $activeDateLabel,
-        ])
-
         {{-- Period Summary & Export Actions --}}
         <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">

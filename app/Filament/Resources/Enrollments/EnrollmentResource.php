@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Enrollments;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Enrollments\Pages\CreateEnrollment;
 use App\Filament\Resources\Enrollments\Pages\EditEnrollment;
@@ -176,7 +175,6 @@ class EnrollmentResource extends Resource
                     }),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Pendaftaran'),
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),

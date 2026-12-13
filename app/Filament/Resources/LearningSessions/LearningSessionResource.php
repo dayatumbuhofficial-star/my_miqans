@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\LearningSessions;
 
-use App\Filament\Filters\DatePeriodFilter;
 use App\Support\AdminDateFilter;
 
 use App\Filament\Resources\LearningSessions\Pages\CreateLearningSession;
@@ -287,7 +286,6 @@ class LearningSessionResource extends Resource
                     ->placeholder('-'),
             ])
             ->filters([
-                DatePeriodFilter::make('scheduled_at', 'Periode Jadwal Sesi'),
                 SelectFilter::make('batch_id')
                     ->label('Filter Batch')
                     ->relationship('batch', 'name'),

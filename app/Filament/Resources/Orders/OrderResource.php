@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Orders;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -329,8 +328,6 @@ class OrderResource extends Resource
                         'shipped' => 'Shipped',
                         'delivered' => 'Delivered',
                     ]),
-
-                DatePeriodFilter::make('created_at', 'Periode Pesanan'),
             ])
             ->recordActions([
                 Action::make('follow_up_wa')

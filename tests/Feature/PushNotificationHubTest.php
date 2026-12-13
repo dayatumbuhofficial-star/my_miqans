@@ -37,7 +37,8 @@ class PushNotificationHubTest extends TestCase
             ->assertSee('Total Blasting / Campaign')
             ->assertSee('Read / Open Rate')
             ->assertSee('Click Rate / CTR')
-            ->assertSee('Periode Analitik');
+            ->assertSee('page-date-range-picker-trigger')
+            ->assertDontSee('Periode Analitik');
     }
 
     public function test_batch_targeted_blasting_is_anti_spam_and_tracks_open_and_click_metrics(): void

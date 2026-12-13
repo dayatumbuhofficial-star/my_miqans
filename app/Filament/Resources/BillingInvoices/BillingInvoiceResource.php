@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\BillingInvoices;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\BillingInvoices\Pages\CreateBillingInvoice;
 use App\Filament\Resources\BillingInvoices\Pages\EditBillingInvoice;
@@ -211,7 +210,6 @@ class BillingInvoiceResource extends Resource
                     ->color(fn (BillingInvoice $record): string => ($record->reminded_h3_at || $record->reminded_h0_at || $record->reminded_hplus3_at) ? 'info' : 'gray'),
             ])
             ->filters([
-                DatePeriodFilter::make('due_date', 'Periode Jatuh Tempo', isDateOnly: true),
                 SelectFilter::make('status')
                     ->label('Filter Status')
                     ->options([

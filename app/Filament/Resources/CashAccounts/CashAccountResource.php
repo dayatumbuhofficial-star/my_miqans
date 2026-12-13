@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\CashAccounts;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CashAccounts\Pages\CreateCashAccount;
 use App\Filament\Resources\CashAccounts\Pages\EditCashAccount;
@@ -143,7 +142,6 @@ class CashAccountResource extends Resource
                     ->boolean(),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Dibuat'),
             ])
             ->recordActions([
                 EditAction::make(),

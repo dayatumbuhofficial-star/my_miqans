@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Announcements;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Announcements\Pages\CreateAnnouncement;
 use App\Filament\Resources\Announcements\Pages\EditAnnouncement;
@@ -166,7 +165,6 @@ class AnnouncementResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Pengumuman'),
                 SelectFilter::make('category')
                     ->label('Filter Kategori')
                     ->options(static::categoryOptions()),

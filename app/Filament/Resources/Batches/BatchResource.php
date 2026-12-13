@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Batches;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Batches\Pages\CreateBatch;
 use App\Filament\Resources\Batches\Pages\EditBatch;
@@ -210,7 +209,6 @@ class BatchResource extends Resource
                     }),
             ])
             ->filters([
-                DatePeriodFilter::make('start_date', 'Periode Mulai Batch', isDateOnly: true),
                 SelectFilter::make('status')
                     ->label('Status Batch')
                     ->options([

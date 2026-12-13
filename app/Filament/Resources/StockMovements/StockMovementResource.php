@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\StockMovements;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\StockMovements\Pages\CreateStockMovement;
 use App\Filament\Resources\StockMovements\Pages\EditStockMovement;
@@ -148,7 +147,6 @@ class StockMovementResource extends Resource
                     ->placeholder('-'),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Mutasi Stok'),
                 SelectFilter::make('type')
                     ->label('Tipe Mutasi')
                     ->options([

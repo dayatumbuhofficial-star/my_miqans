@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\NotificationLogs;
 
 use App\Filament\Concerns\AppliesGlobalDateFilter;
-use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\NotificationLogs\Pages\ListNotificationLogs;
 use App\Models\NotificationLog;
@@ -103,7 +102,6 @@ class NotificationLogResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                DatePeriodFilter::make('created_at', 'Periode Notifikasi'),
                 SelectFilter::make('channel')
                     ->label('Channel')
                     ->options([
