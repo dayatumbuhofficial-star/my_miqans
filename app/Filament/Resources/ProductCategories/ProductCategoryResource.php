@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductCategories;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\ProductCategories\Pages\CreateProductCategory;
@@ -32,6 +33,7 @@ use UnitEnum;
 
 class ProductCategoryResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = ProductCategory::class;
 
     protected static ?string $slug = 'product-categories';

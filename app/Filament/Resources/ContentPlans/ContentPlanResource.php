@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ContentPlans;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 use App\Filament\Resources\ContentPlans\Pages\CreateContentPlan;
 use App\Filament\Resources\ContentPlans\Pages\EditContentPlan;
@@ -28,6 +29,17 @@ use UnitEnum;
 
 class ContentPlanResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
+    protected static function globalDateFilterColumn(): string
+    {
+        return 'scheduled_date';
+    }
+
+    protected static function globalDateFilterIsDateOnly(): bool
+    {
+        return true;
+    }
     protected static ?string $model = ContentPlan::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

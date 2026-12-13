@@ -88,9 +88,10 @@ class AdminFlexibleDateFilterTest extends TestCase
 
         $this->get($this->adminUrl())
             ->assertOk()
-            ->assertSee('Month-to-Date')
-            ->assertSee('Month-to-Month')
-            ->assertSee('Date-to-Date');
+            ->assertSee('admin-global-date-picker-trigger')
+            ->assertSee('7 Hari Terakhir')
+            ->assertSee('Bulan Ini')
+            ->assertSee('Terapkan');
     }
 
     public function test_admin_resources_and_custom_pages_across_all_groups_render_200_with_date_filters(): void

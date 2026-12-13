@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CashAccounts;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CashAccounts\Pages\CreateCashAccount;
@@ -26,6 +27,7 @@ use UnitEnum;
 
 class CashAccountResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = CashAccount::class;
 
     protected static ?string $slug = 'cash-accounts';

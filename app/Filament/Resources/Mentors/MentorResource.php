@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Mentors;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Mentors\Pages\CreateMentor;
@@ -37,6 +38,7 @@ use UnitEnum;
 
 class MentorResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = MentorProfile::class;
 
     protected static ?string $slug = 'mentors';

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pages;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Pages\Pages\CreatePage;
@@ -39,6 +40,12 @@ use UnitEnum;
 
 class PageResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
+    protected static function globalDateFilterColumn(): string
+    {
+        return 'updated_at';
+    }
     protected static ?string $model = Page::class;
 
     protected static ?string $slug = 'pages';

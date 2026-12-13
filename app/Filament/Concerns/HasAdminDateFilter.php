@@ -25,12 +25,15 @@ trait HasAdminDateFilter
     public function initializeHasAdminDateFilter(): void
     {
         $now = now();
+        $global = AdminDateFilter::current();
+
+        $this->datePreset = $global['preset'];
         $this->dateFromMonth = (int) $now->month;
         $this->dateFromYear = (int) $now->year;
         $this->dateToMonth = (int) $now->month;
         $this->dateToYear = (int) $now->year;
-        $this->dateFrom = $now->copy()->startOfMonth()->toDateString();
-        $this->dateUntil = $now->toDateString();
+        $this->dateFrom = $global['start_date'] ?? $now->copy()->startOfMonth()->toDateString();
+        $this->dateUntil = $global['end_date'] ?? $now->toDateString();
     }
 
     /**
@@ -53,22 +56,36 @@ trait HasAdminDateFilter
      */
     protected function resolveDateRange(): array
     {
-        return AdminDateFilter::resolveRange($this->datePreset, $this->dateFilterParams());
+        if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
+            return AdminDateFilter::resolveRange($this->datePreset, $this->dateFilterParams());
+        }
+
+        return AdminDateFilter::currentRange();
     }
 
     protected function activeDateFilterLabel(): ?string
     {
-        return AdminDateFilter::describe($this->datePreset, $this->dateFilterParams());
+        if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
+            return AdminDateFilter::describe($this->datePreset, $this->dateFilterParams());
+        }
+
+        return AdminDateFilter::isGlobalActive()
+            ? 'Periode: ' . AdminDateFilter::current()['label']
+            : null;
     }
 
     protected function applyDateFilterToQuery(Builder $query, string $column, bool $isDateOnly = false): Builder
     {
-        return AdminDateFilter::applyToQuery(
-            $query,
-            $column,
-            $this->datePreset,
-            $this->dateFilterParams(),
-            $isDateOnly,
-        );
+        if ($this->datePreset !== AdminDateFilter::PRESET_ALL) {
+            return AdminDateFilter::applyToQuery(
+                $query,
+                $column,
+                $this->datePreset,
+                $this->dateFilterParams(),
+                $isDateOnly,
+            );
+        }
+
+        return AdminDateFilter::applyCurrentToQuery($query, $column, $isDateOnly);
     }
 }

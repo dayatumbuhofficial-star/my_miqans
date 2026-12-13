@@ -43,28 +43,19 @@
                 </div>
             </div>
 
-            {{-- Flexible Period Filter Bar (Date-to-Date, Month-to-Date, Month-to-Month & Presets) --}}
-            <div class="relative z-10 mt-6 pt-4 border-t border-white/10">
-                <x-filament::section :contained="false" class="!p-0 !bg-transparent !border-0 !shadow-none">
-                    @include('filament.components.admin-date-filter-bar', [
-                        'preset' => $period,
-                        'fromMonth' => $fromMonth,
-                        'fromYear' => $fromYear,
-                        'toMonth' => $toMonth,
-                        'toYear' => $toYear,
-                        'dateFrom' => $dateFrom,
-                        'dateUntil' => $dateUntil,
-                        'activeLabel' => $activePeriodLabel,
-                        'presetModel' => 'period',
-                        'fromMonthModel' => 'fromMonth',
-                        'fromYearModel' => 'fromYear',
-                        'toMonthModel' => 'toMonth',
-                        'toYearModel' => 'toYear',
-                        'dateFromModel' => 'dateFrom',
-                        'dateUntilModel' => 'dateUntil',
-                        'dark' => true,
-                    ])
-                </x-filament::section>
+            {{-- Active Global Period Indicator & Operational Status --}}
+            <div class="relative z-10 mt-5 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex items-center gap-2 text-xs text-slate-200">
+                    <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 font-bold text-[#F4D57B]">
+                        📅 {{ $activePeriodLabel ?? 'Periode: Semua Waktu' }}
+                    </span>
+                    <span class="hidden sm:inline text-[11px] text-slate-300">
+                        Gunakan pemilih tanggal di bilah atas untuk mengubah periode data seluruh panel.
+                    </span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-300">
+                    Status Sistem: <strong class="text-emerald-300">● Operasional Normal</strong>
+                </span>
             </div>
         </section>
 

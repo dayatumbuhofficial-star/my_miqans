@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\LearningSessions;
 
 use App\Filament\Filters\DatePeriodFilter;
+use App\Support\AdminDateFilter;
 
 use App\Filament\Resources\LearningSessions\Pages\CreateLearningSession;
 use App\Filament\Resources\LearningSessions\Pages\EditLearningSession;
@@ -60,8 +61,11 @@ class LearningSessionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+        return AdminDateFilter::applyCurrentToQuery(
+            parent::getEloquentQuery()
+                ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class')),
+            'scheduled_at'
+        );
     }
 
     public static function form(Schema $schema): Schema

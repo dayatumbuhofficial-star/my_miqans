@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StockMovements;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\StockMovements\Pages\CreateStockMovement;
@@ -29,6 +30,7 @@ use UnitEnum;
 
 class StockMovementResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = StockMovement::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;

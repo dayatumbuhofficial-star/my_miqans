@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Coupons;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Coupons\Pages\CreateCoupon;
@@ -29,6 +30,7 @@ use UnitEnum;
 
 class CouponResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = Coupon::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;

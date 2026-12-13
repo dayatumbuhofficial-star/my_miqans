@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Products\Pages\CreateProduct;
@@ -44,6 +45,7 @@ use UnitEnum;
 
 class ProductResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = Product::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;

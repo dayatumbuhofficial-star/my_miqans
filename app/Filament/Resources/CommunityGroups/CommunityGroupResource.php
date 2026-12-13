@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CommunityGroups;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Pages\CommunityChatPage;
@@ -36,6 +37,7 @@ use UnitEnum;
 
 class CommunityGroupResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = CommunityGroup::class;
 
     protected static ?string $slug = 'community-groups';

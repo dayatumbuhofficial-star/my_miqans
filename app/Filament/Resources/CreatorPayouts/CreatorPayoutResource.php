@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CreatorPayouts;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CreatorPayouts\Pages\CreateCreatorPayout;
@@ -32,6 +33,7 @@ use UnitEnum;
 
 class CreatorPayoutResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = CreatorPayout::class;
 
     protected static ?string $slug = 'creator-payouts';

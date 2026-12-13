@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Certificates;
 
 use App\Filament\Filters\DatePeriodFilter;
+use App\Support\AdminDateFilter;
 
 use App\Filament\Resources\Certificates\Pages\CreateCertificate;
 use App\Filament\Resources\Certificates\Pages\EditCertificate;
@@ -51,8 +52,11 @@ class CertificateResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+        return AdminDateFilter::applyCurrentToQuery(
+            parent::getEloquentQuery()
+                ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class')),
+            'issued_at'
+        );
     }
 
     public static function predicateOptions(): array

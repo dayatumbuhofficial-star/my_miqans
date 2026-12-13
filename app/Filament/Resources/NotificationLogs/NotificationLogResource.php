@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NotificationLogs;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\NotificationLogs\Pages\ListNotificationLogs;
@@ -18,6 +19,7 @@ use UnitEnum;
 
 class NotificationLogResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = NotificationLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;

@@ -49,12 +49,14 @@ class Dashboard extends BaseDashboard
     public function mount(): void
     {
         $now = now();
+        $state = AdminDateFilter::current();
+        $this->period = $state['preset'];
         $this->fromMonth = (int) $now->month;
         $this->fromYear = (int) $now->year;
         $this->toMonth = (int) $now->month;
         $this->toYear = (int) $now->year;
-        $this->dateFrom = $now->copy()->startOfMonth()->toDateString();
-        $this->dateUntil = $now->toDateString();
+        $this->dateFrom = $state['start_date'] ?? $now->copy()->startOfMonth()->toDateString();
+        $this->dateUntil = $state['end_date'] ?? $now->toDateString();
     }
 
     public function getTitle(): string
@@ -100,7 +102,11 @@ class Dashboard extends BaseDashboard
      */
     protected function periodRange(): array
     {
-        return AdminDateFilter::resolveRange($this->period, $this->dateFilterParams());
+        if ($this->period !== AdminDateFilter::PRESET_ALL) {
+            return AdminDateFilter::resolveRange($this->period, $this->dateFilterParams());
+        }
+
+        return AdminDateFilter::currentRange();
     }
 
     /**
@@ -110,7 +116,9 @@ class Dashboard extends BaseDashboard
     {
         $user = Auth::user();
         [$start, $end] = $this->periodRange();
-        $activePeriodLabel = AdminDateFilter::describe($this->period, $this->dateFilterParams());
+        $activePeriodLabel = $this->period !== AdminDateFilter::PRESET_ALL
+            ? AdminDateFilter::describe($this->period, $this->dateFilterParams())
+            : (AdminDateFilter::isGlobalActive() ? 'Periode: ' . AdminDateFilter::current()['label'] : null);
         $adminPrefix = '/' . trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
 
         // Greeting based on WIB hour

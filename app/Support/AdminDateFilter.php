@@ -7,16 +7,44 @@ use Illuminate\Support\Carbon;
 
 class AdminDateFilter
 {
+    public const SESSION_KEY = 'admin_date_filter';
+
     public const PRESET_ALL = 'all';
     public const PRESET_TODAY = 'today';
     public const PRESET_7D = '7d';
+    public const PRESET_LAST_WEEK = 'last_week';
     public const PRESET_30D = '30d';
     public const PRESET_MTD = 'month_to_date';
     public const PRESET_LAST_MONTH = 'last_month';
+    public const PRESET_3M = '3m';
+    public const PRESET_6M = '6m';
+    public const PRESET_THIS_YEAR = 'this_year';
     public const PRESET_MTM = 'month_to_month';
     public const PRESET_D2D = 'date_to_date';
 
     /**
+     * Global 2-panel picker left-hand quick presets (in display order).
+     *
+     * @return array<string, string>
+     */
+    public static function globalPresetOptions(): array
+    {
+        return [
+            self::PRESET_ALL => 'Semua Waktu',
+            self::PRESET_TODAY => 'Hari Ini',
+            self::PRESET_7D => '7 Hari Terakhir',
+            self::PRESET_LAST_WEEK => 'Minggu Lalu',
+            self::PRESET_MTD => 'Bulan Ini',
+            self::PRESET_LAST_MONTH => 'Bulan Lalu',
+            self::PRESET_3M => '3 Bulan Terakhir',
+            self::PRESET_6M => '6 Bulan Terakhir',
+            self::PRESET_THIS_YEAR => 'Tahun Ini',
+        ];
+    }
+
+    /**
+     * Full preset options (used by table filters & legacy references).
+     *
      * @return array<string, string>
      */
     public static function presetOptions(): array
@@ -25,9 +53,13 @@ class AdminDateFilter
             self::PRESET_ALL => 'Semua Waktu',
             self::PRESET_TODAY => 'Hari Ini',
             self::PRESET_7D => '7 Hari Terakhir',
+            self::PRESET_LAST_WEEK => 'Minggu Lalu',
             self::PRESET_30D => '30 Hari Terakhir',
-            self::PRESET_MTD => 'Month-to-Date (Bulan Berjalan)',
+            self::PRESET_MTD => 'Bulan Ini (Month-to-Date)',
             self::PRESET_LAST_MONTH => 'Bulan Lalu',
+            self::PRESET_3M => '3 Bulan Terakhir',
+            self::PRESET_6M => '6 Bulan Terakhir',
+            self::PRESET_THIS_YEAR => 'Tahun Ini',
             self::PRESET_MTM => 'Month-to-Month (Pilih Bulan & Tahun)',
             self::PRESET_D2D => 'Date-to-Date (Rentang Tanggal Kustom)',
         ];
@@ -57,6 +89,27 @@ class AdminDateFilter
     /**
      * @return array<int, string>
      */
+    public static function shortMonthOptions(): array
+    {
+        return [
+            1 => 'Jan',
+            2 => 'Feb',
+            3 => 'Mar',
+            4 => 'Apr',
+            5 => 'Mei',
+            6 => 'Jun',
+            7 => 'Jul',
+            8 => 'Agu',
+            9 => 'Sep',
+            10 => 'Okt',
+            11 => 'Nov',
+            12 => 'Des',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
     public static function yearOptions(): array
     {
         $currentYear = (int) now()->year;
@@ -67,6 +120,165 @@ class AdminDateFilter
         }
 
         return $years;
+    }
+
+    /**
+     * Get the current global session state for the admin date filter.
+     *
+     * @return array{preset: string, start_date: ?string, end_date: ?string, label: string}
+     */
+    public static function current(): array
+    {
+        $default = [
+            'preset' => self::PRESET_ALL,
+            'start_date' => null,
+            'end_date' => null,
+            'label' => 'Semua Waktu',
+        ];
+
+        if (! app()->bound('session')) {
+            return $default;
+        }
+
+        $stored = session()->get(self::SESSION_KEY);
+        if (! is_array($stored)) {
+            return $default;
+        }
+
+        return [
+            'preset' => (string) ($stored['preset'] ?? self::PRESET_ALL),
+            'start_date' => isset($stored['start_date']) && filled($stored['start_date']) ? (string) $stored['start_date'] : null,
+            'end_date' => isset($stored['end_date']) && filled($stored['end_date']) ? (string) $stored['end_date'] : null,
+            'label' => (string) ($stored['label'] ?? 'Semua Waktu'),
+        ];
+    }
+
+    /**
+     * Store global admin date filter state into session.
+     *
+     * @return array{preset: string, start_date: ?string, end_date: ?string, label: string}
+     */
+    public static function setSession(string $preset, ?string $startDate = null, ?string $endDate = null, ?Carbon $now = null): array
+    {
+        if ($preset === 'this_month') {
+            $preset = self::PRESET_MTD;
+        }
+
+        if ($preset === 'custom') {
+            $preset = self::PRESET_D2D;
+        }
+
+        [$start, $end] = self::resolveRange($preset, [
+            'date_from' => $startDate,
+            'date_until' => $endDate,
+        ], $now);
+
+        $presets = self::globalPresetOptions();
+        if ($preset === self::PRESET_ALL || (! $start && ! $end)) {
+            $state = [
+                'preset' => self::PRESET_ALL,
+                'start_date' => null,
+                'end_date' => null,
+                'label' => 'Semua Waktu',
+            ];
+        } else {
+            $label = $presets[$preset] ?? self::formatCompactRange($start, $end);
+            $state = [
+                'preset' => $preset,
+                'start_date' => $start?->toDateString(),
+                'end_date' => $end?->toDateString(),
+                'label' => $label,
+            ];
+        }
+
+        if (app()->bound('session')) {
+            session()->put(self::SESSION_KEY, $state);
+        }
+
+        return $state;
+    }
+
+    public static function resetSession(): void
+    {
+        if (app()->bound('session')) {
+            session()->forget(self::SESSION_KEY);
+        }
+    }
+
+    public static function isGlobalActive(): bool
+    {
+        $state = self::current();
+
+        return $state['preset'] !== self::PRESET_ALL
+            && (filled($state['start_date']) || filled($state['end_date']));
+    }
+
+    /**
+     * Resolve current session global date filter into [?Carbon $start, ?Carbon $end].
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    public static function currentRange(?Carbon $now = null): array
+    {
+        $state = self::current();
+
+        if ($state['preset'] === self::PRESET_ALL) {
+            return [null, null];
+        }
+
+        if (filled($state['start_date']) || filled($state['end_date'])) {
+            return self::resolveDateToDate([
+                'date_from' => $state['start_date'],
+                'date_until' => $state['end_date'],
+            ]);
+        }
+
+        return self::resolveRange($state['preset'], [], $now);
+    }
+
+    /**
+     * Whether current request is a single-record detail/edit/create route that should NOT be blocked by global date filter.
+     */
+    public static function isSingleRecordRequest(): bool
+    {
+        if (! app()->bound('request')) {
+            return false;
+        }
+
+        $request = request();
+        if ($request->routeIs('*.edit', '*.view', '*.create')) {
+            return true;
+        }
+
+        $path = trim($request->path(), '/');
+
+        return (bool) preg_match('#/(edit|view|create)$#', $path);
+    }
+
+    /**
+     * Apply the global session date filter to an Eloquent Builder (safely skipped on edit/view routes).
+     */
+    public static function applyCurrentToQuery(Builder $query, string $column, bool $isDateOnly = false): Builder
+    {
+        if (self::isSingleRecordRequest()) {
+            return $query;
+        }
+
+        [$start, $end] = self::currentRange();
+
+        if (! $start && ! $end) {
+            return $query;
+        }
+
+        if ($isDateOnly) {
+            return $query
+                ->when($start, fn (Builder $q) => $q->whereDate($column, '>=', $start->toDateString()))
+                ->when($end, fn (Builder $q) => $q->whereDate($column, '<=', $end->toDateString()));
+        }
+
+        return $query
+            ->when($start, fn (Builder $q) => $q->where($column, '>=', $start))
+            ->when($end, fn (Builder $q) => $q->where($column, '<=', $end));
     }
 
     /**
@@ -84,6 +296,10 @@ class AdminDateFilter
             $preset = self::PRESET_MTD;
         }
 
+        if ($preset === 'custom') {
+            $preset = self::PRESET_D2D;
+        }
+
         return match ($preset) {
             self::PRESET_TODAY => [
                 $reference->copy()->startOfDay(),
@@ -92,6 +308,10 @@ class AdminDateFilter
             self::PRESET_7D => [
                 $reference->copy()->subDays(6)->startOfDay(),
                 $reference->copy()->endOfDay(),
+            ],
+            self::PRESET_LAST_WEEK => [
+                $reference->copy()->subWeek()->startOfWeek(Carbon::MONDAY)->startOfDay(),
+                $reference->copy()->subWeek()->endOfWeek(Carbon::SUNDAY)->endOfDay(),
             ],
             self::PRESET_30D => [
                 $reference->copy()->subDays(29)->startOfDay(),
@@ -104,6 +324,18 @@ class AdminDateFilter
             self::PRESET_LAST_MONTH => [
                 $reference->copy()->subMonthNoOverflow()->startOfMonth()->startOfDay(),
                 $reference->copy()->subMonthNoOverflow()->endOfMonth()->endOfDay(),
+            ],
+            self::PRESET_3M => [
+                $reference->copy()->subMonthsNoOverflow(2)->startOfMonth()->startOfDay(),
+                $reference->copy()->endOfDay(),
+            ],
+            self::PRESET_6M => [
+                $reference->copy()->subMonthsNoOverflow(5)->startOfMonth()->startOfDay(),
+                $reference->copy()->endOfDay(),
+            ],
+            self::PRESET_THIS_YEAR => [
+                $reference->copy()->startOfYear()->startOfDay(),
+                $reference->copy()->endOfDay(),
             ],
             self::PRESET_MTM => self::resolveMonthToMonth($params, $reference),
             self::PRESET_D2D => self::resolveDateToDate($params),
@@ -168,6 +400,39 @@ class AdminDateFilter
         }
 
         return [$start, $end];
+    }
+
+    public static function formatCompactRange(?Carbon $start, ?Carbon $end): string
+    {
+        if (! $start && ! $end) {
+            return 'Semua Waktu';
+        }
+
+        $months = self::shortMonthOptions();
+        $fmt = static fn (Carbon $d, bool $withYear = true): string => sprintf(
+            '%02d %s%s',
+            $d->day,
+            $months[$d->month] ?? $d->format('M'),
+            $withYear ? ' ' . $d->year : ''
+        );
+
+        if ($start && $end) {
+            if ($start->isSameDay($end)) {
+                return $fmt($start, true);
+            }
+
+            if ($start->year === $end->year) {
+                return $fmt($start, false) . ' - ' . $fmt($end, true);
+            }
+
+            return $fmt($start, true) . ' - ' . $fmt($end, true);
+        }
+
+        if ($start) {
+            return 'Mulai ' . $fmt($start, true);
+        }
+
+        return 's/d ' . $fmt($end, true);
     }
 
     /**

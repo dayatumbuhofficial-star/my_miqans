@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AlumniProfiles;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\AlumniProfiles\Pages\CreateAlumniProfile;
@@ -34,6 +35,7 @@ use UnitEnum;
 
 class AlumniProfileResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = AlumniProfile::class;
 
     protected static ?string $slug = 'alumni-profiles';

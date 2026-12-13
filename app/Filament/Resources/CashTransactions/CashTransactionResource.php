@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CashTransactions;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\CashTransactions\Pages\CreateCashTransaction;
@@ -35,6 +36,17 @@ use UnitEnum;
 
 class CashTransactionResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
+    protected static function globalDateFilterColumn(): string
+    {
+        return 'transaction_date';
+    }
+
+    protected static function globalDateFilterIsDateOnly(): bool
+    {
+        return true;
+    }
     protected static ?string $model = CashTransaction::class;
 
     protected static ?string $slug = 'cash-transactions';

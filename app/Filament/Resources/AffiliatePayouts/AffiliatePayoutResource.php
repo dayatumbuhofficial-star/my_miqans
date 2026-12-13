@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AffiliatePayouts;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\AffiliatePayouts\Pages\CreateAffiliatePayout;
@@ -32,6 +33,7 @@ use UnitEnum;
 
 class AffiliatePayoutResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = AffiliatePayout::class;
 
     protected static ?string $slug = 'affiliate-payouts';

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Batches;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Batches\Pages\CreateBatch;
@@ -29,6 +30,17 @@ use UnitEnum;
 
 class BatchResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
+    protected static function globalDateFilterColumn(): string
+    {
+        return 'start_date';
+    }
+
+    protected static function globalDateFilterIsDateOnly(): bool
+    {
+        return true;
+    }
     protected static ?string $model = Batch::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;

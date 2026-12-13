@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exams;
 
 use App\Filament\Filters\DatePeriodFilter;
+use App\Support\AdminDateFilter;
 
 use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Exams\Pages\EditExam;
@@ -59,8 +60,11 @@ class ExamResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class'));
+        return AdminDateFilter::applyCurrentToQuery(
+            parent::getEloquentQuery()
+                ->whereHas('product', fn (Builder $query): Builder => $query->where('type', 'batch_class')),
+            'created_at'
+        );
     }
 
     public static function typeOptions(): array

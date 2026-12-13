@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\BillingInvoices;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\BillingInvoices\Pages\CreateBillingInvoice;
@@ -34,6 +35,17 @@ use UnitEnum;
 
 class BillingInvoiceResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
+    protected static function globalDateFilterColumn(): string
+    {
+        return 'due_date';
+    }
+
+    protected static function globalDateFilterIsDateOnly(): bool
+    {
+        return true;
+    }
     protected static ?string $model = BillingInvoice::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;

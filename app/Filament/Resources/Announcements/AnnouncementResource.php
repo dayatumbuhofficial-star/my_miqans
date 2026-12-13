@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Announcements;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Announcements\Pages\CreateAnnouncement;
@@ -33,6 +34,7 @@ use UnitEnum;
 
 class AnnouncementResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = Announcement::class;
 
     protected static ?string $slug = 'announcements';

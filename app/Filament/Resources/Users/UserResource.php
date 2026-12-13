@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Users\Pages\CreateUser;
@@ -31,6 +32,7 @@ use UnitEnum;
 
 class UserResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;

@@ -49,9 +49,11 @@ class FinancialReportPage extends Page
     public function mount(): void
     {
         $this->initializeHasAdminDateFilter();
-        $this->datePreset = AdminDateFilter::PRESET_MTD;
-        $this->customStart = now()->startOfMonth()->toDateString();
-        $this->customEnd = now()->endOfMonth()->toDateString();
+        if (! AdminDateFilter::isGlobalActive()) {
+            $this->datePreset = AdminDateFilter::PRESET_MTD;
+        }
+        $this->customStart = $this->dateFrom ?? now()->startOfMonth()->toDateString();
+        $this->customEnd = $this->dateUntil ?? now()->endOfMonth()->toDateString();
     }
 
     /**

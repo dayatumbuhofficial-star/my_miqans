@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MiqansCrm;
 
 use App\Filament\Filters\DatePeriodFilter;
+use App\Support\AdminDateFilter;
 
 use App\Filament\Resources\MiqansCrm\Pages\ListMiqansCrms;
 use App\Filament\Resources\MiqansCrm\Pages\ViewMiqansCrm;
@@ -91,7 +92,7 @@ class MiqansCrmResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->where(function (Builder $query): void {
                 $query->whereHas('roles', fn (Builder $rq) => $rq->where('name', 'miqans'))
                     ->orWhereHas('orders')
@@ -105,6 +106,8 @@ class MiqansCrmResource extends Resource
                 'alumniProfile',
             ])
             ->withCount('orders');
+
+        return AdminDateFilter::applyCurrentToQuery($query, 'created_at');
     }
 
     /**

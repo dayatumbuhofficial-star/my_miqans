@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Enrollments;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Filters\DatePeriodFilter;
 
 use App\Filament\Resources\Enrollments\Pages\CreateEnrollment;
@@ -30,6 +31,7 @@ use UnitEnum;
 
 class EnrollmentResource extends Resource
 {
+    use AppliesGlobalDateFilter;
     protected static ?string $model = Enrollment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
