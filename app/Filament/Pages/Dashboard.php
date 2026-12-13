@@ -130,7 +130,9 @@ class Dashboard extends BaseDashboard
             default => 'Selamat Malam',
         };
 
-        // 1. REVENUE & CASHFLOW
+        // =====================================================================
+        // BAGIAN 1: KEUANGAN & ARUS KAS (6 KARTU TERPISAH)
+        // =====================================================================
         $paidOrdersQuery = Order::where('payment_status', 'paid')
             ->when($start, fn ($q) => $q->where('paid_at', '>=', $start))
             ->when($end, fn ($q) => $q->where('paid_at', '<=', $end));
@@ -144,70 +146,162 @@ class Dashboard extends BaseDashboard
 
         $totalOmzet = $orderRevenue + $paidSppRevenue;
 
-        $totalBankBalance = Schema::hasTable('cash_accounts')
-            ? (float) CashAccount::active()->get()->sum('current_balance')
-            : 0.0;
-
         $cashIncome = Schema::hasTable('cash_transactions')
             ? (float) CashTransaction::where('type', 'income')
                 ->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))
                 ->when($end, fn ($q) => $q->whereDate('transaction_date', '<=', $end->toDateString()))
                 ->sum('amount')
             : 0.0;
+
         $cashExpense = Schema::hasTable('cash_transactions')
             ? (float) CashTransaction::where('type', 'expense')
                 ->when($start, fn ($q) => $q->whereDate('transaction_date', '>=', $start->toDateString()))
                 ->when($end, fn ($q) => $q->whereDate('transaction_date', '<=', $end->toDateString()))
                 ->sum('amount')
             : 0.0;
+
         $netCashflow = $cashIncome - $cashExpense;
 
-        // 2. MIQANS & ALUMNI ECOSYSTEM
-        $totalMiqans = User::whereHas('roles', fn ($q) => $q->where('name', 'miqans'))->count();
+        $totalBankBalance = Schema::hasTable('cash_accounts')
+            ? (float) CashAccount::active()->get()->sum('current_balance')
+            : 0.0;
+
+        // =====================================================================
+        // BAGIAN 2: TRANSAKSI, TAGIHAN & PENCAIRAN (4 KARTU TERPISAH)
+        // =====================================================================
+        $totalOrdersCreated = Order::query()
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->count();
+
+        $pendingOrdersQuery = Order::whereIn('payment_status', ['unpaid', 'pending', 'waiting_verification'])
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end));
+        $pendingOrdersCount = (clone $pendingOrdersQuery)->count();
+        $pendingOrdersAmount = (float) (clone $pendingOrdersQuery)->sum('grand_total');
+
+        $unpaidSppQuery = BillingInvoice::whereIn('status', ['unpaid', 'overdue'])
+            ->when($start, fn ($q) => $q->whereDate('due_date', '>=', $start->toDateString()))
+            ->when($end, fn ($q) => $q->whereDate('due_date', '<=', $end->toDateString()));
+        $unpaidSppCount = (clone $unpaidSppQuery)->count();
+        $unpaidSppAmount = (float) (clone $unpaidSppQuery)->sum('amount');
+
+        $pendingCreatorPayoutsQuery = Schema::hasTable('creator_payouts')
+            ? CreatorPayout::where('status', 'pending')
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            : null;
+        $pendingCreatorPayouts = $pendingCreatorPayoutsQuery ? (clone $pendingCreatorPayoutsQuery)->count() : 0;
+        $pendingCreatorPayoutsAmount = $pendingCreatorPayoutsQuery ? (float) (clone $pendingCreatorPayoutsQuery)->sum('amount') : 0.0;
+
+        $pendingAffiliatePayoutsQuery = Schema::hasTable('affiliate_payouts')
+            ? AffiliatePayout::where('status', 'pending')
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            : null;
+        $pendingAffiliatePayouts = $pendingAffiliatePayoutsQuery ? (clone $pendingAffiliatePayoutsQuery)->count() : 0;
+        $pendingAffiliatePayoutsAmount = $pendingAffiliatePayoutsQuery ? (float) (clone $pendingAffiliatePayoutsQuery)->sum('amount') : 0.0;
+
+        $totalPendingPayoutsCount = $pendingCreatorPayouts + $pendingAffiliatePayouts;
+        $totalPendingPayoutsAmount = $pendingCreatorPayoutsAmount + $pendingAffiliatePayoutsAmount;
+
+        // =====================================================================
+        // BAGIAN 3: MIQANS, AKADEMIK & ALUMNI (4 KARTU TERPISAH)
+        // =====================================================================
+        $totalMiqans = User::whereHas('roles', fn ($q) => $q->where('name', 'miqans'))
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->count();
+
         $activeBatchStudents = Enrollment::where('status', 'active')
             ->whereHas('product', fn ($q) => $q->where('type', 'batch_class'))
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
             ->count();
-        $totalAlumni = Schema::hasTable('alumni_profiles') ? AlumniProfile::count() : 0;
 
-        // 3. TRANSACTIONS & VERIFICATION
-        $pendingOrdersCount = Order::whereIn('payment_status', ['unpaid', 'pending', 'awaiting_verification'])->count();
-        $unpaidSppCount = BillingInvoice::whereIn('status', ['unpaid', 'overdue'])->count();
-        $unpaidSppAmount = (float) BillingInvoice::whereIn('status', ['unpaid', 'overdue'])->sum('amount');
+        $totalAlumni = Schema::hasTable('alumni_profiles')
+            ? AlumniProfile::query()
+                ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->count()
+            : 0;
 
-        // 4. CREATORS, AFFILIATES & LEADS
+        $totalCertificates = Schema::hasTable('certificates')
+            ? Certificate::query()
+                ->when($start, fn ($q) => $q->where('issued_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('issued_at', '<=', $end))
+                ->count()
+            : 0;
+
+        // =====================================================================
+        // BAGIAN 4: MARKETING, KREATOR, AFFILIATE & LEADS (4 KARTU TERPISAH)
+        // =====================================================================
         $totalCreators = User::where(function ($q): void {
             $q->whereHas('roles', fn ($rq) => $rq->where('name', 'creator'))
                 ->orWhereNotNull('creator_status');
-        })->count();
+        })
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->count();
+
         $activeDigitalProducts = Product::where('type', 'digital_product')
             ->where('is_active', true)
             ->where('approval_status', 'approved')
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
             ->count();
+
+        $activeAffiliatesCount = User::query()
+            ->where(function ($q): void {
+                $q->where(function ($sub): void {
+                    $sub->whereNotNull('affiliate_code')->where('affiliate_code', '!=', '');
+                })->orWhere('affiliate_status', 'active');
+            })
+            ->where(function ($q): void {
+                $q->whereNull('affiliate_status')->orWhere('affiliate_status', 'active');
+            })
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->count();
+
+        $totalAffiliateCommission = Schema::hasTable('affiliate_commissions')
+            ? (float) AffiliateCommission::when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                ->sum('commission_amount')
+            : 0.0;
+
         $totalLeads = Schema::hasTable('leads')
             ? Lead::when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
                 ->count()
             : 0;
+
         $newLeadsCount = Schema::hasTable('leads')
             ? Lead::where('status', 'new')
                 ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
                 ->count()
             : 0;
+
         $convertedLeads = Schema::hasTable('leads')
             ? Lead::where('status', 'converted')
                 ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
                 ->count()
             : 0;
+
         $leadConversionRate = $totalLeads > 0 ? round(($convertedLeads / $totalLeads) * 100, 1) : 0.0;
 
-        // CHART 1: Revenue & Cashflow Trend (6-Month anchor ending at selected end date or now)
+        // =====================================================================
+        // GRAFIK 1 & 2: ARUS KAS (INCOME vs EXPENSE) & SUMBER PENDAPATAN (ORDER vs SPP)
+        // =====================================================================
         $trendAnchor = ($end ? $end->copy() : now())->startOfMonth();
         $trendLabels = [];
         $trendIncome = [];
         $trendExpense = [];
         $trendOrders = [];
+        $trendSpp = [];
+
         for ($i = 5; $i >= 0; $i--) {
             $month = $trendAnchor->copy()->subMonths($i);
             $trendLabels[] = $month->translatedFormat('M Y');
@@ -216,6 +310,11 @@ class Dashboard extends BaseDashboard
                 ->whereYear('paid_at', $month->year)
                 ->whereMonth('paid_at', $month->month)
                 ->sum('grand_total');
+
+            $trendSpp[] = (float) BillingInvoice::where('status', 'paid')
+                ->whereYear('paid_at', $month->year)
+                ->whereMonth('paid_at', $month->month)
+                ->sum('amount');
 
             $trendIncome[] = Schema::hasTable('cash_transactions')
                 ? (float) CashTransaction::where('type', 'income')
@@ -232,7 +331,9 @@ class Dashboard extends BaseDashboard
                 : 0.0;
         }
 
-        // CHART 2: 4 Product Pillars Breakdown
+        // =====================================================================
+        // GRAFIK 3: BREAKDOWN 4 PILAR PRODUK
+        // =====================================================================
         $pillars = [
             'batch_class' => ['label' => 'Kelas Full Stack', 'revenue' => 0.0, 'buyers' => 0],
             'short_class' => ['label' => 'Short Class', 'revenue' => 0.0, 'buyers' => 0],
@@ -257,19 +358,28 @@ class Dashboard extends BaseDashboard
             }
         }
 
-        // DIVISION 1: Marketing, Funnel & Broadcast
+        // =====================================================================
+        // GRAFIK 4: FUNNEL BISNIS & RINGKASAN EKOSISTEM
+        // =====================================================================
+        $activeEnrollmentsTotal = Enrollment::where('status', 'active')
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->count();
+
+        $funnel = [
+            'labels' => ['Leads Masuk', 'Order Dibuat', 'Order Lunas', 'Peserta Aktif', 'Alumni'],
+            'values' => [$totalLeads, $totalOrdersCreated, $paidOrdersCount, $activeEnrollmentsTotal, $totalAlumni],
+        ];
+
         $couponsUsed = Schema::hasTable('coupons') ? (int) Coupon::sum('used_count') : 0;
-        $totalAffiliateCommission = Schema::hasTable('affiliate_commissions')
-            ? (float) AffiliateCommission::when($start, fn ($q) => $q->where('created_at', '>=', $start))
-                ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
-                ->sum('commission_amount')
-            : 0.0;
+
         $latestCampaign = Schema::hasTable('notification_campaigns')
             ? NotificationCampaign::when($start, fn ($q) => $q->where('sent_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('sent_at', '<=', $end))
                 ->orderByDesc('sent_at')
                 ->first()
             : null;
+
         $contentPlannerSummary = Schema::hasTable('content_plans')
             ? [
                 'draft_prod' => ContentPlan::whereIn('status', ['draft', 'in_production'])
@@ -287,7 +397,6 @@ class Dashboard extends BaseDashboard
             ]
             : ['draft_prod' => 0, 'review' => 0, 'live' => 0];
 
-        // DIVISION 2: Akademik & LMS Pulse
         $totalAttendance = Schema::hasTable('attendances')
             ? Attendance::when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
@@ -304,11 +413,19 @@ class Dashboard extends BaseDashboard
         $pendingGradingCount = Schema::hasTable('exam_submissions') && Schema::hasColumn('exam_submissions', 'status')
             ? ExamSubmission::where('status', 'submitted')->count()
             : 0;
-        $totalCertificates = Schema::hasTable('certificates')
-            ? Certificate::when($start, fn ($q) => $q->where('issued_at', '>=', $start))
-                ->when($end, fn ($q) => $q->where('issued_at', '<=', $end))
-                ->count()
-            : 0;
+
+        // =====================================================================
+        // ACTION CENTER & TOP PERFORMING PRODUCTS
+        // =====================================================================
+        $pendingOrdersList = Order::with('user')
+            ->whereIn('payment_status', ['unpaid', 'pending', 'waiting_verification'])
+            ->latest()
+            ->limit(4)
+            ->get();
+
+        $pendingLeadsList = Schema::hasTable('leads')
+            ? Lead::where('status', 'new')->latest()->limit(4)->get()
+            : collect();
 
         $upcomingAcademicEvents = Schema::hasTable('academic_calendar_events')
             ? AcademicCalendarEvent::with('batch')
@@ -318,18 +435,6 @@ class Dashboard extends BaseDashboard
                 ->get()
             : collect();
 
-        // ACTION CENTER (Urgent Pending Items)
-        $pendingOrdersList = Order::with('user')
-            ->whereIn('payment_status', ['unpaid', 'pending', 'awaiting_verification'])
-            ->latest()
-            ->limit(4)
-            ->get();
-
-        $pendingCreatorPayouts = Schema::hasTable('creator_payouts') ? CreatorPayout::where('status', 'pending')->count() : 0;
-        $pendingAffiliatePayouts = Schema::hasTable('affiliate_payouts') ? AffiliatePayout::where('status', 'pending')->count() : 0;
-        $pendingLeadsList = Schema::hasTable('leads') ? Lead::where('status', 'new')->latest()->limit(4)->get() : collect();
-
-        // TOP PERFORMING PRODUCTS (Order Revenue + Paid SPP Revenue)
         $topProducts = Product::query()
             ->where('is_active', true)
             ->get()
@@ -376,33 +481,53 @@ class Dashboard extends BaseDashboard
             'adminPrefix' => $adminPrefix,
             'activePeriodLabel' => $activePeriodLabel,
             'kpi' => [
-                'total_omzet' => $totalOmzet,
+                // Bagian 1: Keuangan & Arus Kas
                 'order_revenue' => $orderRevenue,
                 'spp_revenue' => $paidSppRevenue,
-                'bank_balance' => $totalBankBalance,
+                'total_omzet' => $totalOmzet,
                 'cash_income' => $cashIncome,
                 'cash_expense' => $cashExpense,
                 'net_cashflow' => $netCashflow,
+                'bank_balance' => $totalBankBalance,
+                // Bagian 2: Transaksi, Tagihan & Pencairan
+                'paid_orders' => $paidOrdersCount,
+                'pending_orders' => $pendingOrdersCount,
+                'pending_orders_amount' => $pendingOrdersAmount,
+                'unpaid_spp_count' => $unpaidSppCount,
+                'unpaid_spp_amount' => $unpaidSppAmount,
+                'pending_payouts_count' => $totalPendingPayoutsCount,
+                'pending_payouts_amount' => $totalPendingPayoutsAmount,
+                'pending_creator_payouts' => $pendingCreatorPayouts,
+                'pending_creator_payouts_amount' => $pendingCreatorPayoutsAmount,
+                'pending_affiliate_payouts' => $pendingAffiliatePayouts,
+                'pending_affiliate_payouts_amount' => $pendingAffiliatePayoutsAmount,
+                // Bagian 3: MIQANS, Akademik & Alumni
                 'total_miqans' => $totalMiqans,
                 'active_batch_students' => $activeBatchStudents,
                 'total_alumni' => $totalAlumni,
-                'paid_orders' => $paidOrdersCount,
-                'pending_orders' => $pendingOrdersCount,
-                'unpaid_spp_count' => $unpaidSppCount,
-                'unpaid_spp_amount' => $unpaidSppAmount,
+                'total_certificates' => $totalCertificates,
+                // Bagian 4: Marketing, Kreator, Affiliate & Leads
                 'total_creators' => $totalCreators,
                 'active_digital_products' => $activeDigitalProducts,
+                'active_affiliates' => $activeAffiliatesCount,
+                'affiliate_commission' => $totalAffiliateCommission,
                 'total_leads' => $totalLeads,
                 'new_leads' => $newLeadsCount,
+                'converted_leads' => $convertedLeads,
                 'lead_conversion_rate' => $leadConversionRate,
             ],
-            'chartTrend' => [
+            'chartCashflow' => [
                 'labels' => $trendLabels,
-                'orders' => $trendOrders,
                 'income' => $trendIncome,
                 'expense' => $trendExpense,
             ],
+            'chartRevenueSource' => [
+                'labels' => $trendLabels,
+                'orders' => $trendOrders,
+                'spp' => $trendSpp,
+            ],
             'pillars' => array_values($pillars),
+            'funnel' => $funnel,
             'marketing' => [
                 'coupons_used' => $couponsUsed,
                 'affiliate_commission' => $totalAffiliateCommission,

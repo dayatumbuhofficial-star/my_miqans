@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets\ResourceKpis;
 
 use App\Models\Product;
+use App\Support\AdminDateFilter;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -10,10 +11,13 @@ class ProductCatalogStatsWidget extends StatsOverviewWidget
 {
     protected function getStats(): array
     {
-        $total = Product::count();
-        $active = Product::where('is_active', true)->where('approval_status', 'approved')->count();
-        $digital = Product::where('type', 'digital_product')->count();
-        $classes = Product::whereIn('type', ['batch_class', 'short_class'])->count();
+        $base = AdminDateFilter::applyCurrentToQuery(Product::query(), 'created_at', false, 'products');
+
+        $total = (clone $base)->count();
+        $active = (clone $base)->where('is_active', true)->where('approval_status', 'approved')->count();
+        $digital = (clone $base)->where('type', 'digital_product')->count();
+        $classes = (clone $base)->whereIn('type', ['batch_class', 'short_class'])->count();
+        $pendingReview = (clone $base)->where('approval_status', 'pending_review')->count();
 
         return [
             Stat::make('Total Katalog Produk', number_format($total))
@@ -25,7 +29,7 @@ class ProductCatalogStatsWidget extends StatsOverviewWidget
             Stat::make('E-Learning & E-Book', number_format($digital))
                 ->description('Produk digital resmi & kreator')
                 ->color('success'),
-            Stat::make('Menunggu Review', number_format(Product::where('approval_status', 'pending_review')->count()))
+            Stat::make('Menunggu Review', number_format($pendingReview))
                 ->description('Pengajuan produk kreator')
                 ->color('warning'),
         ];

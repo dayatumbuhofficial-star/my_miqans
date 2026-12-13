@@ -102,7 +102,7 @@ class DashboardAndAnnouncementsTest extends TestCase
         $adminResponse = $this->actingAs($superAdmin)->get($this->adminUrl());
         $adminResponse->assertStatus(200)
             ->assertSee('Executive Command Center')
-            ->assertSee('Ekosistem MIQANS & Alumni')
+            ->assertSee('Omzet Order Lunas')
             ->assertSee('Akademik & LMS Pulse')
             ->assertSee('Action Center')
             ->assertSee('Analitik Produk Terlaris & Performa Layanan');

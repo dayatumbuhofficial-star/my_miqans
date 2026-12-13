@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MiqansCrm\Widgets;
 
 use App\Models\User;
+use App\Support\AdminDateFilter;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -12,11 +13,16 @@ class MiqansCrmStatsWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $baseQuery = User::query()->where(function ($query): void {
-            $query->whereHas('roles', fn ($rq) => $rq->where('name', 'miqans'))
-                ->orWhereHas('orders')
-                ->orWhereHas('enrollments');
-        });
+        $baseQuery = AdminDateFilter::applyCurrentToQuery(
+            User::query()->where(function ($query): void {
+                $query->whereHas('roles', fn ($rq) => $rq->where('name', 'miqans'))
+                    ->orWhereHas('orders')
+                    ->orWhereHas('enrollments');
+            }),
+            'created_at',
+            false,
+            'miqans-crms'
+        );
 
         $totalUniqueMiqans = (clone $baseQuery)->count();
         $uniquePhones = (clone $baseQuery)->whereNotNull('phone')->where('phone', '!=', '')->distinct('phone')->count('phone');

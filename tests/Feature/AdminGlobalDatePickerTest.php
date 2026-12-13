@@ -246,13 +246,56 @@ class AdminGlobalDatePickerTest extends TestCase
             ->assertSee('01 Des - 31 Des 2026')
             ->assertSee('750.000');
 
-        // 2. Orders list is filtered to Dec 2026
+        // 2. Orders list AND its OrderStatsWidget KPI card are filtered to Dec 2026 (only 1 paid order Rp 750.000, not 1.749.000)
         $this->actingAs($admin)
             ->withSession($sessionState)
             ->get($this->adminUrl('orders'))
             ->assertOk()
             ->assertSee('ORD-DEC-2026-001')
-            ->assertDontSee('ORD-OCT-2026-001');
+            ->assertDontSee('ORD-OCT-2026-001')
+            ->assertSee('Rp 750.000')
+            ->assertDontSee('Rp 1.749.000');
+
+        // 2b. Filtering Leads page to Dec 2026 also filters LeadStatsWidget KPI card (1 lead, not 2)
+        $leadsDecSession = [
+            'admin_page_date_filter' => [
+                'leads' => [
+                    'preset' => AdminDateFilter::PRESET_D2D,
+                    'start_date' => '2026-12-01',
+                    'end_date' => '2026-12-31',
+                    'label' => '01 Des - 31 Des 2026',
+                ],
+            ],
+        ];
+        $this->actingAs($admin)
+            ->withSession($leadsDecSession)
+            ->get($this->adminUrl('leads'))
+            ->assertOk()
+            ->assertSee('Lead Desember 2026')
+            ->assertDontSee('Lead Oktober 2026');
+
+        // 2c. Filtering MiqansCrm page to Dec 2026 filters MiqansCrmStatsWidget KPI card
+        $buyer->forceFill(['created_at' => '2026-10-01 10:00:00'])->save();
+        $decStudent = User::factory()->create(['name' => 'Peserta Desember CRM', 'email' => 'dec-crm@miqa.web.id']);
+        $decStudent->assignRole('miqans');
+        $decStudent->forceFill(['created_at' => '2026-12-10 10:00:00'])->save();
+
+        $crmDecSession = [
+            'admin_page_date_filter' => [
+                'miqans-crms' => [
+                    'preset' => AdminDateFilter::PRESET_D2D,
+                    'start_date' => '2026-12-01',
+                    'end_date' => '2026-12-31',
+                    'label' => '01 Des - 31 Des 2026',
+                ],
+            ],
+        ];
+        $this->actingAs($admin)
+            ->withSession($crmDecSession)
+            ->get($this->adminUrl('miqans-crms'))
+            ->assertOk()
+            ->assertSee('Peserta Desember CRM')
+            ->assertDontSee('buyer-page-range@miqa.web.id');
 
         // 3. Leads list is NOT affected by Orders/Dashboard filter -> shows BOTH Dec and Oct leads!
         $this->actingAs($admin)

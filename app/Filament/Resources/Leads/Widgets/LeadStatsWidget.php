@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Leads\Widgets;
 
 use App\Models\Lead;
+use App\Support\AdminDateFilter;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -13,10 +14,12 @@ class LeadStatsWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $total = Lead::count();
-        $new = Lead::where('status', 'new')->count();
-        $contacted = Lead::where('status', 'contacted')->count();
-        $converted = Lead::where('status', 'converted')->count();
+        $base = AdminDateFilter::applyCurrentToQuery(Lead::query(), 'created_at', false, 'leads');
+
+        $total = (clone $base)->count();
+        $new = (clone $base)->where('status', 'new')->count();
+        $contacted = (clone $base)->where('status', 'contacted')->count();
+        $converted = (clone $base)->where('status', 'converted')->count();
 
         return [
             Stat::make('Total Leads', number_format($total, 0, ',', '.'))

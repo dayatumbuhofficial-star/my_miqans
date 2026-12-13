@@ -72,6 +72,8 @@ class AffiliateDirectoryPage extends Page
      */
     protected function getViewData(): array
     {
+        [$start, $end] = $this->resolveDateRange();
+
         $allAffiliates = User::query()
             ->where(function ($q): void {
                 $q->where(function ($sub): void {
@@ -81,11 +83,11 @@ class AffiliateDirectoryPage extends Page
                     ->orWhereNotNull('affiliate_status')
                     ->orWhereHas('affiliateCommissions');
             })
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
             ->withCount('referredOrders')
             ->orderByDesc('id')
             ->get();
-
-        [$start, $end] = $this->resolveDateRange();
 
         $commissionsByUser = AffiliateCommission::query()
             ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
