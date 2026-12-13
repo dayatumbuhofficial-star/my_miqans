@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\TrackingPixels;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
+
 use App\Filament\Resources\TrackingPixels\Pages\CreateTrackingPixel;
 use App\Filament\Resources\TrackingPixels\Pages\EditTrackingPixel;
 use App\Filament\Resources\TrackingPixels\Pages\ListTrackingPixels;
@@ -28,6 +30,8 @@ use UnitEnum;
 
 class TrackingPixelResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
     protected static ?string $model = TrackingPixel::class;
 
     protected static ?string $slug = 'tracking-pixels';

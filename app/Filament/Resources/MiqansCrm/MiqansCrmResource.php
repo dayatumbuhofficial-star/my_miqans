@@ -357,18 +357,6 @@ class MiqansCrmResource extends Resource
                         false: fn (Builder $query): Builder => $query->whereDoesntHave('alumniProfile')
                             ->whereDoesntHave('enrollments', fn (Builder $eq) => $eq->where('status', 'graduated')),
                     ),
-
-                Filter::make('registered_between')
-                    ->label('Rentang Tanggal Daftar')
-                    ->form([
-                        DatePicker::make('from')->label('Daftar Dari'),
-                        DatePicker::make('until')->label('Daftar Sampai'),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date));
-                    }),
             ])
             ->recordActions([
                 ViewAction::make()->label('Detail CRM'),

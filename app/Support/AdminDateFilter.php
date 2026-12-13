@@ -159,7 +159,7 @@ class AdminDateFilter
 
     /**
      * Whether the PageDateRangePicker should be rendered in the Filament page header hook.
-     * Excluded on Dashboard (rendered inside Dashboard view itself) and Create/Edit/View form pages.
+     * Excluded on Dashboard (rendered inside Dashboard view itself), Academic Calendar (uses its own monthly calendar), and Create/Edit/View form pages.
      */
     public static function shouldRenderHeaderPicker(): bool
     {
@@ -173,7 +173,7 @@ class AdminDateFilter
 
         $pageKey = self::resolvePageKey();
 
-        return $pageKey !== 'dashboard';
+        return ! in_array($pageKey, ['dashboard', 'academic-calendar'], true);
     }
 
     /**

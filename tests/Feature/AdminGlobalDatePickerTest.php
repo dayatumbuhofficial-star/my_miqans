@@ -41,16 +41,39 @@ class AdminGlobalDatePickerTest extends TestCase
 
         $paths = [
             '' => 'dashboard',
+            'miqans-crms' => 'miqans-crms',
             'orders' => 'orders',
+            'coupons' => 'coupons',
+            'affiliate-payouts' => 'affiliate-payouts',
+            'content-plans' => 'content-plans',
             'leads' => 'leads',
-            'cash-transactions' => 'cash-transactions',
-            'products' => 'products',
-            'financial-report' => 'financial-report',
             'billing-countdown' => 'billing-countdown',
-            'attendance-quality' => 'attendance-quality',
             'affiliates' => 'affiliates',
             'creators' => 'creators',
-            'content-plans' => 'content-plans',
+            'products' => 'products',
+            'product-categories' => 'product-categories',
+            'batches' => 'batches',
+            'mentors' => 'mentors',
+            'enrollments' => 'enrollments',
+            'learning-sessions' => 'learning-sessions',
+            'exams' => 'exams',
+            'announcements' => 'announcements',
+            'certificates' => 'certificates',
+            'alumni-profiles' => 'alumni-profiles',
+            'community-groups' => 'community-groups',
+            'attendance-quality' => 'attendance-quality',
+            'billing-invoices' => 'billing-invoices',
+            'cash-accounts' => 'cash-accounts',
+            'cash-transactions' => 'cash-transactions',
+            'creator-payouts' => 'creator-payouts',
+            'financial-report' => 'financial-report',
+            'stock-movements' => 'stock-movements',
+            'staff-profiles' => 'staff-profiles',
+            'notification-logs' => 'notification-logs',
+            'users' => 'users',
+            'pages' => 'pages',
+            'payment-gateways' => 'payment-gateways',
+            'tracking-pixels' => 'tracking-pixels',
         ];
 
         foreach ($paths as $path => $expectedPageKey) {
@@ -61,6 +84,7 @@ class AdminGlobalDatePickerTest extends TestCase
                 ->assertDontSee('Month-to-Date')
                 ->assertDontSee('Date-to-Date')
                 ->assertDontSee('Periode Analitik')
+                ->assertDontSee('Daftar Dari')
                 ->assertSee('page-date-range-picker-trigger')
                 ->assertSee('data-page-key="' . $expectedPageKey . '"', false)
                 ->assertSee('miqa-drp-popover')
@@ -68,6 +92,12 @@ class AdminGlobalDatePickerTest extends TestCase
                 ->assertSee('Semua Waktu')
                 ->assertSee('Terapkan');
         }
+
+        // Academic Calendar keeps its own monthly calendar without conflicting PageDateRangePicker
+        $this->actingAs($admin)
+            ->get($this->adminUrl('academic-calendar'))
+            ->assertOk()
+            ->assertDontSee('page-date-range-picker-trigger');
 
         // Create form must NOT show PageDateRangePicker
         $this->actingAs($admin)

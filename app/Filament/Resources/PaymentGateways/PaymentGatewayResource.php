@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\PaymentGateways;
 
+use App\Filament\Concerns\AppliesGlobalDateFilter;
+
 use App\Filament\Resources\PaymentGateways\Pages\CreatePaymentGateway;
 use App\Filament\Resources\PaymentGateways\Pages\EditPaymentGateway;
 use App\Filament\Resources\PaymentGateways\Pages\ListPaymentGateways;
@@ -27,6 +29,8 @@ use UnitEnum;
 
 class PaymentGatewayResource extends Resource
 {
+    use AppliesGlobalDateFilter;
+
     protected static ?string $model = PaymentGateway::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;

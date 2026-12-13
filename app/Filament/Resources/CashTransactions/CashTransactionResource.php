@@ -200,18 +200,6 @@ class CashTransactionResource extends Resource
                 SelectFilter::make('financial_category_id')
                     ->label('Kategori')
                     ->relationship('category', 'name'),
-
-                Filter::make('date_range')
-                    ->label('Rentang Tanggal')
-                    ->form([
-                        DatePicker::make('from')->label('Dari Tanggal'),
-                        DatePicker::make('until')->label('Sampai Tanggal'),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('transaction_date', '>=', $date))
-                            ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('transaction_date', '<=', $date));
-                    }),
             ])
             ->recordActions([
                 EditAction::make(),
