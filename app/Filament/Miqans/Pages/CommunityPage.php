@@ -79,6 +79,7 @@ class CommunityPage extends Page
 
         if ($user && $this->activeGroupId) {
             app(MiqansUnreadBadgeService::class)->markCommunityGroupRead($user, $this->activeGroupId);
+            app(MiqansNotificationService::class)->markCampaignRecipientsReadForGroup($user, $this->activeGroupId);
         }
     }
 

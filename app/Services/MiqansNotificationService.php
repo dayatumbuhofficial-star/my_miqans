@@ -6,6 +6,8 @@ use App\Models\BillingInvoice;
 use App\Models\CommunityGroup;
 use App\Models\CommunityGroupMember;
 use App\Models\CommunityMessage;
+use App\Models\Enrollment;
+use App\Models\NotificationCampaignRecipient;
 use App\Models\Order;
 use App\Models\User;
 use Filament\Actions\Action as FilamentNotificationAction;
@@ -104,10 +106,39 @@ class MiqansNotificationService
     }
 
     /**
-     * Post a private DM message from Admin MIQA into a MIQANS user's personal DM room.
+     * Resolve SPP nominal (Rp) for a user from override, unpaid invoice, or active enrollment product.
      */
-    public function sendAdminDmMessage(User $miqansUser, string $body, ?User $sender = null): CommunityMessage
+    public function resolveSppAmountForUser(User $user, ?BillingInvoice $invoice = null, ?float $overrideAmount = null): float
     {
+        if ($overrideAmount !== null && $overrideAmount > 0) {
+            return $overrideAmount;
+        }
+
+        if ($invoice && (float) $invoice->amount > 0) {
+            return (float) $invoice->amount;
+        }
+
+        $enrollment = Enrollment::with('product')
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereHas('product', fn ($q) => $q->where('monthly_fee', '>', 0))
+            ->orderByDesc('id')
+            ->first();
+
+        return (float) ($enrollment?->product?->monthly_fee ?? 0);
+    }
+
+    /**
+     * Post a private DM message from Admin MIQA into a MIQANS user's personal DM room.
+     *
+     * @param  array<string, mixed>|null  $cardPayload
+     */
+    public function sendAdminDmMessage(
+        User $miqansUser,
+        string $body,
+        ?User $sender = null,
+        ?array $cardPayload = null
+    ): CommunityMessage {
         $adminSender = $this->resolveAdminSender($sender, $miqansUser->id);
         $dmGroup = $this->getOrCreateAdminDmGroup($miqansUser, $adminSender);
 
@@ -115,13 +146,61 @@ class MiqansNotificationService
             'community_group_id' => $dmGroup->id,
             'user_id' => $adminSender->id,
             'body' => trim($body),
+            'card_payload' => $cardPayload,
             'is_pinned' => false,
         ]);
     }
 
     /**
+     * Mark Push Campaign recipients as read when a MIQANS user opens the Admin MIQA DM channel.
+     */
+    public function markCampaignRecipientsReadForGroup(User $user, int $groupId): void
+    {
+        if (! Schema::hasTable('notification_campaign_recipients') || ! Schema::hasColumn('community_messages', 'card_payload')) {
+            return;
+        }
+
+        $recipientIds = CommunityMessage::where('community_group_id', $groupId)
+            ->whereNotNull('card_payload')
+            ->get(['id', 'card_payload'])
+            ->map(fn (CommunityMessage $m) => $m->card_payload['campaign_recipient_id'] ?? null)
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($recipientIds === []) {
+            return;
+        }
+
+        $unreadRecipients = NotificationCampaignRecipient::with('campaign')
+            ->whereIn('id', $recipientIds)
+            ->where('user_id', $user->id)
+            ->whereNull('read_at')
+            ->get();
+
+        if ($unreadRecipients->isEmpty()) {
+            return;
+        }
+
+        $now = now();
+        $campaigns = collect();
+        foreach ($unreadRecipients as $rec) {
+            $rec->update(['read_at' => $now]);
+            if ($rec->campaign) {
+                $campaigns->put($rec->campaign->id, $rec->campaign);
+            }
+        }
+
+        foreach ($campaigns as $campaign) {
+            $campaign->refreshAnalyticsCounts();
+        }
+    }
+
+    /**
      * Unified SPP reminder dispatcher:
-     * 1. Sends a private DM into the user's "Admin MIQA (Resmi)" chat room (increments Komunitas unread badge)
+     * 1. Sends a structured Rich Card DM into the user's "Admin MIQA (Resmi)" chat room
      * 2. Sends a Filament Database Notification (appears in /miqans bell & Dashboard)
      *
      * @return array{dm_group: CommunityGroup, dm_message: CommunityMessage, database_sent: bool}
@@ -132,42 +211,66 @@ class MiqansNotificationService
         ?string $customTitle = null,
         ?string $customBody = null,
         ?User $sender = null,
-        ?string $actionUrl = null
+        ?string $actionUrl = null,
+        ?float $overrideAmount = null,
+        ?int $campaignRecipientId = null
     ): array {
         $billingListUrl = url('/miqans/billing-invoices');
+        $resolvedAmount = $this->resolveSppAmountForUser($miqansUser, $invoice, $overrideAmount);
+
+        $cleanCustomTitle = filled($customTitle) ? trim(str_replace('*', '', $customTitle)) : null;
+        $cleanCustomBody = filled($customBody) ? trim(str_replace('*', '', $customBody)) : null;
 
         if ($invoice) {
             $invoice->loadMissing(['enrollment.product', 'enrollment.batch']);
-            $nominal = 'Rp ' . number_format((float) $invoice->amount, 0, ',', '.');
+            $nominal = 'Rp ' . number_format($resolvedAmount, 0, ',', '.');
             $dueDate = $invoice->due_date?->format('d M Y') ?? '-';
             $program = $invoice->enrollment?->product?->name ?? 'Program Intensive MIQA';
             $batchName = $invoice->enrollment?->batch?->name ? " ({$invoice->enrollment->batch->name})" : '';
             $payUrl = $actionUrl ?: route('billing.pay', $invoice);
 
-            $title = $customTitle ?: "Pengingat Tagihan SPP — {$invoice->invoice_number}";
-            $notifBody = $customBody ?: "Tagihan SPP Bulan ke-{$invoice->month_number} ({$program}{$batchName}) sebesar {$nominal} jatuh tempo pada {$dueDate}.";
+            $title = $cleanCustomTitle ?: "Pengingat Tagihan SPP — {$invoice->invoice_number}";
+            $notifBody = $cleanCustomBody ?: "Tagihan SPP Bulan ke-{$invoice->month_number} ({$program}{$batchName}) sebesar {$nominal} jatuh tempo pada {$dueDate}.";
 
-            $dmText = "Assalamu'alaikum {$miqansUser->name},\n"
-                . "🔔 *{$title}*\n\n"
-                . (filled($customBody) ? trim($customBody) . "\n\n" : '')
-                . "• Program: {$program}{$batchName}\n"
-                . "• Periode: SPP Bulan ke-{$invoice->month_number}\n"
-                . "• Invoice: {$invoice->invoice_number}\n"
-                . "• Nominal: {$nominal}\n"
-                . "• Jatuh Tempo: {$dueDate}\n\n"
-                . "Silakan selesaikan pembayaran melalui menu Tagihan SPP:\n"
-                . "{$billingListUrl}";
+            $dmText = "{$title}\n{$notifBody}\nProgram: {$program}{$batchName} • SPP Bulan ke-{$invoice->month_number} • {$nominal} • Jatuh Tempo: {$dueDate} • {$billingListUrl}";
+
+            $cardPayload = [
+                'type' => 'spp_reminder',
+                'badge' => 'PENGINGAT SPP',
+                'title' => $title,
+                'body' => $notifBody,
+                'program' => "{$program}{$batchName}",
+                'month_number' => $invoice->month_number,
+                'invoice_number' => $invoice->invoice_number,
+                'amount' => $resolvedAmount > 0 ? $resolvedAmount : null,
+                'due_date' => $dueDate,
+                'cta_label' => '💳 Bayar SPP Sekarang',
+                'cta_url' => $payUrl,
+                'campaign_recipient_id' => $campaignRecipientId,
+            ];
         } else {
             $payUrl = $actionUrl ?: $billingListUrl;
-            $title = $customTitle ?: 'Pengingat Tagihan SPP Bulanan';
-            $notifBody = $customBody ?: "Assalamu'alaikum {$miqansUser->name}, mohon cek dan selesaikan tagihan SPP Anda agar akses belajar tetap lancar.";
-            $dmText = "🔔 *{$title}*\n\n"
-                . "{$notifBody}\n\n"
-                . "Cek & bayar tagihan SPP Anda di sini:\n"
-                . "{$billingListUrl}";
+            $title = $cleanCustomTitle ?: 'Pengingat Tagihan SPP Bulanan';
+            $notifBody = $cleanCustomBody ?: "Assalamu'alaikum {$miqansUser->name}, mohon cek dan selesaikan tagihan SPP Anda agar akses belajar tetap lancar.";
+            $dmText = "{$title}\n{$notifBody}\n{$billingListUrl}";
+
+            $cardPayload = [
+                'type' => 'spp_reminder',
+                'badge' => 'PENGINGAT SPP',
+                'title' => $title,
+                'body' => $notifBody,
+                'program' => null,
+                'month_number' => null,
+                'invoice_number' => null,
+                'amount' => $resolvedAmount > 0 ? $resolvedAmount : null,
+                'due_date' => null,
+                'cta_label' => '💳 Bayar SPP Sekarang',
+                'cta_url' => $payUrl,
+                'campaign_recipient_id' => $campaignRecipientId,
+            ];
         }
 
-        $dmMessage = $this->sendAdminDmMessage($miqansUser, $dmText, $sender);
+        $dmMessage = $this->sendAdminDmMessage($miqansUser, $dmText, $sender, $cardPayload);
         $dmGroup = $dmMessage->group;
 
         $databaseSent = false;

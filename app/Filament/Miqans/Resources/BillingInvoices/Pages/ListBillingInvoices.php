@@ -3,17 +3,22 @@
 namespace App\Filament\Miqans\Resources\BillingInvoices\Pages;
 
 use App\Filament\Miqans\Resources\BillingInvoices\BillingInvoiceResource;
-use Filament\Actions\CreateAction;
+use App\Filament\Miqans\Widgets\MiqansBillingPageReminderWidget;
 use Filament\Resources\Pages\ListRecords;
 
 class ListBillingInvoices extends ListRecords
 {
     protected static string $resource = BillingInvoiceResource::class;
 
-    protected function getHeaderActions(): array
+    protected function getHeaderWidgets(): array
     {
         return [
-            CreateAction::make(),
+            MiqansBillingPageReminderWidget::class,
         ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [];
     }
 }

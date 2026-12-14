@@ -160,7 +160,7 @@ class CommunityGroup extends Model
         }
 
         if ($this->isDirectAdmin()) {
-            return $this->canUserAccess($user);
+            return $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'ketua_protokoler', 'protokoler', 'mentor']);
         }
 
         if ($this->canUserModerate($user)) {

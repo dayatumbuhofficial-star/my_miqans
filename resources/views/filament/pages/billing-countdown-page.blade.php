@@ -410,6 +410,15 @@
                                       class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs"></textarea>
                         </div>
 
+                        @if(($campaignForm['category'] ?? '') === 'spp_reminder')
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Nominal SPP / Harga (Rp) (Opsional)</label>
+                                <input type="number" min="0" step="1000" wire:model="campaignForm.spp_amount"
+                                       placeholder="Misal: 250000 (Kosongkan untuk otomatis mengikuti invoice/produk peserta)"
+                                       class="w-full rounded-xl border border-[#D4AF37]/40 bg-amber-50/40 dark:bg-[#041428] px-3.5 py-2 text-xs">
+                            </div>
+                        @endif
+
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-bold mb-1">Teks Tombol CTA (Opsional)</label>

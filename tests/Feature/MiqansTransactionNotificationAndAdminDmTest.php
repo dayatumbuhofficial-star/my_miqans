@@ -8,6 +8,7 @@ use App\Models\BillingInvoice;
 use App\Models\CommunityGroup;
 use App\Models\CommunityMessage;
 use App\Models\Enrollment;
+use App\Models\NotificationCampaignRecipient;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -166,13 +167,26 @@ class MiqansTransactionNotificationAndAdminDmTest extends TestCase
             ->assertOk()
             ->assertDontSee($secretMessage);
 
-        // Student A sees PESAN PRIBADI -> Admin MIQA (Resmi) and the secret message
+        // Student A sees PESAN PRIBADI -> Admin MIQA (Resmi), the secret message, and read-only footer (no composer)
         $this->actingAs($studentA)
             ->get('/miqans/community?group=' . $dmGroupA->id)
             ->assertOk()
             ->assertSee('PESAN PRIBADI')
             ->assertSee('Admin MIQA (Resmi)')
-            ->assertSee($secretMessage);
+            ->assertSee($secretMessage)
+            ->assertSee('Saluran notifikasi resmi satu arah dari Admin MIQA.')
+            ->assertDontSee('Share Kelas:')
+            ->assertDontSee('wire:submit="sendMessage"', false);
+
+        // Backend blocks MIQANS from posting into direct_admin
+        $this->assertFalse($dmGroupA->canUserPost($studentA));
+        $beforeCount = CommunityMessage::where('community_group_id', $dmGroupA->id)->count();
+        \Livewire\Livewire::actingAs($studentA)
+            ->test(\App\Filament\Miqans\Pages\CommunityPage::class)
+            ->set('activeGroupId', $dmGroupA->id)
+            ->set('messageBody', 'Peserta mencoba membalas DM satu arah')
+            ->call('sendMessage');
+        $this->assertSame($beforeCount, CommunityMessage::where('community_group_id', $dmGroupA->id)->count());
 
         // Finance/Admin sees DM MIQANS tab and Student A's DM room
         $adminPath = config('app.admin_panel_path', 'miqa-console-9x72');
@@ -361,11 +375,17 @@ class MiqansTransactionNotificationAndAdminDmTest extends TestCase
                 ->first();
 
             $this->assertNotNull($dmGroup);
-            $this->assertTrue(
-                CommunityMessage::where('community_group_id', $dmGroup->id)
-                    ->where('body', 'like', '%Yuk Lunasi SPP Batch 9%')
-                    ->exists()
-            );
+            $dmMsg = CommunityMessage::where('community_group_id', $dmGroup->id)
+                ->where('body', 'like', '%Yuk Lunasi SPP Batch 9%')
+                ->latest('id')
+                ->first();
+
+            $this->assertNotNull($dmMsg);
+            $this->assertIsArray($dmMsg->card_payload);
+            $this->assertSame('spp_reminder', $dmMsg->card_payload['type']);
+            $this->assertSame(300000, (int) $dmMsg->card_payload['amount']);
+            $this->assertNotEmpty($dmMsg->card_payload['cta_url']);
+
             $this->assertTrue(
                 DB::table('notifications')
                     ->where('notifiable_id', $participant->id)
@@ -373,5 +393,41 @@ class MiqansTransactionNotificationAndAdminDmTest extends TestCase
                     ->exists()
             );
         }
+
+        // Opening Admin MIQA DM in /miqans/community renders Rich Card & marks read_at on NotificationCampaignRecipient
+        $dmGroupWithoutInvoice = CommunityGroup::where('type', CommunityGroup::TYPE_DIRECT_ADMIN)
+            ->where('direct_user_id', $studentWithoutInvoice->id)
+            ->firstOrFail();
+
+        $recipientBefore = NotificationCampaignRecipient::where('campaign_id', $campaign->id)
+            ->where('user_id', $studentWithoutInvoice->id)
+            ->firstOrFail();
+        $this->assertNull($recipientBefore->read_at);
+
+        $this->actingAs($studentWithoutInvoice)
+            ->get('/miqans/community?group=' . $dmGroupWithoutInvoice->id)
+            ->assertOk()
+            ->assertSee('PENGINGAT SPP')
+            ->assertSee('Nominal SPP')
+            ->assertSee('Rp 300.000')
+            ->assertSee('Bayar SPP Sekarang');
+
+        $this->assertNotNull($recipientBefore->fresh()->read_at);
+        $this->assertGreaterThanOrEqual(1, $campaign->fresh()->read_count);
+
+        // /miqans/billing-invoices shows SPP reminder card & pay button for both users
+        $this->actingAs($studentWithInvoice)
+            ->get('/miqans/billing-invoices')
+            ->assertOk()
+            ->assertSee('PENGINGAT TAGIHAN SPP')
+            ->assertSee('Rp 300.000')
+            ->assertSee('Bayar SPP Sekarang');
+
+        $this->actingAs($studentWithoutInvoice)
+            ->get('/miqans/billing-invoices')
+            ->assertOk()
+            ->assertSee('PENGINGAT TAGIHAN SPP')
+            ->assertSee('Rp 300.000')
+            ->assertSee('Buat &amp; Bayar Tagihan SPP Sekarang', false);
     }
 }

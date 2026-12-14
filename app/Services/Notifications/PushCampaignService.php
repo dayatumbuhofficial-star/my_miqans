@@ -139,6 +139,7 @@ class PushCampaignService
 
         $category = (string) ($data['category'] ?? 'general');
         $sendAdminDm = (bool) ($data['send_admin_dm'] ?? ($category === 'spp_reminder'));
+        $overrideSppAmount = filled($data['spp_amount'] ?? null) ? (float) $data['spp_amount'] : null;
 
         $recipients = $this->resolveAudience($audienceType, $filter);
 
@@ -170,6 +171,17 @@ class PushCampaignService
             $clickUrl = route('notifications.track.click', ['token' => $token]);
             $openPixelUrl = route('notifications.track.open', ['token' => $token]);
 
+            $recipientRecord = NotificationCampaignRecipient::create([
+                'campaign_id' => $campaign->id,
+                'user_id' => $target['user_id'],
+                'recipient_name' => $target['name'],
+                'recipient_email' => $target['email'],
+                'recipient_phone' => $target['phone'],
+                'tracking_token' => $token,
+                'channel_statuses' => [],
+                'delivered_at' => null,
+            ]);
+
             $channelStatuses = [];
             $delivered = false;
 
@@ -190,6 +202,8 @@ class PushCampaignService
                                 customBody: $personalizedBody,
                                 sender: $creator,
                                 actionUrl: $clickUrl,
+                                overrideAmount: $overrideSppAmount,
+                                campaignRecipientId: $recipientRecord->id,
                             );
 
                             $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
@@ -210,9 +224,25 @@ class PushCampaignService
                             $notif->sendToDatabase($target['user']);
 
                             if ($sendAdminDm) {
-                                $dmBody = "📢 *{$personalizedTitle}*\n\n{$personalizedBody}"
-                                    . (filled($campaign->cta_url) ? "\n\n{$clickUrl}" : '');
-                                app(MiqansNotificationService::class)->sendAdminDmMessage($target['user'], $dmBody, $creator);
+                                $cleanTitle = trim(str_replace('*', '', $personalizedTitle));
+                                $cleanBody = trim(str_replace('*', '', $personalizedBody));
+                                $cardPayload = [
+                                    'type' => $campaign->category,
+                                    'badge' => 'INFO RESMI MIQA',
+                                    'title' => $cleanTitle,
+                                    'body' => $cleanBody,
+                                    'amount' => $overrideSppAmount && $overrideSppAmount > 0 ? $overrideSppAmount : null,
+                                    'cta_label' => filled($campaign->cta_label) ? $campaign->cta_label : 'Buka Portal My MIQANS',
+                                    'cta_url' => $clickUrl,
+                                    'campaign_recipient_id' => $recipientRecord->id,
+                                ];
+
+                                app(MiqansNotificationService::class)->sendAdminDmMessage(
+                                    $target['user'],
+                                    "{$cleanTitle}\n{$cleanBody}",
+                                    $creator,
+                                    $cardPayload
+                                );
                                 $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
                             } else {
                                 $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App My MIQANS'];
@@ -239,9 +269,24 @@ class PushCampaignService
                 }
             } elseif ($sendAdminDm && $target['user']) {
                 try {
-                    $dmBody = "📢 *{$personalizedTitle}*\n\n{$personalizedBody}"
-                        . (filled($campaign->cta_url) ? "\n\n{$clickUrl}" : '');
-                    app(MiqansNotificationService::class)->sendAdminDmMessage($target['user'], $dmBody, $creator);
+                    $cleanTitle = trim(str_replace('*', '', $personalizedTitle));
+                    $cleanBody = trim(str_replace('*', '', $personalizedBody));
+                    $cardPayload = [
+                        'type' => $campaign->category,
+                        'badge' => $campaign->category === 'spp_reminder' ? 'PENGINGAT SPP' : 'INFO RESMI MIQA',
+                        'title' => $cleanTitle,
+                        'body' => $cleanBody,
+                        'amount' => $overrideSppAmount && $overrideSppAmount > 0 ? $overrideSppAmount : null,
+                        'cta_label' => filled($campaign->cta_label) ? $campaign->cta_label : 'Buka Portal My MIQANS',
+                        'cta_url' => $clickUrl,
+                        'campaign_recipient_id' => $recipientRecord->id,
+                    ];
+                    app(MiqansNotificationService::class)->sendAdminDmMessage(
+                        $target['user'],
+                        "{$cleanTitle}\n{$cleanBody}",
+                        $creator,
+                        $cardPayload
+                    );
                     $channelStatuses['admin_dm'] = ['status' => 'sent', 'note' => 'Terkirim ke Pesan Pribadi Admin MIQA'];
                     $delivered = true;
                 } catch (Throwable $e) {
@@ -297,13 +342,7 @@ class PushCampaignService
                 }
             }
 
-            NotificationCampaignRecipient::create([
-                'campaign_id' => $campaign->id,
-                'user_id' => $target['user_id'],
-                'recipient_name' => $target['name'],
-                'recipient_email' => $target['email'],
-                'recipient_phone' => $target['phone'],
-                'tracking_token' => $token,
+            $recipientRecord->update([
                 'channel_statuses' => $channelStatuses,
                 'delivered_at' => $delivered ? now() : null,
             ]);

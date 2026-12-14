@@ -65,6 +65,9 @@ trait InteractsWithCommunityChat
 
             if ($user) {
                 app(\App\Services\Notifications\MiqansUnreadBadgeService::class)->markCommunityGroupRead($user, $groupId);
+                if (! $this->isAdminChatView() && $target->isDirectAdmin()) {
+                    app(\App\Services\MiqansNotificationService::class)->markCampaignRecipientsReadForGroup($user, $groupId);
+                }
             }
         }
     }
@@ -80,8 +83,12 @@ trait InteractsWithCommunityChat
         }
 
         if (! $group->canUserPost($user)) {
+            $msg = $group->isDirectAdmin()
+                ? 'Saluran Admin MIQA (Resmi) adalah saluran notifikasi resmi satu arah.'
+                : 'Grup ini dalam mode pengumuman atau Anda tidak memiliki izin mengirim pesan.';
+
             Notification::make()
-                ->title('Grup ini dalam mode pengumuman atau Anda tidak memiliki izin mengirim pesan.')
+                ->title($msg)
                 ->danger()
                 ->send();
 

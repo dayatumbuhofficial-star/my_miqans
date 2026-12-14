@@ -326,8 +326,69 @@
                                 @endif
                             </div>
 
-                            {{-- Message Text --}}
-                            @if (filled($msg->body))
+                            {{-- Rich Notification Card (SPP Reminder / Info Resmi) OR Plain Message Text --}}
+                            @php
+                                $card = is_array($msg->card_payload ?? null) ? $msg->card_payload : null;
+                            @endphp
+                            @if ($card)
+                                <div class="mt-1 rounded-2xl border border-[#D4AF37]/45 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF8E6] dark:from-[#041428] dark:via-[#061E3A] dark:to-[#08264A] p-4 shadow-sm space-y-3 text-slate-800 dark:text-slate-100">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase bg-[#061E3A] text-[#F4D57B] dark:bg-[#D4AF37]/25 dark:text-[#F4D57B]">
+                                            {{ $card['badge'] ?? 'INFO RESMI MIQA' }}
+                                        </span>
+                                        @if (! empty($card['invoice_number']))
+                                            <span class="text-[10px] font-mono font-bold text-slate-400">
+                                                #{{ $card['invoice_number'] }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <h4 class="text-sm font-extrabold text-[#061E3A] dark:text-white leading-snug">
+                                            {{ $card['title'] ?? 'Informasi My MIQANS' }}
+                                        </h4>
+                                        @if (! empty($card['body']))
+                                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                                                {{ $card['body'] }}
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                    @if (! empty($card['amount']) && (float) $card['amount'] > 0)
+                                        <div class="rounded-xl border border-[#D4AF37]/40 bg-amber-50/80 dark:bg-white/5 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                                                    Nominal SPP
+                                                </div>
+                                                <div class="text-base font-black text-[#061E3A] dark:text-[#F4D57B]">
+                                                    Rp {{ number_format((float) $card['amount'], 0, ',', '.') }}
+                                                </div>
+                                            </div>
+                                            @if (! empty($card['due_date']))
+                                                <div class="text-right">
+                                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                                                        Jatuh Tempo
+                                                    </div>
+                                                    <div class="text-xs font-extrabold text-rose-600 dark:text-rose-300">
+                                                        {{ $card['due_date'] }}
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    @if (! empty($card['cta_url']))
+                                        <div class="pt-0.5">
+                                            <a href="{{ $card['cta_url'] }}"
+                                               class="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-extrabold shadow transition hover:brightness-105"
+                                               style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
+                                                <span>{{ $card['cta_label'] ?? '💳 Bayar SPP Sekarang' }}</span>
+                                                <span>→</span>
+                                            </a>
+                                        </div>
+                                    @endif
+                                </div>
+                            @elseif (filled($msg->body))
                                 <div class="text-sm leading-snug whitespace-pre-line break-words {{ $isOwn ? 'text-white/95' : 'text-slate-800 dark:text-slate-100' }}">
                                     {{ $msg->body }}
                                 </div>
@@ -437,7 +498,11 @@
 
             {{-- Message Composer --}}
             <div class="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/5">
-                @if (! $canPost)
+                @if (empty($isAdminChatView) && $activeGroup->isDirectAdmin())
+                    <div class="rounded-xl border border-[#D4AF37]/40 bg-[#061E3A]/5 dark:bg-white/5 px-4 py-3 text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] text-center">
+                        🔒 Saluran notifikasi resmi satu arah dari Admin MIQA.
+                    </div>
+                @elseif (! $canPost)
                     <div class="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/15 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200 text-center">
                         🔒 Grup ini dalam mode pengumuman. Hanya Admin, Mentor, atau Moderator yang dapat mengirim pesan.
                     </div>

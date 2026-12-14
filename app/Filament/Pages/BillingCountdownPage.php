@@ -89,6 +89,7 @@ class BillingCountdownPage extends Page
         'cta_custom_url' => '',
         'channels' => ['in_app'],
         'send_admin_dm' => false,
+        'spp_amount' => '',
     ];
 
     // Detail Analytics Modal State
@@ -206,12 +207,14 @@ class BillingCountdownPage extends Page
             'cta_url' => filled($ctaUrl) ? $ctaUrl : null,
             'channels' => $this->campaignForm['channels'],
             'send_admin_dm' => (bool) ($this->campaignForm['send_admin_dm'] ?? ($this->campaignForm['category'] === 'spp_reminder')),
+            'spp_amount' => filled($this->campaignForm['spp_amount'] ?? null) ? (float) $this->campaignForm['spp_amount'] : null,
         ], Auth::user());
 
         $this->showCreateModal = false;
         $this->campaignForm['title'] = '';
         $this->campaignForm['message_title'] = '';
         $this->campaignForm['message_body'] = "Assalamu'alaikum {nama},\n\n";
+        $this->campaignForm['spp_amount'] = '';
 
         Notification::make()
             ->title("Blasting \"{$campaign->title}\" Berhasil Dikirim!")

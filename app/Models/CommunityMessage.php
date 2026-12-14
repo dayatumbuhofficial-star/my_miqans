@@ -17,12 +17,14 @@ class CommunityMessage extends Model
         'body',
         'attachment_path',
         'shared_product_id',
+        'card_payload',
         'is_pinned',
     ];
 
     protected function casts(): array
     {
         return [
+            'card_payload' => 'array',
             'is_pinned' => 'boolean',
         ];
     }
