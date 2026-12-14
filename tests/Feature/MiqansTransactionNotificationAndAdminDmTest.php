@@ -279,4 +279,99 @@ class MiqansTransactionNotificationAndAdminDmTest extends TestCase
             ->assertSee('Notifikasi &amp; Informasi Transaksi Terbaru', false)
             ->assertSee('Pesanan #ORD-NOTIF-2026-01 Sedang Dikirim');
     }
+
+    public function test_push_campaign_spp_reminder_blasts_batch_including_users_without_unpaid_invoice(): void
+    {
+        $admin = User::factory()->create(['name' => 'Admin Blast', 'email' => 'admin-blast@miqa.web.id']);
+        $admin->assignRole('super_admin');
+
+        $product = Product::create([
+            'name' => 'Kelas Batch Blast SPP',
+            'slug' => 'kelas-batch-blast-spp',
+            'type' => 'batch_class',
+            'price' => 1200000,
+            'monthly_fee' => 300000,
+            'is_active' => true,
+        ]);
+
+        $batch = Batch::create([
+            'product_id' => $product->id,
+            'name' => 'Batch 9 Blast Test',
+            'code' => 'B9-BLAST-TEST',
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addMonths(4)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $studentWithInvoice = User::factory()->create(['name' => 'Peserta Punya Tagihan', 'email' => 'punya@miqa.web.id']);
+        $studentWithInvoice->assignRole('miqans');
+
+        $studentWithoutInvoice = User::factory()->create(['name' => 'Peserta Tanpa Tagihan', 'email' => 'tanpa@miqa.web.id']);
+        $studentWithoutInvoice->assignRole('miqans');
+
+        $enr1 = Enrollment::create([
+            'user_id' => $studentWithInvoice->id,
+            'product_id' => $product->id,
+            'batch_id' => $batch->id,
+            'status' => 'active',
+            'enrolled_at' => now(),
+        ]);
+
+        Enrollment::create([
+            'user_id' => $studentWithoutInvoice->id,
+            'product_id' => $product->id,
+            'batch_id' => $batch->id,
+            'status' => 'active',
+            'enrolled_at' => now(),
+        ]);
+
+        BillingInvoice::create([
+            'invoice_number' => 'INV-BLAST-001',
+            'enrollment_id' => $enr1->id,
+            'user_id' => $studentWithInvoice->id,
+            'month_number' => 1,
+            'amount' => 300000,
+            'due_date' => now()->addDays(5)->toDateString(),
+            'status' => 'unpaid',
+        ]);
+
+        DB::table('notifications')->delete();
+
+        $this->actingAs($admin);
+
+        $campaign = app(PushCampaignService::class)->launchCampaign([
+            'title' => 'Pengingat SPP Batch 9',
+            'category' => 'spp_reminder',
+            'audience_type' => 'batch_intensive',
+            'audience_filter' => ['batch_id' => $batch->id],
+            'message_title' => 'Halo {nama}, Yuk Lunasi SPP Batch 9',
+            'message_body' => 'Mohon segera melunasi tagihan SPP bulan ini melalui portal My MIQANS.',
+            'cta_label' => 'Bayar SPP Sekarang',
+            'cta_url' => '/miqans/billing-invoices',
+            'channels' => ['in_app'],
+            'send_admin_dm' => true,
+        ], $admin);
+
+        $this->assertSame(2, $campaign->total_recipients);
+        $this->assertSame(2, $campaign->sent_count);
+
+        foreach ([$studentWithInvoice, $studentWithoutInvoice] as $participant) {
+            $dmGroup = CommunityGroup::where('type', CommunityGroup::TYPE_DIRECT_ADMIN)
+                ->where('direct_user_id', $participant->id)
+                ->first();
+
+            $this->assertNotNull($dmGroup);
+            $this->assertTrue(
+                CommunityMessage::where('community_group_id', $dmGroup->id)
+                    ->where('body', 'like', '%Yuk Lunasi SPP Batch 9%')
+                    ->exists()
+            );
+            $this->assertTrue(
+                DB::table('notifications')
+                    ->where('notifiable_id', $participant->id)
+                    ->where('data', 'like', '%Yuk Lunasi SPP Batch 9%')
+                    ->exists()
+            );
+        }
+    }
 }

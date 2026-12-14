@@ -344,7 +344,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold mb-1">Kategori *</label>
-                            <select wire:model="campaignForm.category"
+                            <select wire:model.live="campaignForm.category"
                                     class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs font-bold">
                                 @foreach(\App\Models\NotificationCampaign::CATEGORIES as $ck => $cl)
                                     <option value="{{ $ck }}">{{ $cl }}</option>
@@ -384,6 +384,16 @@
                                 </div>
                             @endif
                         </div>
+
+                        @if(!empty($estimatedPreviewNames))
+                            <div class="text-[11px] text-slate-600 dark:text-slate-300 pt-1">
+                                <span class="font-bold text-[#061E3A] dark:text-[#F4D57B]">Penerima terdeteksi:</span>
+                                {{ implode(', ', $estimatedPreviewNames) }}
+                                @if($estimatedRecipients > count($estimatedPreviewNames))
+                                    <span class="text-slate-500 dark:text-slate-400">dan {{ $estimatedRecipients - count($estimatedPreviewNames) }} lainnya</span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Message Content --}}
@@ -432,7 +442,7 @@
                     </div>
 
                     {{-- Channel Checklist --}}
-                    <div class="space-y-2">
+                    <div class="space-y-2.5">
                         <label class="block text-xs font-extrabold text-[#061E3A] dark:text-[#F4D57B]">📡 Channel Pengiriman (Pilih 1 atau Lebih)</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             @foreach(\App\Models\NotificationCampaign::CHANNELS as $chKey => $chLabel)
@@ -442,6 +452,14 @@
                                 </label>
                             @endforeach
                         </div>
+
+                        <label class="flex items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-2.5 text-xs font-bold cursor-pointer hover:border-[#D4AF37]">
+                            <span class="flex items-center gap-2.5">
+                                <input type="checkbox" wire:model="campaignForm.send_admin_dm" class="rounded text-[#D4AF37]">
+                                <span class="text-[#061E3A] dark:text-[#F4D57B]">💬 Kirim juga sebagai Pesan Pribadi (DM Admin MIQA)</span>
+                            </span>
+                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-300">Otomatis aktif untuk Pengingat SPP</span>
+                        </label>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2">

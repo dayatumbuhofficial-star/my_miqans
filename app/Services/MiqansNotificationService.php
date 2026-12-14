@@ -22,6 +22,10 @@ class MiqansNotificationService
      */
     public function getOrCreateAdminDmGroup(User $miqansUser, ?User $creator = null): CommunityGroup
     {
+        if (! Schema::hasColumn('community_groups', 'direct_user_id')) {
+            throw new \RuntimeException('Kolom direct_user_id pada tabel community_groups belum tersedia. Jalankan php artisan migrate.');
+        }
+
         $group = CommunityGroup::where('type', CommunityGroup::TYPE_DIRECT_ADMIN)
             ->where('direct_user_id', $miqansUser->id)
             ->first();
@@ -145,6 +149,7 @@ class MiqansNotificationService
 
             $dmText = "Assalamu'alaikum {$miqansUser->name},\n"
                 . "🔔 *{$title}*\n\n"
+                . (filled($customBody) ? trim($customBody) . "\n\n" : '')
                 . "• Program: {$program}{$batchName}\n"
                 . "• Periode: SPP Bulan ke-{$invoice->month_number}\n"
                 . "• Invoice: {$invoice->invoice_number}\n"
@@ -156,8 +161,7 @@ class MiqansNotificationService
             $payUrl = $actionUrl ?: $billingListUrl;
             $title = $customTitle ?: 'Pengingat Tagihan SPP Bulanan';
             $notifBody = $customBody ?: "Assalamu'alaikum {$miqansUser->name}, mohon cek dan selesaikan tagihan SPP Anda agar akses belajar tetap lancar.";
-            $dmText = "Assalamu'alaikum {$miqansUser->name},\n"
-                . "🔔 *{$title}*\n\n"
+            $dmText = "🔔 *{$title}*\n\n"
                 . "{$notifBody}\n\n"
                 . "Cek & bayar tagihan SPP Anda di sini:\n"
                 . "{$billingListUrl}";

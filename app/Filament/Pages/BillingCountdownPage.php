@@ -88,6 +88,7 @@ class BillingCountdownPage extends Page
         'cta_internal_url' => '/miqans',
         'cta_custom_url' => '',
         'channels' => ['in_app'],
+        'send_admin_dm' => false,
     ];
 
     // Detail Analytics Modal State
@@ -162,6 +163,13 @@ class BillingCountdownPage extends Page
         $this->showCreateModal = false;
     }
 
+    public function updatedCampaignFormCategory(mixed $value): void
+    {
+        if ($value === 'spp_reminder') {
+            $this->campaignForm['send_admin_dm'] = true;
+        }
+    }
+
     public function sendCampaign(): void
     {
         $this->validate([
@@ -197,6 +205,7 @@ class BillingCountdownPage extends Page
             'cta_label' => $this->campaignForm['cta_label'] ?? null,
             'cta_url' => filled($ctaUrl) ? $ctaUrl : null,
             'channels' => $this->campaignForm['channels'],
+            'send_admin_dm' => (bool) ($this->campaignForm['send_admin_dm'] ?? ($this->campaignForm['category'] === 'spp_reminder')),
         ], Auth::user());
 
         $this->showCreateModal = false;
@@ -382,10 +391,12 @@ class BillingCountdownPage extends Page
         if (in_array($this->campaignForm['audience_type'] ?? '', ['batch_intensive', 'unpaid_spp'], true) && filled($this->campaignForm['batch_id'] ?? null)) {
             $estimateFilter['batch_id'] = (int) $this->campaignForm['batch_id'];
         }
-        $estimatedRecipients = app(PushCampaignService::class)->estimateAudienceCount(
+        $estimatedAudience = app(PushCampaignService::class)->resolveAudience(
             (string) ($this->campaignForm['audience_type'] ?? 'batch_intensive'),
             $estimateFilter
         );
+        $estimatedRecipients = $estimatedAudience->count();
+        $estimatedPreviewNames = $estimatedAudience->pluck('name')->filter()->take(5)->values()->all();
 
         // Detail Analytics Modal data
         $detailCampaign = null;
@@ -420,6 +431,7 @@ class BillingCountdownPage extends Page
             'batches' => Batch::with('product')->orderByDesc('id')->get(),
             'linkOptions' => app(InternalLinkOptionsService::class)->options(),
             'estimatedRecipients' => $estimatedRecipients,
+            'estimatedPreviewNames' => $estimatedPreviewNames,
             'detailCampaign' => $detailCampaign,
             'detailRecipients' => $detailRecipients,
             'previewHtml' => $previewHtml,

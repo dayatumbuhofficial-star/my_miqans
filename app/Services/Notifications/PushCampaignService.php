@@ -137,11 +137,14 @@ class PushCampaignService
             $channels = ['in_app'];
         }
 
+        $category = (string) ($data['category'] ?? 'general');
+        $sendAdminDm = (bool) ($data['send_admin_dm'] ?? ($category === 'spp_reminder'));
+
         $recipients = $this->resolveAudience($audienceType, $filter);
 
         $campaign = NotificationCampaign::create([
             'title' => trim((string) ($data['title'] ?? 'Push Notifikasi')),
-            'category' => (string) ($data['category'] ?? 'general'),
+            'category' => $category,
             'audience_type' => $audienceType,
             'audience_filter' => $filter !== [] ? $filter : null,
             'message_title' => trim((string) ($data['message_title'] ?? $data['title'] ?? 'Informasi My MIQANS')),
@@ -170,57 +173,80 @@ class PushCampaignService
             $channelStatuses = [];
             $delivered = false;
 
-            // 1. In-App Notification (My MIQANS Portal Bell + Admin MIQA Personal DM for SPP Reminders)
+            // 1. In-App Notification (My MIQANS Portal Bell + Admin MIQA Personal DM)
             if (in_array('in_app', $channels, true)) {
                 if ($target['user'] && Schema::hasTable('notifications')) {
-                    if ($campaign->category === 'spp_reminder') {
-                        $unpaidInvoice = BillingInvoice::where('user_id', $target['user']->id)
-                            ->whereIn('status', ['unpaid', 'overdue'])
-                            ->orderBy('due_date')
-                            ->first();
+                    try {
+                        if ($campaign->category === 'spp_reminder') {
+                            $unpaidInvoice = BillingInvoice::where('user_id', $target['user']->id)
+                                ->whereIn('status', ['unpaid', 'overdue'])
+                                ->orderBy('due_date')
+                                ->first();
 
-                        app(MiqansNotificationService::class)->sendSppReminder(
-                            miqansUser: $target['user'],
-                            invoice: $unpaidInvoice,
-                            customTitle: $personalizedTitle,
-                            customBody: $personalizedBody,
-                            sender: $creator,
-                            actionUrl: $clickUrl,
-                        );
+                            app(MiqansNotificationService::class)->sendSppReminder(
+                                miqansUser: $target['user'],
+                                invoice: $unpaidInvoice,
+                                customTitle: $personalizedTitle,
+                                customBody: $personalizedBody,
+                                sender: $creator,
+                                actionUrl: $clickUrl,
+                            );
 
-                        $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
-                    } else {
-                        $notif = FilamentNotification::make()
-                            ->title($personalizedTitle)
-                            ->body($personalizedBody)
-                            ->info();
+                            $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
+                        } else {
+                            $notif = FilamentNotification::make()
+                                ->title($personalizedTitle)
+                                ->body($personalizedBody)
+                                ->info();
 
-                        $actionLabel = filled($campaign->cta_label) ? $campaign->cta_label : 'Buka & Tandai Dibaca';
-                        $notif->actions([
-                            FilamentNotificationAction::make('open_cta')
-                                ->label($actionLabel)
-                                ->url($clickUrl)
-                                ->markAsRead(),
+                            $actionLabel = filled($campaign->cta_label) ? $campaign->cta_label : 'Buka & Tandai Dibaca';
+                            $notif->actions([
+                                FilamentNotificationAction::make('open_cta')
+                                    ->label($actionLabel)
+                                    ->url($clickUrl)
+                                    ->markAsRead(),
+                            ]);
+
+                            $notif->sendToDatabase($target['user']);
+
+                            if ($sendAdminDm) {
+                                $dmBody = "📢 *{$personalizedTitle}*\n\n{$personalizedBody}"
+                                    . (filled($campaign->cta_url) ? "\n\n{$clickUrl}" : '');
+                                app(MiqansNotificationService::class)->sendAdminDmMessage($target['user'], $dmBody, $creator);
+                                $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
+                            } else {
+                                $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App My MIQANS'];
+                            }
+                        }
+
+                        $delivered = true;
+
+                        NotificationLog::create([
+                            'user_id' => $target['user_id'],
+                            'channel' => 'in_app',
+                            'type' => 'campaign_' . $campaign->id,
+                            'recipient' => (string) ($target['email'] ?: $target['user_id']),
+                            'subject' => $personalizedTitle,
+                            'status' => 'sent',
+                            'sent_at' => now(),
                         ]);
-
-                        $notif->sendToDatabase($target['user']);
-
-                        $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App My MIQANS'];
+                    } catch (Throwable $e) {
+                        report($e);
+                        $channelStatuses['in_app'] = ['status' => 'failed', 'note' => 'Gagal kirim In-App: ' . mb_substr($e->getMessage(), 0, 100)];
                     }
-
-                    $delivered = true;
-
-                    NotificationLog::create([
-                        'user_id' => $target['user_id'],
-                        'channel' => 'in_app',
-                        'type' => 'campaign_' . $campaign->id,
-                        'recipient' => (string) ($target['email'] ?: $target['user_id']),
-                        'subject' => $personalizedTitle,
-                        'status' => 'sent',
-                        'sent_at' => now(),
-                    ]);
                 } else {
                     $channelStatuses['in_app'] = ['status' => 'skipped', 'note' => 'Penerima belum memiliki akun portal'];
+                }
+            } elseif ($sendAdminDm && $target['user']) {
+                try {
+                    $dmBody = "📢 *{$personalizedTitle}*\n\n{$personalizedBody}"
+                        . (filled($campaign->cta_url) ? "\n\n{$clickUrl}" : '');
+                    app(MiqansNotificationService::class)->sendAdminDmMessage($target['user'], $dmBody, $creator);
+                    $channelStatuses['admin_dm'] = ['status' => 'sent', 'note' => 'Terkirim ke Pesan Pribadi Admin MIQA'];
+                    $delivered = true;
+                } catch (Throwable $e) {
+                    report($e);
+                    $channelStatuses['admin_dm'] = ['status' => 'failed', 'note' => 'Gagal kirim DM Admin'];
                 }
             }
 
