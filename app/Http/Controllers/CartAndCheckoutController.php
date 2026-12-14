@@ -380,7 +380,11 @@ class CartAndCheckoutController extends Controller
                 ]);
             }
 
-            return $gatewayManager->createTransaction($order, $channel, $grandTotal);
+            $tx = $gatewayManager->createTransaction($order, $channel, $grandTotal);
+
+            app(\App\Services\MiqansNotificationService::class)->notifyOrderCreated($order);
+
+            return $tx;
         });
 
         $cart->clear();

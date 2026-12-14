@@ -238,6 +238,10 @@ class OrderFulfillmentService
                 app(FinanceLedgerService::class)->recordOrderIncome($freshOrder);
                 app(AffiliateCommissionService::class)->recordCommissionForPaidOrder($freshOrder);
                 app(CreatorMarketplaceService::class)->recordEarningsForPaidOrder($freshOrder);
+
+                if ($isFirstTimeOrderPaid) {
+                    app(\App\Services\MiqansNotificationService::class)->notifyOrderPaid($freshOrder);
+                }
             });
         } finally {
             unset(self::$fulfillingOrderIds[$order->id]);

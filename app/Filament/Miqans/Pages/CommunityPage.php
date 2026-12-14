@@ -6,6 +6,7 @@ use App\Filament\Concerns\InteractsWithCommunityChat;
 use App\Models\CommunityGroup;
 use App\Models\User;
 use App\Services\CommunityMembershipService;
+use App\Services\MiqansNotificationService;
 use App\Services\Notifications\MiqansUnreadBadgeService;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -54,13 +55,26 @@ class CommunityPage extends Page
             $lobby = $membershipService->ensureGlobalLobby();
             $membershipService->addMember($lobby, $user, 'member');
             $membershipService->syncAlumniGroup($user);
+            app(MiqansNotificationService::class)->getOrCreateAdminDmGroup($user);
         }
 
+        $available = $this->availableGroups();
         $requestedGroupId = request()->query('group');
-        if (is_numeric($requestedGroupId)) {
+        if (is_numeric($requestedGroupId) && $available->contains('id', (int) $requestedGroupId)) {
             $this->activeGroupId = (int) $requestedGroupId;
         } else {
-            $this->activeGroupId = $this->availableGroups()->first()?->id;
+            // Default to Admin MIQA DM if it has unread messages, otherwise first available group
+            $dmGroup = $available->first(fn (CommunityGroup $g) => $g->isDirectAdmin());
+            $unreadMap = $user
+                ? app(MiqansUnreadBadgeService::class)->unreadCountsByGroup($user, $available->pluck('id')->all())
+                : [];
+
+            if ($dmGroup && ($unreadMap[$dmGroup->id] ?? 0) > 0) {
+                $this->activeGroupId = $dmGroup->id;
+            } else {
+                $this->activeGroupId = $available->first(fn (CommunityGroup $g) => ! $g->isDirectAdmin())?->id
+                    ?? $available->first()?->id;
+            }
         }
 
         if ($user && $this->activeGroupId) {
@@ -77,9 +91,17 @@ class CommunityPage extends Page
         }
 
         return CommunityGroup::active()
-            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id))
+            ->where(function ($q) use ($user): void {
+                $q->where(function ($dm) use ($user): void {
+                    $dm->where('type', CommunityGroup::TYPE_DIRECT_ADMIN)
+                        ->where('direct_user_id', $user->id);
+                })->orWhere(function ($regular) use ($user): void {
+                    $regular->where('type', '!=', CommunityGroup::TYPE_DIRECT_ADMIN)
+                        ->whereHas('members', fn ($mq) => $mq->where('user_id', $user->id));
+                });
+            })
             ->withCount('members')
-            ->orderByRaw("CASE WHEN type = 'global' THEN 0 WHEN type = 'batch' THEN 1 WHEN type = 'product' THEN 2 WHEN type = 'alumni' THEN 3 ELSE 4 END")
+            ->orderByRaw("CASE WHEN type = 'direct_admin' THEN 0 WHEN type = 'global' THEN 1 WHEN type = 'batch' THEN 2 WHEN type = 'product' THEN 3 WHEN type = 'alumni' THEN 4 ELSE 5 END")
             ->orderBy('name')
             ->get();
     }

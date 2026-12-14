@@ -8,11 +8,9 @@ use App\Models\BillingInvoice;
 use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
+use App\Services\MiqansNotificationService;
 use App\Services\Notifications\Channels\EmailNotificationChannel;
-use Filament\Actions\Action as FilamentNotificationAction;
-use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 
 class BillingNotificationService
 {
@@ -21,7 +19,7 @@ class BillingNotificationService
     ) {}
 
     /**
-     * Send an In-App notification directly to the MIQANS user's notification bell (database notifications)
+     * Send an In-App notification + Admin MIQA Personal DM directly to the MIQANS user
      * and record an in-app notification log.
      */
     public function sendInAppReminder(BillingInvoice $invoice, string $type = 'billing_reminder_in_app'): ?NotificationLog
@@ -33,24 +31,10 @@ class BillingNotificationService
             return null;
         }
 
-        $nominal = 'Rp ' . number_format((float) $invoice->amount, 0, ',', '.');
-        $dueDate = $invoice->due_date?->format('d M Y') ?? '-';
-        $program = $invoice->enrollment?->product?->name ?? 'Program MIQA';
-        $payUrl = route('billing.pay', $invoice);
-
-        if (Schema::hasTable('notifications')) {
-            FilamentNotification::make()
-                ->title("Pengingat Tagihan SPP — {$invoice->invoice_number}")
-                ->body("Tagihan SPP Bulan ke-{$invoice->month_number} ({$program}) sebesar {$nominal} jatuh tempo pada {$dueDate}.")
-                ->warning()
-                ->actions([
-                    FilamentNotificationAction::make('pay_now')
-                        ->label('Bayar Sekarang')
-                        ->url($payUrl)
-                        ->markAsRead(),
-                ])
-                ->sendToDatabase($user);
-        }
+        app(MiqansNotificationService::class)->sendSppReminder(
+            miqansUser: $user,
+            invoice: $invoice,
+        );
 
         return NotificationLog::create([
             'user_id' => $user->id,
@@ -64,19 +48,28 @@ class BillingNotificationService
     }
 
     /**
-     * Send a billing reminder (In-App and/or Email) and log to notification_logs.
+     * Send a billing reminder (In-App + Admin DM and/or Email) and log to notification_logs.
      */
     public function sendBillingReminder(
         BillingInvoice $invoice,
         string $type = 'billing_reminder_manual',
         bool $sendEmail = true,
-        bool $sendInApp = false
+        bool $sendInApp = true
     ): NotificationLog {
         $invoice->loadMissing(['user', 'enrollment.product', 'enrollment.batch']);
 
         $inAppLog = null;
         if ($sendInApp) {
-            $inAppLog = $this->sendInAppReminder($invoice, $type);
+            if ($sendEmail) {
+                if ($invoice->user) {
+                    app(MiqansNotificationService::class)->sendSppReminder(
+                        miqansUser: $invoice->user,
+                        invoice: $invoice,
+                    );
+                }
+            } else {
+                $inAppLog = $this->sendInAppReminder($invoice, $type);
+            }
         }
 
         if (! $sendEmail) {

@@ -191,10 +191,12 @@ class PaymentController extends Controller
             $transaction->payable->update([
                 'payment_status' => 'waiting_verification',
             ]);
+            app(\App\Services\MiqansNotificationService::class)->notifyPaymentProofUploaded($transaction->payable);
         } elseif ($transaction->payable instanceof BillingInvoice) {
             $transaction->payable->update([
                 'status' => 'waiting_verification',
             ]);
+            app(\App\Services\MiqansNotificationService::class)->notifyBillingProofUploaded($transaction->payable);
         }
 
         return redirect()

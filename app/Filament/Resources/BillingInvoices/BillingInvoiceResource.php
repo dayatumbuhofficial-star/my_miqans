@@ -278,23 +278,23 @@ class BillingInvoiceResource extends Resource
                     }),
 
                 Action::make('send_reminder_now')
-                    ->label('Kirim Pengingat Email Sekarang')
+                    ->label('Kirim Pengingat SPP (DM + In-App + Email)')
                     ->icon(Heroicon::OutlinedEnvelope)
                     ->color('info')
                     ->requiresConfirmation()
                     ->visible(fn (BillingInvoice $record): bool => in_array($record->status, ['unpaid', 'overdue'], true))
                     ->action(function (BillingInvoice $record, BillingNotificationService $notificationService): void {
-                        $log = $notificationService->sendBillingReminder($record, 'billing_reminder_manual');
+                        $log = $notificationService->sendBillingReminder($record, 'billing_reminder_manual', sendEmail: true, sendInApp: true);
 
                         if ($log->status === 'sent') {
                             Notification::make()
-                                ->title("Email pengingat SPP #{$record->invoice_number} terkirim ke {$log->recipient}!")
+                                ->title("Pengingat SPP #{$record->invoice_number} terkirim via DM Admin, In-App & Email ({$log->recipient})!")
                                 ->success()
                                 ->send();
                         } else {
                             Notification::make()
-                                ->title("Gagal mengirim email: {$log->error_message}")
-                                ->danger()
+                                ->title("Pengingat DM & In-App terkirim; email gagal: {$log->error_message}")
+                                ->warning()
                                 ->send();
                         }
                     }),

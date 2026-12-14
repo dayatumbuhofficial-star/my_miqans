@@ -6,10 +6,8 @@ use App\Models\AcademicCalendarEvent;
 use App\Models\BillingInvoice;
 use App\Models\Enrollment;
 use App\Models\NotificationLog;
-use Filament\Actions\Action as FilamentNotificationAction;
-use Filament\Notifications\Notification as FilamentNotification;
+use App\Services\MiqansNotificationService;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 
 class AcademicSppReminderService
 {
@@ -67,19 +65,13 @@ class AcademicSppReminderService
                 $payUrl = url('/miqans/billing-invoices');
             }
 
-            if (Schema::hasTable('notifications')) {
-                FilamentNotification::make()
-                    ->title("🔔 {$event->title}")
-                    ->body($body)
-                    ->warning()
-                    ->actions([
-                        FilamentNotificationAction::make('pay_spp_now')
-                            ->label('Bayar Sekarang')
-                            ->url($payUrl)
-                            ->markAsRead(),
-                    ])
-                    ->sendToDatabase($user);
-            }
+            app(MiqansNotificationService::class)->sendSppReminder(
+                miqansUser: $user,
+                invoice: $invoice,
+                customTitle: "🔔 {$event->title}",
+                customBody: $body,
+                actionUrl: $payUrl,
+            );
 
             NotificationLog::create([
                 'user_id' => $user->id,

@@ -100,7 +100,7 @@ class BulkBillingService
         ?int $batchId = null,
         ?int $maxDaysUntilDue = null,
         bool $sendEmail = true,
-        bool $sendInApp = false
+        bool $sendInApp = true
     ): array {
         $query = BillingInvoice::with(['user', 'enrollment.product', 'enrollment.batch'])
             ->whereIn('status', ['unpaid', 'overdue'])

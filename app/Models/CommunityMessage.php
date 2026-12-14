@@ -56,7 +56,11 @@ class CommunityMessage extends Model
         }
 
         if ($user->hasAnyRole(['super_admin', 'admin_internal'])) {
-            return ['label' => 'Admin', 'classes' => 'bg-rose-100 text-rose-800 border border-rose-200'];
+            return ['label' => 'Admin MIQA', 'classes' => 'bg-rose-100 text-rose-800 border border-rose-200'];
+        }
+
+        if ($user->hasRole('finance')) {
+            return ['label' => 'Finance MIQA', 'classes' => 'bg-emerald-100 text-emerald-800 border border-emerald-200'];
         }
 
         if ($user->hasRole('mentor')) {

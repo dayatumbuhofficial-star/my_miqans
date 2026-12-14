@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Batch;
+use App\Models\BillingInvoice;
 use App\Models\Order;
 use App\Observers\BatchObserver;
+use App\Observers\BillingInvoiceObserver;
 use App\Observers\OrderObserver;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Register OrderObserver so any transition of orders.payment_status to 'paid' auto-fulfills idempotently
         Order::observe(OrderObserver::class);
+
+        // Register BillingInvoiceObserver so new/paid SPP invoices automatically notify MIQANS
+        BillingInvoice::observe(BillingInvoiceObserver::class);
 
         // Ensure super_admin always has unrestricted access to all Policies and Filament Resources
         Gate::before(function ($user, string $ability): ?bool {

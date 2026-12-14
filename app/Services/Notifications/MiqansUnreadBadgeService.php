@@ -53,6 +53,40 @@ class MiqansUnreadBadgeService
         return $total;
     }
 
+    /**
+     * Get per-group unread message counts for a user (including Admin MIQA DM room).
+     *
+     * @param  array<int, int>  $groupIds
+     * @return array<int, int>
+     */
+    public function unreadCountsByGroup(User $user, array $groupIds = []): array
+    {
+        if (! Schema::hasTable('community_group_members') || ! Schema::hasTable('community_messages')) {
+            return [];
+        }
+
+        $query = CommunityGroupMember::where('user_id', $user->id);
+        if ($groupIds !== []) {
+            $query->whereIn('community_group_id', $groupIds);
+        }
+
+        $memberships = $query->get(['community_group_id', 'last_read_at']);
+        $result = [];
+
+        foreach ($memberships as $m) {
+            $msgQuery = CommunityMessage::where('community_group_id', $m->community_group_id)
+                ->where('user_id', '!=', $user->id);
+
+            if ($m->last_read_at !== null) {
+                $msgQuery->where('created_at', '>', $m->last_read_at);
+            }
+
+            $result[(int) $m->community_group_id] = $msgQuery->count();
+        }
+
+        return $result;
+    }
+
     public function unreadSocialHubCount(User $user): int
     {
         if (! Schema::hasTable('social_posts')) {

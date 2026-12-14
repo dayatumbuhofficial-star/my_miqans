@@ -36,6 +36,7 @@ class CommunityChatPage extends Page
         return $user !== null && $user->hasAnyRole([
             'super_admin',
             'admin_internal',
+            'finance',
             'ketua_protokoler',
             'protokoler',
             'mentor',
@@ -45,19 +46,40 @@ class CommunityChatPage extends Page
 
     public function mount(): void
     {
-        $requestedGroupId = request()->query('group');
-        if (is_numeric($requestedGroupId)) {
-            $this->activeGroupId = (int) $requestedGroupId;
-        } else {
-            $this->activeGroupId = $this->availableGroups()->first()?->id;
+        $requestedTab = request()->query('tab');
+        if (in_array($requestedTab, ['groups', 'direct_admin'], true)) {
+            $this->chatTab = $requestedTab;
         }
+
+        $available = $this->availableGroups();
+        $requestedGroupId = request()->query('group');
+        if (is_numeric($requestedGroupId) && $available->contains('id', (int) $requestedGroupId)) {
+            $this->activeGroupId = (int) $requestedGroupId;
+            $selected = $available->firstWhere('id', $this->activeGroupId);
+            if ($selected?->isDirectAdmin()) {
+                $this->chatTab = 'direct_admin';
+            }
+        } else {
+            $filtered = $this->chatTab === 'direct_admin'
+                ? $available->filter(fn (CommunityGroup $g) => $g->isDirectAdmin())->values()
+                : $available->filter(fn (CommunityGroup $g) => ! $g->isDirectAdmin())->values();
+
+            $this->activeGroupId = $filtered->first()?->id ?? $available->first()?->id;
+        }
+    }
+
+    protected function isAdminChatView(): bool
+    {
+        return true;
     }
 
     protected function availableGroups(): Collection
     {
         return CommunityGroup::active()
-            ->withCount('members')
-            ->orderByRaw("CASE WHEN type = 'global' THEN 0 WHEN type = 'batch' THEN 1 WHEN type = 'product' THEN 2 WHEN type = 'alumni' THEN 3 ELSE 4 END")
+            ->with(['directUser'])
+            ->withCount(['members', 'messages'])
+            ->orderByRaw("CASE WHEN type = 'global' THEN 0 WHEN type = 'batch' THEN 1 WHEN type = 'product' THEN 2 WHEN type = 'alumni' THEN 3 WHEN type = 'direct_admin' THEN 4 ELSE 5 END")
+            ->orderByDesc('updated_at')
             ->orderBy('name')
             ->get();
     }

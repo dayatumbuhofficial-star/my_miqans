@@ -17,6 +17,8 @@ trait InteractsWithCommunityChat
 
     public ?int $activeGroupId = null;
 
+    public string $chatTab = 'groups';
+
     public string $messageBody = '';
 
     public ?int $sharedProductId = null;
@@ -24,14 +26,44 @@ trait InteractsWithCommunityChat
     /** @var mixed */
     public $attachment = null;
 
+    public function switchChatTab(string $tab): void
+    {
+        if (! in_array($tab, ['groups', 'direct_admin'], true)) {
+            return;
+        }
+
+        $this->chatTab = $tab;
+
+        $groups = $this->availableGroups();
+        $filtered = $tab === 'direct_admin'
+            ? $groups->filter(fn (CommunityGroup $g) => $g->isDirectAdmin())->values()
+            : $groups->filter(fn (CommunityGroup $g) => ! $g->isDirectAdmin())->values();
+
+        if ($filtered->isNotEmpty()) {
+            $this->activeGroupId = $filtered->first()->id;
+        } else {
+            $this->activeGroupId = null;
+        }
+
+        $this->reset(['messageBody', 'sharedProductId', 'attachment']);
+    }
+
     public function selectGroup(int $groupId): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
         $groups = $this->availableGroups();
-        if ($groups->contains('id', $groupId)) {
+        /** @var CommunityGroup|null $target */
+        $target = $groups->firstWhere('id', $groupId);
+
+        if ($target && $target->canUserAccess($user)) {
             $this->activeGroupId = $groupId;
+            if ($target->isDirectAdmin()) {
+                $this->chatTab = 'direct_admin';
+            }
             $this->reset(['messageBody', 'sharedProductId', 'attachment']);
 
-            if ($user = Auth::user()) {
+            if ($user) {
                 app(\App\Services\Notifications\MiqansUnreadBadgeService::class)->markCommunityGroupRead($user, $groupId);
             }
         }
@@ -172,6 +204,11 @@ trait InteractsWithCommunityChat
         return $first;
     }
 
+    protected function isAdminChatView(): bool
+    {
+        return false;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -180,6 +217,8 @@ trait InteractsWithCommunityChat
         /** @var User|null $user */
         $user = Auth::user();
         $groups = $this->availableGroups();
+        $directAdminGroups = $groups->filter(fn (CommunityGroup $g) => $g->isDirectAdmin())->values();
+        $regularGroups = $groups->filter(fn (CommunityGroup $g) => ! $g->isDirectAdmin())->values();
         $activeGroup = $this->activeGroup();
 
         $messages = collect();
@@ -188,7 +227,7 @@ trait InteractsWithCommunityChat
         $canPost = false;
         $canModerate = false;
 
-        if ($activeGroup) {
+        if ($activeGroup && $activeGroup->canUserAccess($user)) {
             $messages = CommunityMessage::with(['user.roles', 'user.alumniProfile', 'sharedProduct.category'])
                 ->where('community_group_id', $activeGroup->id)
                 ->orderBy('created_at', 'asc')
@@ -206,7 +245,13 @@ trait InteractsWithCommunityChat
                 ->values();
             $canPost = $activeGroup->canUserPost($user);
             $canModerate = $activeGroup->canUserModerate($user);
+        } else {
+            $activeGroup = null;
         }
+
+        $groupUnreadCounts = $user
+            ? app(\App\Services\Notifications\MiqansUnreadBadgeService::class)->unreadCountsByGroup($user, $groups->pluck('id')->all())
+            : [];
 
         $shareableProducts = Product::active()
             ->orderBy('name')
@@ -214,6 +259,11 @@ trait InteractsWithCommunityChat
 
         return [
             'groups' => $groups,
+            'directAdminGroups' => $directAdminGroups,
+            'regularGroups' => $regularGroups,
+            'groupUnreadCounts' => $groupUnreadCounts,
+            'isAdminChatView' => $this->isAdminChatView(),
+            'chatTab' => $this->chatTab,
             'activeGroup' => $activeGroup,
             'messages' => $messages,
             'pinnedMessages' => $pinnedMessages,

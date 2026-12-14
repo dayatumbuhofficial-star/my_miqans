@@ -12,6 +12,8 @@ class CommunityGroup extends Model
 {
     use HasFactory;
 
+    public const TYPE_DIRECT_ADMIN = 'direct_admin';
+
     public const TYPES = [
         'global' => 'Lobby Global',
         'batch' => 'Grup Kelas Batch',
@@ -20,12 +22,22 @@ class CommunityGroup extends Model
         'custom' => 'Grup Khusus',
     ];
 
+    public const ALL_TYPES = [
+        'global' => 'Lobby Global',
+        'batch' => 'Grup Kelas Batch',
+        'product' => 'Grup Produk / Short Class',
+        'alumni' => 'Forum Alumni',
+        'custom' => 'Grup Khusus',
+        'direct_admin' => 'Pesan Pribadi (Admin MIQA)',
+    ];
+
     protected $fillable = [
         'name',
         'slug',
         'type',
         'product_id',
         'batch_id',
+        'direct_user_id',
         'description',
         'is_active',
         'is_locked',
@@ -48,6 +60,26 @@ class CommunityGroup extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);
+    }
+
+    public function directUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'direct_user_id');
+    }
+
+    public function isDirectAdmin(): bool
+    {
+        return $this->type === self::TYPE_DIRECT_ADMIN;
+    }
+
+    public function scopeRegularGroups($query)
+    {
+        return $query->where('type', '!=', self::TYPE_DIRECT_ADMIN);
+    }
+
+    public function scopeDirectAdmin($query)
+    {
+        return $query->where('type', self::TYPE_DIRECT_ADMIN);
     }
 
     public function creator(): BelongsTo
@@ -86,7 +118,11 @@ class CommunityGroup extends Model
             return false;
         }
 
-        if ($user->hasAnyRole(['super_admin', 'admin_internal', 'ketua_protokoler', 'protokoler', 'mentor'])) {
+        $roles = $this->isDirectAdmin()
+            ? ['super_admin', 'admin_internal', 'finance', 'ketua_protokoler', 'protokoler', 'mentor']
+            : ['super_admin', 'admin_internal', 'ketua_protokoler', 'protokoler', 'mentor'];
+
+        if ($user->hasAnyRole($roles)) {
             return true;
         }
 
@@ -97,12 +133,34 @@ class CommunityGroup extends Model
     }
 
     /**
+     * Check whether the given user is allowed to view/access this group or private DM room.
+     */
+    public function canUserAccess(?User $user): bool
+    {
+        if (! $user || ! $this->is_active) {
+            return false;
+        }
+
+        if ($this->isDirectAdmin()) {
+            return (int) $user->id === (int) $this->direct_user_id
+                || $user->hasAnyRole(['super_admin', 'admin_internal', 'finance', 'ketua_protokoler', 'protokoler', 'mentor']);
+        }
+
+        return $this->canUserModerate($user)
+            || $this->members()->where('user_id', $user->id)->exists();
+    }
+
+    /**
      * Check whether the given user is allowed to post messages in this group.
      */
     public function canUserPost(?User $user): bool
     {
         if (! $user || ! $this->is_active) {
             return false;
+        }
+
+        if ($this->isDirectAdmin()) {
+            return $this->canUserAccess($user);
         }
 
         if ($this->canUserModerate($user)) {

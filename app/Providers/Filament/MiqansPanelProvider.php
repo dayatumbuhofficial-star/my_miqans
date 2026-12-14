@@ -49,6 +49,7 @@ class MiqansPanelProvider extends PanelProvider
             )
             ->topNavigation()
             ->databaseNotifications()
+            ->databaseNotificationsPolling('10s')
             ->globalSearch(false)
             ->navigationGroups([
                 NavigationGroup::make('Akademi'),
@@ -76,6 +77,7 @@ class MiqansPanelProvider extends PanelProvider
                 \App\Filament\Miqans\Widgets\MiqansWelcomeBannerWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansWebPushPromptWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansSppReminderWidget::class,
+                \App\Filament\Miqans\Widgets\MiqansRecentNotificationsWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansStatsOverviewWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansElearningWidget::class,
                 \App\Filament\Miqans\Widgets\MiqansAnnouncementsWidget::class,

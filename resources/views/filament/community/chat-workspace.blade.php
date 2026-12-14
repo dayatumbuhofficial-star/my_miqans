@@ -7,40 +7,195 @@
                 💬 Channel Komunitas MIQANS
             </h3>
             <p class="text-[11px] text-slate-300 mt-0.5">
-                Pilih grup untuk berdiskusi &amp; berbagi informasi kelas.
+                @if (! empty($isAdminChatView))
+                    Kelola grup diskusi &amp; balas pesan pribadi peserta MIQANS.
+                @else
+                    Pesan resmi Admin MIQA &amp; ruang diskusi kelas.
+                @endif
             </p>
+
+            @if (! empty($isAdminChatView))
+                <div class="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-white/5 p-1 border border-white/10">
+                    <button type="button"
+                            wire:click="switchChatTab('groups')"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition text-center {{ ($chatTab ?? 'groups') === 'groups' ? 'bg-[#D4AF37] text-[#041428] shadow' : 'text-slate-200 hover:bg-white/10' }}">
+                        # Grup ({{ isset($regularGroups) ? $regularGroups->count() : 0 }})
+                    </button>
+                    <button type="button"
+                            wire:click="switchChatTab('direct_admin')"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition text-center {{ ($chatTab ?? 'groups') === 'direct_admin' ? 'bg-[#D4AF37] text-[#041428] shadow' : 'text-slate-200 hover:bg-white/10' }}">
+                        💬 DM MIQANS ({{ isset($directAdminGroups) ? $directAdminGroups->count() : 0 }})
+                    </button>
+                </div>
+            @endif
         </div>
 
-        <div class="p-3 space-y-1.5 flex-1 overflow-y-auto">
-            @forelse ($groups as $group)
-                @php
-                    $isSelected = $activeGroup && $activeGroup->id === $group->id;
-                @endphp
-                <button type="button"
-                        wire:click="selectGroup({{ $group->id }})"
-                        class="w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-start justify-between gap-2 {{ $isSelected ? 'bg-[#D4AF37]/25 border border-[#D4AF37]/60 text-[#F4D57B]' : 'text-slate-200 hover:bg-white/10 border border-transparent' }}">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 font-bold text-sm truncate">
-                            <span class="text-[#D4AF37] font-extrabold">#</span>
-                            <span class="truncate">{{ $group->name }}</span>
-                            @if ($group->is_locked)
-                                <span title="Mode Pengumuman" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">🔒</span>
-                            @endif
+        <div class="p-3 space-y-3 flex-1 overflow-y-auto">
+            @if (empty($isAdminChatView))
+                {{-- MIQANS Portal: Dedicated Personal Chat Section above Groups --}}
+                @if (isset($directAdminGroups) && $directAdminGroups->isNotEmpty())
+                    <div class="space-y-1.5">
+                        <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-[#F4D57B]/90 flex items-center gap-1.5">
+                            <span>💬 PESAN PRIBADI</span>
                         </div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
-                            {{ \App\Models\CommunityGroup::TYPES[$group->type] ?? $group->type }}
-                        </div>
-                    </div>
+                        @foreach ($directAdminGroups as $dmGroup)
+                            @php
+                                $isSelected = $activeGroup && $activeGroup->id === $dmGroup->id;
+                                $dmUnread = (int) (($groupUnreadCounts ?? [])[$dmGroup->id] ?? 0);
+                            @endphp
+                            <button type="button"
+                                    wire:click="selectGroup({{ $dmGroup->id }})"
+                                    class="w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-2 {{ $isSelected ? 'bg-[#D4AF37]/25 border border-[#D4AF37]/70 text-[#F4D57B]' : 'bg-white/5 text-white hover:bg-white/15 border border-white/10' }}">
+                                <div class="min-w-0 flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-black shadow-sm"
+                                          style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 65%, #C89B2B 100%); color: #041428;">
+                                        🛡️
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1 font-extrabold text-sm truncate">
+                                            <span class="truncate">Admin MIQA (Resmi)</span>
+                                        </div>
+                                        <div class="text-[10px] text-slate-300 truncate">
+                                            Pengingat SPP &amp; Bantuan Pribadi
+                                        </div>
+                                    </div>
+                                </div>
 
-                    <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
-                        {{ $group->members_count ?? $group->members()->count() }}
-                    </span>
-                </button>
-            @empty
-                <div class="p-4 text-center text-xs text-slate-300">
-                    Belum ada grup komunitas yang diikuti.
+                                @if ($dmUnread > 0)
+                                    <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow">
+                                        {{ $dmUnread > 9 ? '9+' : $dmUnread }}
+                                    </span>
+                                @else
+                                    <span class="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                                        Resmi
+                                    </span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                {{-- MIQANS Portal: Regular Community Groups --}}
+                <div class="space-y-1.5">
+                    <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                        # GRUP KOMUNITAS
+                    </div>
+                    @forelse (($regularGroups ?? $groups) as $group)
+                        @php
+                            $isSelected = $activeGroup && $activeGroup->id === $group->id;
+                            $unreadCount = (int) (($groupUnreadCounts ?? [])[$group->id] ?? 0);
+                        @endphp
+                        <button type="button"
+                                wire:click="selectGroup({{ $group->id }})"
+                                class="w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-start justify-between gap-2 {{ $isSelected ? 'bg-[#D4AF37]/25 border border-[#D4AF37]/60 text-[#F4D57B]' : 'text-slate-200 hover:bg-white/10 border border-transparent' }}">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 font-bold text-sm truncate">
+                                    <span class="text-[#D4AF37] font-extrabold">#</span>
+                                    <span class="truncate">{{ $group->name }}</span>
+                                    @if ($group->is_locked)
+                                        <span title="Mode Pengumuman" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">🔒</span>
+                                    @endif
+                                </div>
+                                <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                                    {{ \App\Models\CommunityGroup::TYPES[$group->type] ?? $group->type }}
+                                </div>
+                            </div>
+
+                            @if ($unreadCount > 0)
+                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow">
+                                    {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                                </span>
+                            @else
+                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
+                                    {{ $group->members_count ?? $group->members()->count() }}
+                                </span>
+                            @endif
+                        </button>
+                    @empty
+                        <div class="p-4 text-center text-xs text-slate-300">
+                            Belum ada grup komunitas yang diikuti.
+                        </div>
+                    @endforelse
                 </div>
-            @endforelse
+            @else
+                {{-- Admin Chat View: Tabbed Regular Groups vs Pesan Pribadi (DM MIQANS) --}}
+                @if (($chatTab ?? 'groups') === 'direct_admin')
+                    <div class="space-y-1.5">
+                        <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-[#F4D57B]/90">
+                            💬 PESAN PRIBADI (DM MIQANS)
+                        </div>
+                        @forelse (($directAdminGroups ?? collect()) as $dmGroup)
+                            @php
+                                $isSelected = $activeGroup && $activeGroup->id === $dmGroup->id;
+                                $targetUser = $dmGroup->directUser;
+                                $targetAvatar = $targetUser?->avatar_url;
+                            @endphp
+                            <button type="button"
+                                    wire:click="selectGroup({{ $dmGroup->id }})"
+                                    class="w-full text-left px-3 py-2.5 rounded-xl transition flex items-center justify-between gap-2 {{ $isSelected ? 'bg-[#D4AF37]/25 border border-[#D4AF37]/60 text-[#F4D57B]' : 'text-slate-200 hover:bg-white/10 border border-transparent' }}">
+                                <div class="min-w-0 flex items-center gap-2.5">
+                                    @if (filled($targetAvatar))
+                                        <img src="{{ $targetAvatar }}" alt="{{ $targetUser?->name }}"
+                                             class="w-8 h-8 rounded-full object-cover ring-2 ring-[#D4AF37]/40 shrink-0">
+                                    @else
+                                        <span class="w-8 h-8 rounded-full shrink-0 inline-flex items-center justify-center text-[11px] font-extrabold bg-white/15 text-[#F4D57B]">
+                                            {{ $targetUser ? $targetUser->initials() : 'M' }}
+                                        </span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-sm truncate">
+                                            {{ $targetUser?->name ?? $dmGroup->name }}
+                                        </div>
+                                        <div class="text-[10px] text-slate-400 truncate">
+                                            {{ $targetUser?->nim ? $targetUser->nim . ' • ' : '' }}{{ $targetUser?->email ?? 'Peserta MIQANS' }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
+                                    {{ $dmGroup->messages_count ?? $dmGroup->messages()->count() }}
+                                </span>
+                            </button>
+                        @empty
+                            <div class="p-4 text-center text-xs text-slate-300">
+                                Belum ada percakapan pribadi (DM) dengan peserta MIQANS.
+                            </div>
+                        @endforelse
+                    </div>
+                @else
+                    <div class="space-y-1.5">
+                        @forelse (($regularGroups ?? $groups) as $group)
+                            @php
+                                $isSelected = $activeGroup && $activeGroup->id === $group->id;
+                            @endphp
+                            <button type="button"
+                                    wire:click="selectGroup({{ $group->id }})"
+                                    class="w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-start justify-between gap-2 {{ $isSelected ? 'bg-[#D4AF37]/25 border border-[#D4AF37]/60 text-[#F4D57B]' : 'text-slate-200 hover:bg-white/10 border border-transparent' }}">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 font-bold text-sm truncate">
+                                        <span class="text-[#D4AF37] font-extrabold">#</span>
+                                        <span class="truncate">{{ $group->name }}</span>
+                                        @if ($group->is_locked)
+                                            <span title="Mode Pengumuman" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">🔒</span>
+                                        @endif
+                                    </div>
+                                    <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                                        {{ \App\Models\CommunityGroup::TYPES[$group->type] ?? $group->type }}
+                                    </div>
+                                </div>
+
+                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
+                                    {{ $group->members_count ?? $group->members()->count() }}
+                                </span>
+                            </button>
+                        @empty
+                            <div class="p-4 text-center text-xs text-slate-300">
+                                Belum ada grup komunitas aktif.
+                            </div>
+                        @endforelse
+                    </div>
+                @endif
+            @endif
         </div>
     </div>
 
@@ -55,12 +210,26 @@
             <div class="px-6 py-4 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-white/5">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-lg font-extrabold text-[#D4AF37]">#</span>
-                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">{{ $activeGroup->name }}</h3>
-                        @if ($activeGroup->is_locked)
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
-                                🔒 Mode Pengumuman
+                        @if ($activeGroup->isDirectAdmin())
+                            <span class="text-lg">💬</span>
+                            <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">
+                                @if (! empty($isAdminChatView) && $activeGroup->directUser)
+                                    DM Pribadi — {{ $activeGroup->directUser->name }}
+                                @else
+                                    Admin MIQA (Resmi)
+                                @endif
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                🔒 Privat &amp; Terenkripsi
                             </span>
+                        @else
+                            <span class="text-lg font-extrabold text-[#D4AF37]">#</span>
+                            <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">{{ $activeGroup->name }}</h3>
+                            @if ($activeGroup->is_locked)
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
+                                    🔒 Mode Pengumuman
+                                </span>
+                            @endif
                         @endif
                     </div>
                     @if ($activeGroup->description)

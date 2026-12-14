@@ -10,6 +10,7 @@ use App\Models\NotificationCampaign;
 use App\Models\NotificationCampaignRecipient;
 use App\Models\NotificationLog;
 use App\Models\User;
+use App\Services\MiqansNotificationService;
 use Filament\Actions\Action as FilamentNotificationAction;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Collection;
@@ -169,25 +170,44 @@ class PushCampaignService
             $channelStatuses = [];
             $delivered = false;
 
-            // 1. In-App Notification (My MIQANS Portal Bell)
+            // 1. In-App Notification (My MIQANS Portal Bell + Admin MIQA Personal DM for SPP Reminders)
             if (in_array('in_app', $channels, true)) {
                 if ($target['user'] && Schema::hasTable('notifications')) {
-                    $notif = FilamentNotification::make()
-                        ->title($personalizedTitle)
-                        ->body($personalizedBody)
-                        ->info();
+                    if ($campaign->category === 'spp_reminder') {
+                        $unpaidInvoice = BillingInvoice::where('user_id', $target['user']->id)
+                            ->whereIn('status', ['unpaid', 'overdue'])
+                            ->orderBy('due_date')
+                            ->first();
 
-                    $actionLabel = filled($campaign->cta_label) ? $campaign->cta_label : 'Buka & Tandai Dibaca';
-                    $notif->actions([
-                        FilamentNotificationAction::make('open_cta')
-                            ->label($actionLabel)
-                            ->url($clickUrl)
-                            ->markAsRead(),
-                    ]);
+                        app(MiqansNotificationService::class)->sendSppReminder(
+                            miqansUser: $target['user'],
+                            invoice: $unpaidInvoice,
+                            customTitle: $personalizedTitle,
+                            customBody: $personalizedBody,
+                            sender: $creator,
+                            actionUrl: $clickUrl,
+                        );
 
-                    $notif->sendToDatabase($target['user']);
+                        $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App & Pesan Pribadi Admin MIQA'];
+                    } else {
+                        $notif = FilamentNotification::make()
+                            ->title($personalizedTitle)
+                            ->body($personalizedBody)
+                            ->info();
 
-                    $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App My MIQANS'];
+                        $actionLabel = filled($campaign->cta_label) ? $campaign->cta_label : 'Buka & Tandai Dibaca';
+                        $notif->actions([
+                            FilamentNotificationAction::make('open_cta')
+                                ->label($actionLabel)
+                                ->url($clickUrl)
+                                ->markAsRead(),
+                        ]);
+
+                        $notif->sendToDatabase($target['user']);
+
+                        $channelStatuses['in_app'] = ['status' => 'sent', 'note' => 'Terkirim ke In-App My MIQANS'];
+                    }
+
                     $delivered = true;
 
                     NotificationLog::create([
