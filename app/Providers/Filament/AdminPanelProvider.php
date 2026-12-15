@@ -70,6 +70,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->widgets([])
             ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => view('filament.admin.custom-theme-styles')->render()
+            )
+            ->renderHook(
                 PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE,
                 fn (): string => Auth::check() && AdminDateFilter::shouldRenderHeaderPicker()
                     ? Blade::render('<div class="inline-flex items-center me-1">@livewire(\'page-date-range-picker\', [\'pageKey\' => \App\Support\AdminDateFilter::resolvePageKey()])</div>')
