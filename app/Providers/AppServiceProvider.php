@@ -8,8 +8,11 @@ use App\Models\Order;
 use App\Observers\BatchObserver;
 use App\Observers\BillingInvoiceObserver;
 use App\Observers\OrderObserver;
+use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -41,6 +44,18 @@ class AppServiceProvider extends ServiceProvider
         // Ensure super_admin always has unrestricted access to all Policies and Filament Resources
         Gate::before(function ($user, string $ability): ?bool {
             return (method_exists($user, 'hasRole') && $user->hasRole('super_admin')) ? true : null;
+        });
+
+        // Global Modern Indonesian Empty States & CreateAction Labels across Filament Panels
+        Table::configureUsing(function (Table $table): void {
+            $table
+                ->emptyStateIcon(Heroicon::OutlinedInboxStack)
+                ->emptyStateHeading(fn (Table $t): string => 'Belum Ada ' . ($t->getPluralModelLabel() ?: 'Data'))
+                ->emptyStateDescription('Data belum tersedia untuk periode atau filter yang dipilih. Ubah rentang tanggal atau tambahkan data baru.');
+        });
+
+        CreateAction::configureUsing(function (CreateAction $action): void {
+            $action->label(fn (CreateAction $a): string => 'Tambah ' . ($a->getModelLabel() ?: 'Data'));
         });
 
         // Register Role Switcher Tabs & Social Login Buttons for MIQANS and Creator auth cards (never /admin)

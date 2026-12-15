@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CashTransactions\Pages;
 
 use App\Filament\Resources\CashTransactions\CashTransactionResource;
+use App\Filament\Resources\CashTransactions\Widgets\CashTransactionStatsWidget;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -11,6 +12,13 @@ use Filament\Support\Icons\Heroicon;
 class ListCashTransactions extends ListRecords
 {
     protected static string $resource = CashTransactionResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            CashTransactionStatsWidget::class,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\LearningSessions\Pages;
 
 use App\Filament\Pages\AcademicCalendarPage;
 use App\Filament\Resources\LearningSessions\LearningSessionResource;
+use App\Filament\Resources\LearningSessions\Widgets\LearningSessionStatsWidget;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -13,6 +14,13 @@ class ListLearningSessions extends ListRecords
 {
     protected static string $resource = LearningSessionResource::class;
 
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            LearningSessionStatsWidget::class,
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -21,7 +29,7 @@ class ListLearningSessions extends ListRecords
                 ->icon(Heroicon::OutlinedCalendarDays)
                 ->color('gray')
                 ->url(fn (): string => AcademicCalendarPage::getUrl()),
-            CreateAction::make(),
+            CreateAction::make()->label('Tambah Sesi Belajar'),
         ];
     }
 }

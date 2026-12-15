@@ -198,6 +198,8 @@ class CreatorPayoutResource extends Resource
                         'rejected' => 'Ditolak',
                     ]),
             ])
+            ->emptyStateHeading('Belum Ada Pengajuan Pencairan Kreator')
+            ->emptyStateDescription('Pengajuan pencairan bagi hasil dari Kreator / Tutor akan muncul di sini untuk diverifikasi Tim Keuangan.')
             ->recordActions([
                 Action::make('approve_and_pay')
                     ->label('Setujui & Tandai Ditransfer')

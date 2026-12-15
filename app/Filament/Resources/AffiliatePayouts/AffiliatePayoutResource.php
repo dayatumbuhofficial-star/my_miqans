@@ -198,6 +198,8 @@ class AffiliatePayoutResource extends Resource
                         'rejected' => 'Ditolak',
                     ]),
             ])
+            ->emptyStateHeading('Belum Ada Pengajuan Pencairan Affiliate')
+            ->emptyStateDescription('Pengajuan pencairan komisi dari mitra Affiliate akan tampil di sini untuk diproses Tim Keuangan.')
             ->recordActions([
                 Action::make('approve_and_pay')
                     ->label('Setujui & Tandai Sudah Ditransfer')

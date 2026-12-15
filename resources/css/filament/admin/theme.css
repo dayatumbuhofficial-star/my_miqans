@@ -448,3 +448,203 @@
     font-weight: 700 !important;
     letter-spacing: 0.015em !important;
 }
+
+/* ==========================================================================
+   8. Langkah 6 — Executive SaaS Modernization Pass (Headers, Tables, Empty States, KPIs)
+   ========================================================================== */
+
+/* Page Header & Action Bar Alignment (Desktop & Tablet) */
+.fi-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+}
+
+.fi-header-actions-ctn,
+.fi-ac {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem !important;
+}
+
+.fi-header-heading {
+    font-size: 1.55rem !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.03em !important;
+}
+
+/* KPI Stats Overview Cards — Executive SaaS Elevation */
+.fi-wi-stats-overview-stat {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 1rem !important;
+    padding: 1.2rem 1.35rem !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.dark .fi-wi-stats-overview-stat {
+    background: #061E3A !important;
+    border-color: rgba(212, 175, 55, 0.2) !important;
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    font-weight: 800 !important;
+    color: #061E3A !important;
+}
+
+.dark .fi-wi-stats-overview-stat-value {
+    color: #FFFFFF !important;
+}
+
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    color: #64748B !important;
+}
+
+.dark .fi-wi-stats-overview-stat-label {
+    color: #CBD5E1 !important;
+}
+
+/* Modern SaaS Data Table Refinement */
+.fi-ta-ctn {
+    border-radius: 1.125rem !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+.fi-ta-header-cell {
+    padding-top: 0.85rem !important;
+    padding-bottom: 0.85rem !important;
+}
+
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    color: #64748B !important;
+}
+
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid #F1F5F9 !important;
+}
+
+.dark .fi-ta-table tbody tr {
+    border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.fi-ta-cell {
+    padding-top: 0.9rem !important;
+    padding-bottom: 0.9rem !important;
+}
+
+/* Clean Pill Row Actions */
+.fi-ta-actions {
+    gap: 0.4rem !important;
+}
+
+.fi-ta-actions .fi-link {
+    padding: 0.3rem 0.7rem !important;
+    border-radius: 9999px !important;
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    transition: all 0.15s ease;
+}
+
+.fi-ta-actions .fi-link:hover {
+    background-color: #EFF6FF;
+    border-color: #CBD5E1;
+    text-decoration: none !important;
+}
+
+.dark .fi-ta-actions .fi-link {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Search, Filter & Pagination Controls */
+.fi-ta-search-field .fi-input-wrp,
+.fi-ta-filters-trigger-action-ctn .fi-icon-btn,
+.fi-pagination-items {
+    border-radius: 0.75rem !important;
+}
+
+.fi-pagination {
+    padding: 0.85rem 1.25rem !important;
+    border-top: 1px solid #F1F5F9;
+    background-color: #FAFCFF;
+}
+
+.dark .fi-pagination {
+    border-top-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(4, 20, 40, 0.45);
+}
+
+/* Modern Navy & Gold Empty State (Replaces Plain Grey X Circle) */
+.fi-ta-empty-state {
+    padding: 3.5rem 1.5rem !important;
+}
+
+.fi-ta-empty-state-icon-ctn,
+.fi-ta-empty-state-icon-bg {
+    background: linear-gradient(135deg, rgba(6, 30, 58, 0.08) 0%, rgba(212, 175, 55, 0.18) 100%) !important;
+    border: 1px solid rgba(212, 175, 55, 0.38) !important;
+    width: 4rem !important;
+    height: 4rem !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 8px 20px -6px rgba(6, 30, 58, 0.12);
+}
+
+.fi-ta-empty-state-icon-ctn .fi-icon,
+.fi-ta-empty-state-icon-bg .fi-icon,
+.fi-ta-empty-state-icon {
+    color: #061E3A !important;
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+}
+
+.dark .fi-ta-empty-state-icon-ctn,
+.dark .fi-ta-empty-state-icon-bg {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.18) 0%, rgba(6, 30, 58, 0.85) 100%) !important;
+    border-color: rgba(212, 175, 55, 0.45) !important;
+}
+
+.dark .fi-ta-empty-state-icon-ctn .fi-icon,
+.dark .fi-ta-empty-state-icon-bg .fi-icon,
+.dark .fi-ta-empty-state-icon {
+    color: #F4D57B !important;
+}
+
+.fi-ta-empty-state-heading {
+    color: #061E3A !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em;
+    margin-top: 0.75rem !important;
+}
+
+.dark .fi-ta-empty-state-heading {
+    color: #FFFFFF !important;
+}
+
+.fi-ta-empty-state-description {
+    color: #64748B !important;
+    font-size: 0.84rem !important;
+    max-width: 28rem;
+    margin-inline: auto;
+}
+
+.dark .fi-ta-empty-state-description {
+    color: #CBD5E1 !important;
+}
