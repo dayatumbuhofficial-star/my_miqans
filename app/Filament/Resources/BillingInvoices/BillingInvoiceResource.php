@@ -51,11 +51,11 @@ class BillingInvoiceResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
 
-    protected static ?string $navigationLabel = 'Tagihan SPP Bulanan';
+    protected static ?string $navigationLabel = 'Tagihan Biaya Pendidikan';
 
-    protected static ?string $modelLabel = 'Tagihan SPP';
+    protected static ?string $modelLabel = 'Tagihan Biaya Pendidikan';
 
-    protected static ?string $pluralModelLabel = 'Tagihan SPP Bulanan';
+    protected static ?string $pluralModelLabel = 'Tagihan Biaya Pendidikan Bulanan';
 
     protected static ?int $navigationSort = 1;
 
@@ -65,7 +65,7 @@ class BillingInvoiceResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Detail Tagihan SPP Bulanan')
+                Section::make('Detail Tagihan Biaya Pendidikan Bulanan')
                     ->schema([
                         TextInput::make('invoice_number')
                             ->label('Nomor Invoice')
@@ -88,7 +88,7 @@ class BillingInvoiceResource extends Resource
                             ->required(),
 
                         TextInput::make('month_number')
-                            ->label('SPP Bulan ke-N')
+                            ->label('Biaya Pendidikan Bulan ke-N')
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(36)
@@ -157,7 +157,7 @@ class BillingInvoiceResource extends Resource
 
                 TextColumn::make('amount')
                     ->label('Nominal')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('due_date')
@@ -237,7 +237,7 @@ class BillingInvoiceResource extends Resource
                     ->icon(Heroicon::OutlinedCheckBadge)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Verifikasi & Setujui Lunas Tagihan SPP')
+                    ->modalHeading('Verifikasi & Setujui Lunas Tagihan Biaya Pendidikan')
                     ->visible(fn (BillingInvoice $record): bool => $record->status === 'waiting_verification')
                     ->action(function (BillingInvoice $record, OrderFulfillmentService $fulfillmentService): void {
                         $tx = $record->latestPaymentTransaction;
@@ -248,7 +248,7 @@ class BillingInvoiceResource extends Resource
                         }
 
                         Notification::make()
-                            ->title("Invoice SPP #{$record->invoice_number} berhasil diverifikasi LUNAS!")
+                            ->title("Invoice Biaya Pendidikan #{$record->invoice_number} berhasil diverifikasi LUNAS!")
                             ->success()
                             ->send();
                     }),
@@ -257,7 +257,7 @@ class BillingInvoiceResource extends Resource
                     ->label('Tolak Bukti')
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
-                    ->modalHeading('Tolak Bukti Transfer SPP')
+                    ->modalHeading('Tolak Bukti Transfer Biaya Pendidikan')
                     ->visible(fn (BillingInvoice $record): bool => $record->status === 'waiting_verification')
                     ->schema([
                         Textarea::make('rejection_reason')
@@ -272,13 +272,13 @@ class BillingInvoiceResource extends Resource
                         }
 
                         Notification::make()
-                            ->title("Bukti transfer SPP #{$record->invoice_number} ditolak.")
+                            ->title("Bukti transfer Biaya Pendidikan #{$record->invoice_number} ditolak.")
                             ->warning()
                             ->send();
                     }),
 
                 Action::make('send_reminder_now')
-                    ->label('Kirim Pengingat SPP (DM + In-App + Email)')
+                    ->label('Kirim Pengingat Biaya Pendidikan (DM + In-App + Email)')
                     ->icon(Heroicon::OutlinedEnvelope)
                     ->color('info')
                     ->requiresConfirmation()
@@ -288,7 +288,7 @@ class BillingInvoiceResource extends Resource
 
                         if ($log->status === 'sent') {
                             Notification::make()
-                                ->title("Pengingat SPP #{$record->invoice_number} terkirim via DM Admin, In-App & Email ({$log->recipient})!")
+                                ->title("Pengingat Biaya Pendidikan #{$record->invoice_number} terkirim via DM Admin, In-App & Email ({$log->recipient})!")
                                 ->success()
                                 ->send();
                         } else {

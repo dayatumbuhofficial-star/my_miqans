@@ -12,7 +12,7 @@ class NotificationCampaign extends Model
     use HasFactory;
 
     public const CATEGORIES = [
-        'spp_reminder' => 'Pengingat SPP',
+        'spp_reminder' => 'Pengingat Biaya Pendidikan',
         'promo_marketing' => 'Promo & Marketing',
         'academic_announcement' => 'Pengumuman Akademik',
         'general' => 'Umum',
@@ -23,7 +23,7 @@ class NotificationCampaign extends Model
         'all_intensive' => 'Seluruh Peserta Intensive / Full Stack',
         'short_class' => 'Peserta Short Class',
         'digital_buyers' => 'Pembeli E-Learning / E-Book',
-        'unpaid_spp' => 'Peserta dengan Tagihan SPP Belum Lunas',
+        'unpaid_spp' => 'Peserta dengan Tagihan Biaya Pendidikan Belum Lunas',
         'alumni' => 'Alumni MIQANS',
         'creators' => 'Kreator / Tutor',
         'affiliates' => 'Affiliate',

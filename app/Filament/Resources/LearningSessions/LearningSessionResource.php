@@ -12,6 +12,7 @@ use App\Filament\Resources\LearningSessions\RelationManagers\MaterialsRelationMa
 use App\Models\Batch;
 use App\Models\LearningSession;
 use App\Models\Product;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -19,9 +20,11 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -150,6 +153,83 @@ class LearningSessionResource extends Resource
                     ->columns(2)
                     ->columnSpanFull(),
 
+                Section::make('Daftar Kelas / Turunan Materi dalam Pertemuan Ini')
+                    ->description('Susun sub-kelas / turunan materi berurutan di dalam pertemuan ini. Data tersinkron 2 arah secara otomatis dengan Intensive Class — Master Hub.')
+                    ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
+                    ->schema([
+                        Repeater::make('items')
+                            ->label('Turunan Kelas / Sub-Materi')
+                            ->relationship('items')
+                            ->orderColumn('sort_order')
+                            ->reorderable()
+                            ->collapsible()
+                            ->cloneable()
+                            ->defaultItems(0)
+                            ->addActionLabel('Tambah Turunan Kelas / Materi')
+                            ->itemLabel(fn (array $state): ?string => filled($state['title'] ?? null) ? trim((string) $state['title']) : 'Turunan Materi Baru')
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label('Judul Kelas / Sub-Materi')
+                                    ->placeholder('Contoh: Fondasi Retorika')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->columnSpanFull(),
+
+                                Select::make('mentor_id')
+                                    ->label('Mentor / Coach')
+                                    ->options(fn (): array => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['mentor', 'ketua_protokoler', 'super_admin', 'admin_internal']))->orderBy('name')->pluck('name', 'id')->all())
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable(),
+
+                                TextInput::make('start_time')
+                                    ->label('Jam Mulai (WIB)')
+                                    ->placeholder('19:30')
+                                    ->maxLength(20)
+                                    ->nullable(),
+
+                                TextInput::make('duration_minutes')
+                                    ->label('Durasi (Menit)')
+                                    ->numeric()
+                                    ->minValue(5)
+                                    ->maxValue(600)
+                                    ->placeholder('45')
+                                    ->nullable(),
+
+                                TextInput::make('meeting_url')
+                                    ->label('Link Zoom / Meeting (Opsional)')
+                                    ->url()
+                                    ->maxLength(500)
+                                    ->nullable(),
+
+                                TextInput::make('material_url')
+                                    ->label('Link Materi / Slide / Video (Opsional)')
+                                    ->url()
+                                    ->maxLength(500)
+                                    ->nullable(),
+
+                                FileUpload::make('attachment_path')
+                                    ->label('Lampiran File Materi (Opsional)')
+                                    ->disk('public')
+                                    ->directory('learning-session-items')
+                                    ->nullable()
+                                    ->columnSpanFull(),
+
+                                Textarea::make('summary')
+                                    ->label('Ringkasan / Catatan Sub-Materi')
+                                    ->rows(2)
+                                    ->nullable()
+                                    ->columnSpanFull(),
+
+                                Toggle::make('is_completed')
+                                    ->label('Sudah Terlaksana (Selesai)')
+                                    ->default(false),
+                            ])
+                            ->columns(2)
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
+
                 Section::make('Pengaturan Absensi Protokoler')
                     ->description('Pilih mode absensi (1x per pertemuan atau terpisah per materi/pelajaran) dan kelola token absensi.')
                     ->visible(fn (Get $get): bool => ! Product::isDigitalProductId($get('product_id')))
@@ -262,6 +342,12 @@ class LearningSessionResource extends Resource
                     ->placeholder('-')
                     ->searchable(),
 
+                TextColumn::make('items_count')
+                    ->label('Sub-Materi')
+                    ->counts('items')
+                    ->badge()
+                    ->color('success'),
+
                 TextColumn::make('materials_count')
                     ->label('Materi')
                     ->counts('materials')
@@ -273,6 +359,11 @@ class LearningSessionResource extends Resource
                     ->counts('attendances')
                     ->badge()
                     ->color('info'),
+
+                IconColumn::make('is_completed')
+                    ->label('Selesai')
+                    ->boolean()
+                    ->sortable(),
 
                 IconColumn::make('is_attendance_open')
                     ->label('Absen Buka')
@@ -291,6 +382,23 @@ class LearningSessionResource extends Resource
                     ->relationship('batch', 'name'),
             ])
             ->recordActions([
+                Action::make('toggle_completed')
+                    ->label(fn (LearningSession $record): string => $record->is_completed ? 'Batal Selesai' : 'Tandai Selesai')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color(fn (LearningSession $record): string => $record->is_completed ? 'gray' : 'success')
+                    ->action(function (LearningSession $record): void {
+                        $next = ! (bool) $record->is_completed;
+                        $record->update([
+                            'is_completed' => $next,
+                            'completed_at' => $next ? now() : null,
+                        ]);
+
+                        Notification::make()
+                            ->title($next ? "Sesi \"{$record->title}\" ditandai Selesai" : 'Status selesai sesi dibatalkan.')
+                            ->success()
+                            ->send();
+                    }),
+
                 Action::make('scan_qr_attendance')
                     ->label('Buka Scanner Absensi QR')
                     ->icon(Heroicon::OutlinedQrCode)

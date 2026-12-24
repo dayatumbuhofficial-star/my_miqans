@@ -93,30 +93,41 @@
         .border-miqa-gold {
             border-color: rgba(212, 175, 55, 0.45);
         }
+        [x-cloak] {
+            display: none !important;
+        }
     </style>
     <x-tracking-head :creator-ids="$activeCreatorIds" />
 </head>
+@php
+    $webIntroEnabled = filter_var(app(\App\Services\SiteSettingService::class)->get('web_intro_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+@endphp
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-[#041428]">
+    @if ($webIntroEnabled)
+        @include('components.website-entrance-intro')
+    @endif
     <x-tracking-body />
 
     <!-- Executive Top Navbar -->
-    <header class="sticky top-0 z-50 bg-miqa-navy border-b-2 border-[#D4AF37]/40 shadow-lg">
+    @php
+        $currentRelativeUrl = request()->getRequestUri();
+    @endphp
+    <header x-data="{ mobileMenuOpen: false }"
+            @keydown.escape.window="mobileMenuOpen = false"
+            class="sticky top-0 z-50 bg-miqa-navy border-b-2 border-[#D4AF37]/40 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20 gap-4">
+            <div class="flex items-center justify-between h-18 sm:h-20 gap-2.5 sm:gap-4 py-3 sm:py-0">
                 <!-- Brand Logo & Dynamic Brand Name -->
-                <a href="{{ route('storefront.index') }}" class="flex items-center gap-3 group">
-                    <img src="{{ $logoUrl }}" alt="{{ $brandName }} Logo" class="h-12 w-auto drop-shadow-md transition-transform group-hover:scale-105">
-                    <div>
-                        <span class="block text-lg font-extrabold tracking-tight text-white">{{ $brandName }}</span>
-                        <span class="block text-[11px] font-medium tracking-wider uppercase text-slate-300">{{ $brandTagline }}</span>
+                <a href="{{ route('storefront.index') }}" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+                    <img src="{{ $logoUrl }}" alt="{{ $brandName }} Logo" class="h-10 sm:h-12 w-auto shrink-0 drop-shadow-md transition-transform group-hover:scale-105">
+                    <div class="min-w-0">
+                        <span class="block text-base sm:text-lg font-extrabold tracking-tight text-white truncate">{{ $brandName }}</span>
+                        <span class="hidden sm:block text-[11px] font-medium tracking-wider uppercase text-slate-300 truncate">{{ $brandTagline }}</span>
                     </div>
                 </a>
 
-                <!-- Dynamic Navigation Menu Items from NavigationSettingsPage -->
+                <!-- Dynamic Navigation Menu Items from NavigationSettingsPage (Desktop) -->
                 <nav class="hidden md:flex items-center gap-1.5">
-                    @php
-                        $currentRelativeUrl = request()->getRequestUri();
-                    @endphp
                     @foreach ($navbarItems as $nav)
                         @php
                             $navUrl = (string) ($nav['url'] ?? '/');
@@ -131,8 +142,8 @@
                     @endforeach
                 </nav>
 
-                <!-- Right Actions: Cart (Auth Only) & Direct Bergabung Link / Role-Aware Panel CTA -->
-                <div class="flex items-center gap-3">
+                <!-- Right Actions: Cart (Auth Only), Role-Aware CTA, & Mobile Hamburger -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     @auth
                         @php
                             $headerCartCount = $cartCount ?? app(\App\Services\Cart\HybridCartService::class)->count();
@@ -149,19 +160,19 @@
                             }
                         @endphp
                         <a href="{{ route('cart.index') }}"
-                           class="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#F4D57B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                           class="relative inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-xs sm:text-sm font-semibold transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 text-[#F4D57B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                             </svg>
                             <span class="hidden sm:inline">Keranjang</span>
-                            <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-extrabold rounded-full bg-miqa-gold-gradient text-[#041428]">
+                            <span class="inline-flex items-center justify-center px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-extrabold rounded-full bg-miqa-gold-gradient text-[#041428]">
                                 {{ $headerCartCount }}
                             </span>
                         </a>
 
                         @if ($navbarCtaVisible)
                             <a href="{{ $panelUrl }}"
-                               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
+                               class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-bold text-sm shadow-md hover:brightness-105 transition">
                                 <span>{{ $panelLabel }}</span>
                             </a>
                         @endif
@@ -173,12 +184,76 @@
                             @endphp
                             <a href="{{ $resolvedCtaHref }}"
                                @if ($isExternalCta) target="_blank" rel="noopener noreferrer" @endif
-                               class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md hover:brightness-105 transition">
+                               class="inline-flex items-center justify-center px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-xs sm:text-sm shadow-md hover:brightness-105 transition">
                                 <span>{{ $navbarCtaLabel }}</span>
                             </a>
                         @endif
                     @endauth
+
+                    <!-- Mobile Hamburger Toggle (< md) -->
+                    <button type="button"
+                            @click="mobileMenuOpen = !mobileMenuOpen"
+                            :aria-expanded="mobileMenuOpen.toString()"
+                            aria-controls="miqa-mobile-nav-drawer"
+                            aria-label="Buka Menu Navigasi"
+                            data-testid="mobile-menu-toggle"
+                            class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/10 hover:bg-white/15 text-[#F4D57B] border border-[#D4AF37]/40 transition cursor-pointer">
+                        <svg x-show="!mobileMenuOpen" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <svg x-show="mobileMenuOpen" x-cloak class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Drawer (< md) -->
+        <div id="miqa-mobile-nav-drawer"
+             data-testid="mobile-menu-drawer"
+             x-show="mobileMenuOpen"
+             x-cloak
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 -translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-2"
+             @click.outside="mobileMenuOpen = false"
+             class="md:hidden border-t border-[#D4AF37]/30 bg-[#041428]/98 backdrop-blur-md shadow-2xl">
+            <div class="max-w-7xl mx-auto px-4 py-4 space-y-1.5">
+                <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-[#F4D57B]/80">
+                    {{ $brandTagline }}
+                </p>
+
+                @foreach ($navbarItems as $nav)
+                    @php
+                        $navUrl = (string) ($nav['url'] ?? '/');
+                        $isActive = $currentRelativeUrl === $navUrl;
+                        $openNewTab = ! empty($nav['open_in_new_tab']);
+                    @endphp
+                    <a href="{{ $navUrl }}"
+                       @click="mobileMenuOpen = false"
+                       @if ($openNewTab) target="_blank" rel="noopener noreferrer" @endif
+                       class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition {{ $isActive ? 'bg-[#D4AF37]/20 text-[#F4D57B] border border-[#D4AF37]/50' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                        <span>{{ $nav['label'] ?? 'Menu' }}</span>
+                        <svg class="w-4 h-4 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                @endforeach
+
+                @auth
+                    @if ($navbarCtaVisible)
+                        <div class="pt-2 mt-2 border-t border-white/10">
+                            <a href="{{ $panelUrl }}"
+                               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-sm shadow-md">
+                                <span>{{ $panelLabel }}</span>
+                            </a>
+                        </div>
+                    @endif
+                @endauth
             </div>
         </div>
     </header>

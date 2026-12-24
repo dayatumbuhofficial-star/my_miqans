@@ -52,7 +52,7 @@
 
                                     @if ($item['has_monthly_billing'])
                                         <p class="text-xs text-slate-500 mt-0.5">
-                                            Termasuk jadwal SPP Bulanan: Rp {{ number_format((float) $item['monthly_fee'], 0, ',', '.') }} × {{ $item['billing_months'] }} bulan
+                                            Termasuk jadwal Biaya Pendidikan Bulanan: Rp {{ number_format((float) $item['monthly_fee'], 0, ',', '.') }} × {{ $item['billing_months'] }} bulan
                                         </p>
                                     @endif
                                 </div>

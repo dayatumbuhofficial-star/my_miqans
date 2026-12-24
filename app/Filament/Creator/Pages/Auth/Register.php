@@ -2,16 +2,45 @@
 
 namespace App\Filament\Creator\Pages\Auth;
 
+use App\Services\SiteSettingService;
 use App\Support\PhoneNormalizer;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use SensitiveParameter;
 use Spatie\Permission\Models\Role;
 
 class Register extends BaseRegister
 {
+    protected static string $layout = 'filament-panels::components.layout.base';
+
+    protected string $view = 'filament.pages.auth.split-screen-auth';
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return 'Daftar Kreator / Tutor';
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return 'Bergabung sebagai Kreator & jual kelas e-learning atau e-book Anda.';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $settings = app(SiteSettingService::class);
+
+        return [
+            'brandName' => 'MIQA Creator Center',
+            'logoUrl' => $settings->logoUrl(),
+        ];
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema

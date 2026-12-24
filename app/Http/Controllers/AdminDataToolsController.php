@@ -3,11 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Services\AdminImportExportService;
+use App\Services\AdminPageActivityLogger;
+use App\Support\AdminPageExportRegistry;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\CSV\Writer as CsvWriter;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminDataToolsController extends Controller
@@ -24,6 +30,13 @@ class AdminDataToolsController extends Controller
     {
         $this->authorizeAdminAccess();
         abort_unless(in_array(strtolower($format), ['csv', 'xlsx'], true), 404);
+
+        app(AdminPageActivityLogger::class)->log(
+            pageKey: $pageKey,
+            action: 'export',
+            description: 'Mengunduh data format ' . strtoupper($format) . '.',
+            meta: ['format' => strtolower($format)],
+        );
 
         return $service->generateFile($pageKey, $format, false);
     }
@@ -62,6 +75,18 @@ class AdminDataToolsController extends Controller
         $result = $service->importFile($pageKey, $file, $ext);
         $summary = "{$result['imported']} baris berhasil diimport, {$result['skipped']} baris dilewati.";
 
+        app(AdminPageActivityLogger::class)->log(
+            pageKey: $pageKey,
+            action: 'import',
+            description: 'Import file ' . strtoupper($ext) . " ({$file->getClientOriginalName()}): {$summary}",
+            meta: [
+                'format' => $ext,
+                'filename' => $file->getClientOriginalName(),
+                'imported' => $result['imported'],
+                'skipped' => $result['skipped'],
+            ],
+        );
+
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
@@ -73,5 +98,81 @@ class AdminDataToolsController extends Controller
         }
 
         return back()->with('status', $summary);
+    }
+
+    public function exportActivityLogs(
+        Request $request,
+        string $pageKey,
+        string $format,
+        AdminPageActivityLogger $logger
+    ): BinaryFileResponse {
+        $this->authorizeAdminAccess();
+        $fmt = strtolower($format) === 'xlsx' ? 'xlsx' : 'csv';
+        abort_unless(in_array(strtolower($format), ['csv', 'xlsx'], true), 404);
+
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $rawUserId = $request->query('user_id');
+        $userId = is_numeric($rawUserId) && (int) $rawUserId > 0 ? (int) $rawUserId : null;
+
+        $meta = AdminPageExportRegistry::resolve($pageKey);
+        $pageTitle = (string) ($meta['title'] ?? $pageKey);
+
+        $logs = $logger->queryForPage(
+            $pageKey,
+            is_string($startDate) ? $startDate : null,
+            is_string($endDate) ? $endDate : null,
+            $userId,
+        )->get();
+
+        $tempDir = storage_path('app/temp-exports');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0775, true);
+        }
+
+        $tempPath = $tempDir . DIRECTORY_SEPARATOR . uniqid('miqa_audit_' . $fmt . '_', true) . '.' . $fmt;
+        $writer = $fmt === 'xlsx' ? new XlsxWriter() : new CsvWriter();
+        $writer->openToFile($tempPath);
+
+        $writer->addRow(Row::fromValues([
+            'Waktu',
+            'Halaman',
+            'Nama Admin/Staf',
+            'Role',
+            'Aksi',
+            'Deskripsi',
+            'IP Address',
+        ]));
+
+        foreach ($logs as $log) {
+            $roles = $log->user?->roles
+                ? $log->user->roles
+                    ->pluck('name')
+                    ->map(fn (string $role): string => ucwords(str_replace('_', ' ', $role)))
+                    ->implode(', ')
+                : '';
+
+            $writer->addRow(Row::fromValues([
+                $log->created_at?->format('Y-m-d H:i:s') ?? '-',
+                $pageTitle,
+                $log->user?->name ?? 'Sistem',
+                $roles !== '' ? $roles : '-',
+                $log->actionLabel(),
+                (string) $log->description,
+                (string) ($log->ip_address ?: '-'),
+            ]));
+        }
+
+        $writer->close();
+
+        $slug = Str::slug($pageKey ?: 'page');
+        $downloadName = "audit-trail-{$slug}-" . now()->format('Ymd-His') . ".{$fmt}";
+        $contentType = $fmt === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'text/csv; charset=UTF-8';
+
+        return response()
+            ->download($tempPath, $downloadName, ['Content-Type' => $contentType])
+            ->deleteFileAfterSend(true);
     }
 }

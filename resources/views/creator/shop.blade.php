@@ -9,8 +9,8 @@
     $catalogItems = $products->map(function ($p) use ($salesByProduct, $featuredIds): array {
         $catName = strtolower((string) ($p->category?->name ?? ''));
         $isEbook = str_contains($catName, 'e-book') || str_contains($catName, 'ebook') || (filled($p->digital_file_path) && (int) ($p->learning_sessions_count ?? 0) === 0);
-        $firstVar = $p->activeVariants->sortBy('price')->first();
-        $price = $firstVar ? (float) $firstVar->price : (float) $p->price;
+        $firstVar = $p->activeVariants->sortBy(fn (\App\Models\ProductVariant $v): float => $v->effectivePrice($p))->first();
+        $price = $firstVar ? $firstVar->effectivePrice($p) : (float) $p->price;
         $compare = $firstVar && $firstVar->compare_at_price && (float) $firstVar->compare_at_price > $price
             ? (float) $firstVar->compare_at_price
             : ($p->compare_at_price && (float) $p->compare_at_price > $price ? (float) $p->compare_at_price : null);

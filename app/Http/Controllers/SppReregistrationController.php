@@ -74,8 +74,8 @@ class SppReregistrationController extends Controller
             'student_nim' => $user->nim,
             'invoices' => $invoices,
             'message' => $invoices->isEmpty()
-                ? 'Alhamdulillah, tidak ada tagihan SPP yang belum lunas saat ini.'
-                : 'Ditemukan ' . $invoices->count() . ' tagihan SPP yang menunggu pembayaran.',
+                ? 'Alhamdulillah, tidak ada tagihan Biaya Pendidikan yang belum lunas saat ini.'
+                : 'Ditemukan ' . $invoices->count() . ' tagihan Biaya Pendidikan yang menunggu pembayaran.',
         ]);
     }
 

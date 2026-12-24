@@ -3,8 +3,9 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">
-                        🔔 Notifikasi &amp; Informasi Transaksi Terbaru
+                    <h3 class="inline-flex items-center gap-2 text-base font-extrabold text-[#061E3A] dark:text-white">
+                        <svg class="w-4 h-4 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span>Notifikasi &amp; Informasi Transaksi Terbaru</span>
                     </h3>
                     @if ($unreadCount > 0)
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-600 text-white shadow-sm">
@@ -13,7 +14,7 @@
                     @endif
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
-                    Update status pesanan, verifikasi pembayaran, pengiriman merchandise, dan pengingat SPP Anda.
+                    Update status pesanan, verifikasi pembayaran, pengiriman merchandise, dan pengingat Biaya Pendidikan Anda.
                 </p>
             </div>
 
@@ -21,8 +22,9 @@
                 @if ($unreadCount > 0)
                     <button type="button"
                             wire:click="markAllAsRead"
-                            class="text-xs font-bold text-slate-500 hover:text-[#061E3A] dark:text-slate-300 dark:hover:text-[#F4D57B] transition">
-                        ✓ Tandai Semua Dibaca
+                            class="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-[#061E3A] dark:text-slate-300 dark:hover:text-[#F4D57B] transition">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Tandai Semua Dibaca</span>
                     </button>
                 @endif
                 <a href="{{ url('/miqans/orders') }}"

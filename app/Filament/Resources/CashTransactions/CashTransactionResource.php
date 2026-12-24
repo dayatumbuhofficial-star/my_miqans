@@ -175,7 +175,7 @@ class CashTransactionResource extends Resource
 
                 TextColumn::make('amount')
                     ->label('Nominal')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->weight('bold')
                     ->color(fn (CashTransaction $record): string => $record->type === 'income' ? 'success' : 'danger')
                     ->sortable(),

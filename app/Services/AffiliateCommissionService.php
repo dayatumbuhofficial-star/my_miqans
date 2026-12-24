@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AffiliateCommission;
 use App\Models\AffiliatePayout;
+use App\Models\AffiliateProduct;
+use App\Models\AffiliateProfile;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -17,42 +19,119 @@ class AffiliateCommissionService
 
     public const COOKIE_REF_KEY = 'miqa_affiliate_ref';
 
+    public const SESSION_PROFILE_ID_KEY = 'miqa_affiliate_profile_id';
+
+    public const COOKIE_PROFILE_ID_KEY = 'miqa_affiliate_profile_id';
+
+    public const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+    public const UTM_SESSION_PREFIX = 'miqa_';
+
     public const MINIMUM_PAYOUT_AMOUNT = 50000.0;
+
+    /**
+     * Resolve full referral + multi-UTM attribution from request/session/cookie while blocking self-referral.
+     *
+     * @return array{
+     *     affiliate_profile: ?AffiliateProfile,
+     *     affiliate_profile_id: ?int,
+     *     referrer: ?User,
+     *     referral_code: ?string,
+     *     utm_source: ?string,
+     *     utm_medium: ?string,
+     *     utm_campaign: ?string,
+     *     utm_content: ?string,
+     *     utm_term: ?string
+     * }
+     */
+    public function resolveAttributionFromRequest(Request $request, ?User $buyer = null): array
+    {
+        $utms = [];
+        foreach (self::UTM_KEYS as $key) {
+            $val = $request->query($key);
+            if ($val === null || trim((string) $val) === '') {
+                $val = $request->hasSession()
+                    ? ($request->session()->get(self::UTM_SESSION_PREFIX . $key) ?? $request->session()->get($key))
+                    : null;
+            }
+            if ($val === null || trim((string) $val) === '') {
+                $val = $request->cookie(self::UTM_SESSION_PREFIX . $key);
+            }
+
+            $utms[$key] = is_string($val) && trim($val) !== '' ? substr(trim($val), 0, 250) : null;
+        }
+
+        $profile = null;
+        $referrer = null;
+        $referralCode = null;
+
+        $rawCode = $request->query('ref')
+            ?? ($request->hasSession() ? $request->session()->get(self::SESSION_REF_KEY) : null)
+            ?? $request->cookie(self::COOKIE_REF_KEY);
+
+        $rawProfileId = ($request->hasSession() ? $request->session()->get(self::SESSION_PROFILE_ID_KEY) : null)
+            ?? $request->cookie(self::COOKIE_PROFILE_ID_KEY);
+
+        if (Schema::hasTable('affiliate_profiles')) {
+            if (is_string($rawCode) && trim($rawCode) !== '') {
+                $code = strtoupper(trim($rawCode));
+                $profile = AffiliateProfile::with('user')
+                    ->where('referral_code', $code)
+                    ->where('status', 'active')
+                    ->first();
+            }
+
+            if (! $profile && is_numeric($rawProfileId)) {
+                $profile = AffiliateProfile::with('user')
+                    ->where('id', (int) $rawProfileId)
+                    ->where('status', 'active')
+                    ->first();
+            }
+        }
+
+        if ($profile) {
+            $referrer = $profile->user;
+            $referralCode = $profile->referral_code;
+
+            // Strict self-referral rejection (only when profile belongs to a user account)
+            if ($buyer && $profile->user_id && (int) $profile->user_id === (int) $buyer->id) {
+                $profile = null;
+                $referrer = null;
+                $referralCode = null;
+            }
+        } elseif (is_string($rawCode) && trim($rawCode) !== '' && Schema::hasColumn('users', 'affiliate_code')) {
+            $code = strtoupper(trim($rawCode));
+            $legacyUser = User::where('affiliate_code', $code)
+                ->where('affiliate_status', 'active')
+                ->first();
+
+            if ($legacyUser && (! $buyer || (int) $legacyUser->id !== (int) $buyer->id)) {
+                $referrer = $legacyUser;
+                $referralCode = $legacyUser->affiliate_code;
+            }
+        }
+
+        return array_merge([
+            'affiliate_profile' => $profile,
+            'affiliate_profile_id' => $profile?->id,
+            'referrer' => $referrer,
+            'referral_code' => $referralCode,
+        ], $utms);
+    }
 
     /**
      * Resolve referrer user and code from request/session/cookie while blocking self-referral.
      *
-     * @return array{referrer: ?User, referral_code: ?string}
+     * @return array{referrer: ?User, referral_code: ?string, affiliate_profile_id: ?int}
      */
     public function resolveReferrerFromRequest(Request $request, ?User $buyer = null): array
     {
-        if (! Schema::hasColumn('users', 'affiliate_code')) {
-            return ['referrer' => null, 'referral_code' => null];
-        }
-
-        $rawCode = $request->query('ref')
-            ?? $request->session()->get(self::SESSION_REF_KEY)
-            ?? $request->cookie(self::COOKIE_REF_KEY);
-
-        if (! is_string($rawCode) || trim($rawCode) === '') {
-            return ['referrer' => null, 'referral_code' => null];
-        }
-
-        $code = strtoupper(trim($rawCode));
-        $referrer = User::where('affiliate_code', $code)->first();
-
-        if (! $referrer) {
-            return ['referrer' => null, 'referral_code' => null];
-        }
-
-        // Strict self-referral rejection
-        if ($buyer && $referrer->id === $buyer->id) {
-            return ['referrer' => null, 'referral_code' => null];
-        }
+        $attribution = $this->resolveAttributionFromRequest($request, $buyer);
 
         return [
-            'referrer' => $referrer,
-            'referral_code' => $referrer->affiliate_code,
+            'referrer' => $attribution['referrer'],
+            'referral_code' => $attribution['referral_code'],
+            'affiliate_profile_id' => $attribution['affiliate_profile_id'],
         ];
     }
 
@@ -65,16 +144,44 @@ class AffiliateCommissionService
             return null;
         }
 
-        if ($order->payment_status !== 'paid' || ! $order->referred_by_user_id) {
+        if ($order->payment_status !== 'paid') {
+            return null;
+        }
+
+        $profile = null;
+        if (Schema::hasTable('affiliate_profiles')) {
+            if ($order->affiliate_profile_id) {
+                $profile = AffiliateProfile::find($order->affiliate_profile_id);
+            } elseif (filled($order->referral_code)) {
+                $profile = AffiliateProfile::where('referral_code', strtoupper(trim((string) $order->referral_code)))->first();
+            }
+        }
+
+        if ($profile) {
+            if ($profile->status !== 'active') {
+                return null;
+            }
+
+            // Internal Ads / CRM / SEO channels with 0% commission rate track orders without creating commission debt
+            if ($profile->commission_rate !== null && (float) $profile->commission_rate <= 0) {
+                return null;
+            }
+
+            $affiliateUserId = $profile->user_id ?: $order->referred_by_user_id;
+        } else {
+            $affiliateUserId = $order->referred_by_user_id;
+        }
+
+        if (! $affiliateUserId) {
             return null;
         }
 
         // Reject self-referral
-        if ((int) $order->referred_by_user_id === (int) $order->user_id) {
+        if ((int) $affiliateUserId === (int) $order->user_id) {
             return null;
         }
 
-        $existing = AffiliateCommission::where('affiliate_user_id', $order->referred_by_user_id)
+        $existing = AffiliateCommission::where('affiliate_user_id', $affiliateUserId)
             ->where('order_id', $order->id)
             ->first();
 
@@ -88,6 +195,13 @@ class AffiliateCommissionService
         $discount = (float) $order->discount_amount;
         $netRatio = $subtotal > 0 ? max(0.0, ($subtotal - $discount) / $subtotal) : 1.0;
 
+        $customProductRates = $profile && Schema::hasTable('affiliate_products')
+            ? AffiliateProduct::where('affiliate_profile_id', $profile->id)
+                ->pluck('custom_commission_rate', 'product_id')
+            : collect();
+
+        $defaultRate = (float) app(SiteSettingService::class)->get('affiliate_default_commission_rate', 10);
+
         $totalCommission = 0.0;
 
         foreach ($order->items as $item) {
@@ -96,16 +210,40 @@ class AffiliateCommissionService
                 continue;
             }
 
-            $commissionValue = (float) ($product->affiliate_commission_value ?? 0);
-            if ($commissionValue <= 0) {
+            $effectiveItemAmount = (float) $item->subtotal * $netRatio;
+            $customProdRate = $customProductRates->get($product->id);
+
+            if ($customProdRate !== null) {
+                $pct = (float) $customProdRate;
+                if ($pct > 0) {
+                    $totalCommission += round($effectiveItemAmount * ($pct / 100), 2);
+                }
+
                 continue;
             }
 
-            if ($product->affiliate_commission_type === 'fixed') {
-                $totalCommission += $commissionValue * max(1, (int) $item->quantity);
-            } else {
-                $effectiveItemAmount = (float) $item->subtotal * $netRatio;
-                $totalCommission += round($effectiveItemAmount * ($commissionValue / 100), 2);
+            if ($profile && $profile->commission_rate !== null) {
+                $pct = (float) $profile->commission_rate;
+                if ($pct > 0) {
+                    $totalCommission += round($effectiveItemAmount * ($pct / 100), 2);
+                }
+
+                continue;
+            }
+
+            $commissionValue = (float) ($product->affiliate_commission_value ?? 0);
+            if ($commissionValue > 0) {
+                if ($product->affiliate_commission_type === 'fixed') {
+                    $totalCommission += $commissionValue * max(1, (int) $item->quantity);
+                } else {
+                    $totalCommission += round($effectiveItemAmount * ($commissionValue / 100), 2);
+                }
+
+                continue;
+            }
+
+            if ($defaultRate > 0) {
+                $totalCommission += round($effectiveItemAmount * ($defaultRate / 100), 2);
             }
         }
 
@@ -115,7 +253,7 @@ class AffiliateCommissionService
         }
 
         return AffiliateCommission::create([
-            'affiliate_user_id' => $order->referred_by_user_id,
+            'affiliate_user_id' => $affiliateUserId,
             'order_id' => $order->id,
             'buyer_user_id' => $order->user_id,
             'order_amount' => (float) $order->grand_total,

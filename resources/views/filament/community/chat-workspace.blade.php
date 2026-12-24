@@ -3,8 +3,9 @@
     <div class="lg:col-span-4 xl:col-span-3 rounded-2xl overflow-hidden border border-[#D4AF37]/30 shadow-md flex flex-col"
          style="background: linear-gradient(180deg, #041428 0%, #061E3A 60%, #08264A 100%); color: #FFFFFF;">
         <div class="p-4 border-b border-white/10">
-            <h3 class="text-sm font-extrabold tracking-wide uppercase text-[#F4D57B]">
-                💬 Channel Komunitas MIQANS
+            <h3 class="inline-flex items-center gap-1.5 text-sm font-extrabold tracking-wide uppercase text-[#F4D57B]">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Channel Komunitas MIQANS</span>
             </h3>
             <p class="text-[11px] text-slate-300 mt-0.5">
                 @if (! empty($isAdminChatView))
@@ -23,8 +24,9 @@
                     </button>
                     <button type="button"
                             wire:click="switchChatTab('direct_admin')"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition text-center {{ ($chatTab ?? 'groups') === 'direct_admin' ? 'bg-[#D4AF37] text-[#041428] shadow' : 'text-slate-200 hover:bg-white/10' }}">
-                        💬 DM MIQANS ({{ isset($directAdminGroups) ? $directAdminGroups->count() : 0 }})
+                            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition text-center {{ ($chatTab ?? 'groups') === 'direct_admin' ? 'bg-[#D4AF37] text-[#041428] shadow' : 'text-slate-200 hover:bg-white/10' }}">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span>DM MIQANS ({{ isset($directAdminGroups) ? $directAdminGroups->count() : 0 }})</span>
                     </button>
                 </div>
             @endif
@@ -36,7 +38,8 @@
                 @if (isset($directAdminGroups) && $directAdminGroups->isNotEmpty())
                     <div class="space-y-1.5">
                         <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-[#F4D57B]/90 flex items-center gap-1.5">
-                            <span>💬 PESAN PRIBADI</span>
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>PESAN PRIBADI</span>
                         </div>
                         @foreach ($directAdminGroups as $dmGroup)
                             @php
@@ -49,14 +52,14 @@
                                 <div class="min-w-0 flex items-center gap-2.5">
                                     <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-black shadow-sm"
                                           style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 65%, #C89B2B 100%); color: #041428;">
-                                        🛡️
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                     </span>
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1 font-extrabold text-sm truncate">
                                             <span class="truncate">Admin MIQA (Resmi)</span>
                                         </div>
                                         <div class="text-[10px] text-slate-300 truncate">
-                                            Pengingat SPP &amp; Bantuan Pribadi
+                                            Notifikasi Transaksi &amp; Biaya Pendidikan
                                         </div>
                                     </div>
                                 </div>
@@ -93,7 +96,7 @@
                                     <span class="text-[#D4AF37] font-extrabold">#</span>
                                     <span class="truncate">{{ $group->name }}</span>
                                     @if ($group->is_locked)
-                                        <span title="Mode Pengumuman" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">🔒</span>
+                                        <span title="Mode Pengumuman" class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                                     @endif
                                 </div>
                                 <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
@@ -121,8 +124,9 @@
                 {{-- Admin Chat View: Tabbed Regular Groups vs Pesan Pribadi (DM MIQANS) --}}
                 @if (($chatTab ?? 'groups') === 'direct_admin')
                     <div class="space-y-1.5">
-                        <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-[#F4D57B]/90">
-                            💬 PESAN PRIBADI (DM MIQANS)
+                        <div class="px-2 text-[10px] font-extrabold uppercase tracking-widest text-[#F4D57B]/90 flex items-center gap-1.5">
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>PESAN PRIBADI (DM MIQANS)</span>
                         </div>
                         @forelse (($directAdminGroups ?? collect()) as $dmGroup)
                             @php
@@ -176,7 +180,7 @@
                                         <span class="text-[#D4AF37] font-extrabold">#</span>
                                         <span class="truncate">{{ $group->name }}</span>
                                         @if ($group->is_locked)
-                                            <span title="Mode Pengumuman" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">🔒</span>
+                                            <span title="Mode Pengumuman" class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                                         @endif
                                     </div>
                                     <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
@@ -211,7 +215,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         @if ($activeGroup->isDirectAdmin())
-                            <span class="text-lg">💬</span>
+                            <svg class="w-4 h-4 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                             <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">
                                 @if (! empty($isAdminChatView) && $activeGroup->directUser)
                                     DM Pribadi — {{ $activeGroup->directUser->name }}
@@ -219,15 +223,17 @@
                                     Admin MIQA (Resmi)
                                 @endif
                             </h3>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                🔒 Privat &amp; Terenkripsi
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <span>Privat &amp; Terenkripsi</span>
                             </span>
                         @else
                             <span class="text-lg font-extrabold text-[#D4AF37]">#</span>
                             <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">{{ $activeGroup->name }}</h3>
                             @if ($activeGroup->is_locked)
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
-                                    🔒 Mode Pengumuman
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
+                                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <span>Mode Pengumuman</span>
                                 </span>
                             @endif
                         @endif
@@ -256,8 +262,9 @@
                             @endforeach
                         </div>
                     @endif
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#061E3A] text-[#F4D57B]">
-                        👥 {{ $activeGroup->members_count ?? $activeGroup->members()->count() }} Anggota
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#061E3A] text-[#F4D57B]">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>{{ $activeGroup->members_count ?? $activeGroup->members()->count() }} Anggota</span>
                     </span>
                 </div>
             </div>
@@ -267,8 +274,9 @@
                 <div class="px-6 py-3 bg-amber-50/90 dark:bg-amber-500/15 border-b border-amber-200 dark:border-amber-500/30 space-y-1.5">
                     @foreach ($pinnedMessages as $pinned)
                         <div class="flex items-start justify-between gap-3 text-xs text-amber-950 dark:text-amber-100">
-                            <div>
-                                <span class="font-extrabold">📌 Pinned ({{ $pinned->user?->name ?? 'Admin' }}):</span>
+                            <div class="flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                                <span class="font-extrabold">Pinned ({{ $pinned->user?->name ?? 'Admin' }}):</span>
                                 <span>{{ \Illuminate\Support\Str::limit((string) $pinned->body, 180) }}</span>
                             </div>
                             @if ($canModerate)
@@ -322,11 +330,11 @@
                                     {{ $badge['label'] }}
                                 </span>
                                 @if ($msg->is_pinned)
-                                    <span class="text-[10px] font-bold leading-none {{ $isOwn ? 'text-amber-300' : 'text-amber-700 dark:text-amber-300' }}">📌</span>
+                                    <span class="inline-flex items-center text-[10px] font-bold leading-none {{ $isOwn ? 'text-amber-300' : 'text-amber-700 dark:text-amber-300' }}"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></span>
                                 @endif
                             </div>
 
-                            {{-- Rich Notification Card (SPP Reminder / Info Resmi) OR Plain Message Text --}}
+                            {{-- Rich Notification Card (Biaya Pendidikan / Info Resmi) OR Plain Message Text --}}
                             @php
                                 $card = is_array($msg->card_payload ?? null) ? $msg->card_payload : null;
                             @endphp
@@ -358,7 +366,7 @@
                                         <div class="rounded-xl border border-[#D4AF37]/40 bg-amber-50/80 dark:bg-white/5 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                                             <div>
                                                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
-                                                    Nominal SPP
+                                                    {{ $card['amount_label'] ?? 'Nominal Biaya Pendidikan' }}
                                                 </div>
                                                 <div class="text-base font-black text-[#061E3A] dark:text-[#F4D57B]">
                                                     Rp {{ number_format((float) $card['amount'], 0, ',', '.') }}
@@ -382,7 +390,7 @@
                                             <a href="{{ $card['cta_url'] }}"
                                                class="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-extrabold shadow transition hover:brightness-105"
                                                style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
-                                                <span>{{ $card['cta_label'] ?? '💳 Bayar SPP Sekarang' }}</span>
+                                                <span>{{ $card['cta_label'] ?? 'Bayar Biaya Pendidikan' }}</span>
                                                 <span>→</span>
                                             </a>
                                         </div>
@@ -405,7 +413,8 @@
                                     @else
                                         <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank" rel="noopener noreferrer"
                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold hover:underline {{ $isOwn ? 'bg-white/10 text-[#F4D57B]' : 'bg-slate-100 dark:bg-white/10 text-[#061E3A] dark:text-[#F4D57B]' }}">
-                                            📎 Unduh Lampiran ({{ basename($msg->attachment_path) }})
+                                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                            <span>Unduh Lampiran ({{ basename($msg->attachment_path) }})</span>
                                         </a>
                                     @endif
                                 </div>
@@ -422,7 +431,7 @@
                                         @if ($sp->thumbnail)
                                             <img src="{{ asset('storage/' . $sp->thumbnail) }}" alt="{{ $sp->name }}" class="h-full w-full object-cover">
                                         @else
-                                            <span class="text-xl">🎓</span>
+                                            <svg class="w-6 h-6 text-[#F4D57B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                                         @endif
                                     </div>
 
@@ -499,12 +508,14 @@
             {{-- Message Composer --}}
             <div class="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/5">
                 @if (empty($isAdminChatView) && $activeGroup->isDirectAdmin())
-                    <div class="rounded-xl border border-[#D4AF37]/40 bg-[#061E3A]/5 dark:bg-white/5 px-4 py-3 text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] text-center">
-                        🔒 Saluran notifikasi resmi satu arah dari Admin MIQA.
+                    <div class="rounded-xl border border-[#D4AF37]/40 bg-[#061E3A]/5 dark:bg-white/5 px-4 py-3 text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] text-center flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Saluran notifikasi resmi satu arah dari Admin MIQA.</span>
                     </div>
                 @elseif (! $canPost)
-                    <div class="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/15 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200 text-center">
-                        🔒 Grup ini dalam mode pengumuman. Hanya Admin, Mentor, atau Moderator yang dapat mengirim pesan.
+                    <div class="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/15 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200 text-center flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Grup ini dalam mode pengumuman. Hanya Admin, Mentor, atau Moderator yang dapat mengirim pesan.</span>
                     </div>
                 @else
                     <form wire:submit="sendMessage" class="space-y-3">
@@ -515,15 +526,19 @@
                                    class="flex-1 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#041428] px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:border-[#D4AF37] focus:ring-[#D4AF37]">
 
                             <button type="submit"
-                                    class="px-5 py-2.5 rounded-xl font-extrabold text-sm shadow transition hover:brightness-110 shrink-0"
+                                    class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl font-extrabold text-sm shadow transition hover:brightness-110 shrink-0"
                                     style="background: linear-gradient(135deg, #F4D57B 0%, #D4AF37 55%, #C89B2B 100%); color: #041428;">
-                                Kirim ➤
+                                <span>Kirim</span>
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                             </button>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3 text-xs">
                             <div class="flex items-center gap-1.5">
-                                <label class="font-bold text-slate-600 dark:text-slate-300">🎓 Share Kelas:</label>
+                                <label class="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-slate-300">
+                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>Share Kelas:</span>
+                                </label>
                                 <select wire:model="sharedProductId"
                                         class="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#041428] px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-white">
                                     <option value="">-- Tidak menyertakan kelas --</option>
@@ -536,7 +551,10 @@
                             </div>
 
                             <div class="flex items-center gap-1.5">
-                                <label class="font-bold text-slate-600 dark:text-slate-300">📎 Lampiran:</label>
+                                <label class="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-slate-300">
+                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                    <span>Lampiran:</span>
+                                </label>
                                 <input type="file" wire:model="attachment" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf"
                                        class="text-xs text-slate-600 dark:text-slate-300">
                             </div>

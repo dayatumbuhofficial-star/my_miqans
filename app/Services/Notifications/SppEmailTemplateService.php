@@ -17,24 +17,24 @@ class SppEmailTemplateService
     public static function defaultConfig(): array
     {
         return [
-            'subject' => '[My MIQANS] Pengingat Tagihan SPP — {nomor_invoice}',
+            'subject' => '[My MIQANS] Pengingat Tagihan Biaya Pendidikan — {nomor_invoice}',
             'header_color' => '#061E3A',
             'button_color' => '#D4AF37',
             'show_logo' => true,
-            'banner_title' => 'Pengingat Tagihan SPP Bulanan',
+            'banner_title' => 'Pengingat Tagihan Biaya Pendidikan Bulanan',
             'footer_text' => "Terima kasih telah menjadi bagian dari Muslim Qur'anic Academy Aqsyanna (MIQA).",
             'blocks' => [
                 [
                     'type' => 'paragraph',
-                    'content' => "Assalamu'alaikum {nama_miqans}, semoga Allah senantiasa memberkahi aktivitas belajar Anda. Berikut informasi tagihan SPP untuk program {program}.",
+                    'content' => "Assalamu'alaikum {nama_miqans}, semoga Allah senantiasa memberkahi aktivitas belajar Anda. Berikut informasi tagihan Biaya Pendidikan untuk program {program}.",
                 ],
                 [
                     'type' => 'invoice_summary',
-                    'content' => 'Ringkasan Tagihan SPP',
+                    'content' => 'Ringkasan Tagihan Biaya Pendidikan',
                 ],
                 [
                     'type' => 'cta_button',
-                    'content' => 'Bayar SPP Sekarang',
+                    'content' => 'Bayar Biaya Pendidikan Sekarang',
                 ],
                 [
                     'type' => 'info_note',

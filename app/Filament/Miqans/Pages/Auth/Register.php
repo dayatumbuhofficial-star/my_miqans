@@ -2,16 +2,45 @@
 
 namespace App\Filament\Miqans\Pages\Auth;
 
+use App\Services\SiteSettingService;
 use App\Support\PhoneNormalizer;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use SensitiveParameter;
 use Spatie\Permission\Models\Role;
 
 class Register extends BaseRegister
 {
+    protected static string $layout = 'filament-panels::components.layout.base';
+
+    protected string $view = 'filament.pages.auth.split-screen-auth';
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return 'Daftar Akun MIQANS';
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return 'Buat akun baru untuk mengikuti kelas & membeli produk MIQA.';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $settings = app(SiteSettingService::class);
+
+        return [
+            'brandName' => (string) $settings->get('brand_name', 'My MIQANS'),
+            'logoUrl' => $settings->logoUrl(),
+        ];
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema

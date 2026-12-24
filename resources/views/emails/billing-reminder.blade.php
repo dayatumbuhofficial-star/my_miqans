@@ -29,7 +29,7 @@
                                 Assalamu'alaikum Warahmatullahi Wabarakatuh, <strong>{{ $invoice->user?->name ?? 'Peserta MIQANS' }}</strong>,
                             </p>
                             <p style="margin:0 0 24px;font-size:14px;color:#475569;line-height:1.6;">
-                                Semoga Anda senantiasa dalam keadaan sehat dan diberkahi Allah SWT. Berikut adalah informasi tagihan SPP bulanan program pembelajaran Anda di My MIQANS:
+                                Semoga Anda senantiasa dalam keadaan sehat dan diberkahi Allah SWT. Berikut adalah informasi tagihan Biaya Pendidikan bulanan program pembelajaran Anda di My MIQANS:
                             </p>
 
                             <!-- Invoice Box -->
@@ -48,7 +48,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:6px 0;font-size:13px;color:#64748B;">Periode SPP</td>
+                                    <td style="padding:6px 0;font-size:13px;color:#64748B;">Periode Tagihan</td>
                                     <td align="right" style="padding:6px 0;font-size:13px;font-weight:700;color:#061E3A;">Bulan ke-{{ $invoice->month_number }}</td>
                                 </tr>
                                 <tr>
@@ -56,7 +56,7 @@
                                     <td align="right" style="padding:6px 0;font-size:13px;font-weight:700;color:#B45309;">{{ $invoice->due_date?->format('d M Y') }}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:12px 0 4px;font-size:14px;font-weight:700;color:#061E3A;border-top:1px solid #E2E8F0;">Total Tagihan SPP</td>
+                                    <td style="padding:12px 0 4px;font-size:14px;font-weight:700;color:#061E3A;border-top:1px solid #E2E8F0;">Total Biaya Pendidikan</td>
                                     <td align="right" style="padding:12px 0 4px;font-size:18px;font-weight:800;color:#061E3A;border-top:1px solid #E2E8F0;">
                                         Rp {{ number_format((float) $invoice->amount, 0, ',', '.') }}
                                     </td>
@@ -67,7 +67,7 @@
                             <div style="text-align:center;margin:28px 0;">
                                 <a href="{{ $payUrl }}"
                                    style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#F4D57B 0%,#D4AF37 55%,#C89B2B 100%);color:#041428;font-size:14px;font-weight:800;text-decoration:none;border-radius:12px;box-shadow:0 4px 12px rgba(212,175,55,0.35);">
-                                    Bayar Tagihan SPP Sekarang →
+                                    Bayar Biaya Pendidikan Sekarang →
                                 </a>
                             </div>
 

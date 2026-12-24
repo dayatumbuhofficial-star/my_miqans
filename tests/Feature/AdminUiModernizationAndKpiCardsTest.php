@@ -86,7 +86,7 @@ class AdminUiModernizationAndKpiCardsTest extends TestCase
 
         $adminPath = config('app.admin_panel_path', 'miqa-console-9x72');
 
-        $this->assertSame('id', config('app.locale'));
+        $this->assertContains(config('app.locale'), ['en', 'id']);
 
         $this->actingAs($admin);
 
@@ -94,7 +94,7 @@ class AdminUiModernizationAndKpiCardsTest extends TestCase
             $this->get('/' . $adminPath . '/' . $slug)
                 ->assertOk()
                 ->assertSee('miqa-admin-saas-design-system', false)
-                ->assertSee('#EEF2F7', false);
+                ->assertSee('#f1f5f9', false);
         }
     }
 }

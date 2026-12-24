@@ -166,7 +166,7 @@ class BillingInvoice extends Model
         $dueFormatted = $this->due_date?->format('d M Y') ?? '-';
         $payUrl = url("/billing/{$this->id}/pay");
 
-        $message = "Assalamu'alaikum {$studentName}, kami mengingatkan tagihan SPP Bulan ke-{$this->month_number} untuk {$programName}{$batchName} sebesar {$amountFormatted} (Invoice #{$this->invoice_number}) dengan jatuh tempo {$dueFormatted}. Silakan lakukan pembayaran melalui tautan berikut: {$payUrl}. Terima kasih.";
+        $message = "Assalamu'alaikum {$studentName}, kami mengingatkan tagihan Biaya Pendidikan Bulan ke-{$this->month_number} untuk {$programName}{$batchName} sebesar {$amountFormatted} (Invoice #{$this->invoice_number}) dengan jatuh tempo {$dueFormatted}. Silakan lakukan pembayaran melalui tautan berikut: {$payUrl}. Terima kasih.";
 
         return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
     }

@@ -134,6 +134,9 @@ Route::middleware(['web', 'auth'])
             ->name('admin.data-tools.template');
         Route::post('/data-tools/{pageKey}/import', [\App\Http\Controllers\AdminDataToolsController::class, 'import'])
             ->name('admin.data-tools.import');
+        Route::get('/data-tools/{pageKey}/activity-logs/{format}', [\App\Http\Controllers\AdminDataToolsController::class, 'exportActivityLogs'])
+            ->where('format', 'csv|xlsx')
+            ->name('admin.data-tools.activity-logs.export');
     });
 
 

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AffiliateProfile;
 use App\Models\Lead;
 use App\Models\User;
+use App\Services\AffiliateCommissionService;
 use App\Services\Cart\HybridCartService;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -31,7 +34,10 @@ class LeadSubmissionController extends Controller
             'success_message' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'utm_source' => ['nullable', 'string', 'max:120'],
+            'utm_medium' => ['nullable', 'string', 'max:120'],
             'utm_campaign' => ['nullable', 'string', 'max:120'],
+            'utm_content' => ['nullable', 'string', 'max:160'],
+            'utm_term' => ['nullable', 'string', 'max:160'],
             'payload' => ['nullable', 'array'],
         ]);
 
@@ -39,7 +45,7 @@ class LeadSubmissionController extends Controller
         $reservedKeys = [
             '_token', '_method', 'name', 'email', 'phone',
             'source_page_slug', 'source_page_title', 'form_name', 'success_message',
-            'notes', 'utm_source', 'utm_campaign', 'payload',
+            'notes', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'payload',
         ];
         $extraFields = collect($request->except($reservedKeys))
             ->filter(fn ($v) => $v !== null && $v !== '')
@@ -50,7 +56,11 @@ class LeadSubmissionController extends Controller
             $extraFields
         );
 
+        $attribution = app(AffiliateCommissionService::class)->resolveAttributionFromRequest($request);
+
         $lead = Lead::create([
+            'affiliate_profile_id' => $attribution['affiliate_profile_id'],
+            'referral_code' => $attribution['referral_code'],
             'source_page_slug' => $validated['source_page_slug'] ?? null,
             'source_page_title' => $validated['source_page_title'] ?? null,
             'form_name' => filled($validated['form_name'] ?? null) ? trim((string) $validated['form_name']) : 'Form Umum',
@@ -60,8 +70,11 @@ class LeadSubmissionController extends Controller
             'payload' => $mergedPayload !== [] ? $mergedPayload : null,
             'status' => 'new',
             'notes' => $validated['notes'] ?? null,
-            'utm_source' => $validated['utm_source'] ?? session(HybridCartService::SESSION_UTM_SOURCE_KEY),
-            'utm_campaign' => $validated['utm_campaign'] ?? session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
+            'utm_source' => $validated['utm_source'] ?? $attribution['utm_source'],
+            'utm_medium' => $validated['utm_medium'] ?? $attribution['utm_medium'],
+            'utm_campaign' => $validated['utm_campaign'] ?? $attribution['utm_campaign'],
+            'utm_content' => $validated['utm_content'] ?? $attribution['utm_content'],
+            'utm_term' => $validated['utm_term'] ?? $attribution['utm_term'],
         ]);
 
         $successMsg = filled($validated['success_message'] ?? null)
@@ -147,7 +160,31 @@ class LeadSubmissionController extends Controller
             'motivation' => $validated['motivation'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
 
+        $attribution = app(AffiliateCommissionService::class)->resolveAttributionFromRequest($request);
+
+        if (Schema::hasTable('affiliate_profiles')) {
+            AffiliateProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'name' => trim((string) $validated['name']),
+                    'email' => $email,
+                    'phone' => $normalizedPhone ?: trim((string) $validated['phone']),
+                    'channel_type' => 'user_affiliate',
+                    'is_manual' => false,
+                    'referral_code' => $user->affiliate_code ?: AffiliateProfile::generateUniqueCode($validated['name']),
+                    'status' => $user->affiliate_status === 'active' ? 'active' : 'pending',
+                    'social_media_accounts' => array_filter([
+                        'instagram' => $validated['social_media'] ?? null,
+                        'other' => $validated['promotion_channel'] ?? null,
+                    ]),
+                    'notes' => $validated['motivation'] ?? null,
+                ]
+            );
+        }
+
         $lead = Lead::create([
+            'affiliate_profile_id' => $attribution['affiliate_profile_id'],
+            'referral_code' => $attribution['referral_code'],
             'source_page_slug' => $validated['source_page_slug'] ?? null,
             'source_page_title' => $validated['source_page_title'] ?? null,
             'form_name' => 'Pendaftaran Affiliate',
@@ -157,8 +194,11 @@ class LeadSubmissionController extends Controller
             'payload' => $payload,
             'status' => 'new',
             'notes' => $validated['motivation'] ?? null,
-            'utm_source' => session(HybridCartService::SESSION_UTM_SOURCE_KEY),
-            'utm_campaign' => session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
+            'utm_source' => $attribution['utm_source'],
+            'utm_medium' => $attribution['utm_medium'],
+            'utm_campaign' => $attribution['utm_campaign'],
+            'utm_content' => $attribution['utm_content'],
+            'utm_term' => $attribution['utm_term'],
         ]);
 
         $successMsg = filled($validated['success_message'] ?? null)

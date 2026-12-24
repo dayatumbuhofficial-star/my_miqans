@@ -250,8 +250,8 @@
                         @php
                             $prod = $block->product;
                             $activeVariants = $prod->variants->where('is_active', true);
-                            $firstVar = $activeVariants->sortBy('price')->first();
-                            $displayPrice = $firstVar ? (float) $firstVar->price : (float) $prod->price;
+                            $firstVar = $activeVariants->sortBy(fn (\App\Models\ProductVariant $v): float => $v->effectivePrice($prod))->first();
+                            $displayPrice = $firstVar ? $firstVar->effectivePrice($prod) : (float) $prod->price;
                             $comparePrice = ($firstVar && $firstVar->compare_at_price && (float) $firstVar->compare_at_price > $displayPrice)
                                 ? (float) $firstVar->compare_at_price
                                 : ($prod->compare_at_price && (float) $prod->compare_at_price > $displayPrice ? (float) $prod->compare_at_price : null);

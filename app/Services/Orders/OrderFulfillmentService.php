@@ -87,7 +87,7 @@ class OrderFulfillmentService
      * - Deduct merchandise stock once
      * - Sync Cash Book income, Affiliate commission, and Creator revenue share
      */
-    public function fulfillOrder(Order $order, bool $wasTransactionAlreadyPaid = false, ?User $verifier = null): void
+    public function fulfillOrder(Order $order, bool $wasTransactionAlreadyPaid = false, ?User $verifier = null, bool $forceNotifyPaid = false): void
     {
         if (isset(self::$fulfillingOrderIds[$order->id])) {
             return;
@@ -96,11 +96,11 @@ class OrderFulfillmentService
         self::$fulfillingOrderIds[$order->id] = true;
 
         try {
-            DB::transaction(function () use ($order, $verifier): void {
+            DB::transaction(function () use ($order, $verifier, $forceNotifyPaid): void {
                 /** @var Order $lockedOrder */
                 $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
 
-                $isFirstTimeOrderPaid = ($lockedOrder->payment_status !== 'paid');
+                $isFirstTimeOrderPaid = ($lockedOrder->payment_status !== 'paid') || $forceNotifyPaid;
 
                 $lockedOrder->load(['items.product', 'items.productVariant']);
 
@@ -131,15 +131,22 @@ class OrderFulfillmentService
                         app(CommunityMembershipService::class)->syncUserAfterEnrollment($enrollment);
 
                         $isInstallment = ($item->payment_scheme === 'installment');
-                        $months = $product->effectiveBillingMonths();
+                        $batchModel = $item->batch_id ? \App\Models\Batch::find($item->batch_id) : null;
+                        $lockedSchedule = is_array($batchModel?->tuition_schedule) ? collect($batchModel->tuition_schedule)->keyBy('month') : collect();
+                        $months = $batchModel ? $batchModel->effectiveDurationMonths() : $product->effectiveBillingMonths();
+                        $defaultMonthlyFee = $batchModel ? $batchModel->effectiveMonthlyTuitionFee() : (float) $product->monthly_fee;
 
                         if (
                             $isInstallment
-                            && $product->supportsInstallment()
+                            && ($product->supportsInstallment() || $defaultMonthlyFee > 0)
                             && $months > 0
-                            && (float) $product->monthly_fee > 0
+                            && $defaultMonthlyFee > 0
                         ) {
                             for ($month = 1; $month <= $months; $month++) {
+                                $sched = $lockedSchedule->get($month);
+                                $invAmount = is_array($sched) && isset($sched['amount']) ? (float) $sched['amount'] : $defaultMonthlyFee;
+                                $invDueDate = is_array($sched) && ! empty($sched['due_date']) ? (string) $sched['due_date'] : now()->addMonths($month)->toDateString();
+
                                 BillingInvoice::firstOrCreate(
                                     [
                                         'enrollment_id' => $enrollment->id,
@@ -147,14 +154,14 @@ class OrderFulfillmentService
                                     ],
                                     [
                                         'invoice_number' => sprintf(
-                                            'INV-SPP-%d-M%02d-%s',
+                                            'INV-BP-%d-M%02d-%s',
                                             $enrollment->id,
                                             $month,
                                             strtoupper(Str::random(4))
                                         ),
                                         'user_id' => $lockedOrder->user_id,
-                                        'amount' => $product->monthly_fee,
-                                        'due_date' => now()->addMonths($month)->toDateString(),
+                                        'amount' => $invAmount,
+                                        'due_date' => $invDueDate,
                                         'status' => 'unpaid',
                                     ]
                                 );

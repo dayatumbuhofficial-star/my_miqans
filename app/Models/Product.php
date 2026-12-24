@@ -13,11 +13,25 @@ class Product extends Model
     use HasFactory;
 
     public const PARENT_TYPES = [
-        'batch_class' => 'Kelas Full Stack',
+        'batch_class' => 'Intensive Class',
         'short_class' => 'Short Class',
         'digital_product' => 'Produk Digital',
         'merchandise' => 'Produk Fisik',
     ];
+
+    public const RETAIL_TYPES = [
+        'short_class' => 'Short Class',
+        'digital_product' => 'Produk Digital',
+        'merchandise' => 'Produk Fisik',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    public static function retailTypeOptions(): array
+    {
+        return self::RETAIL_TYPES;
+    }
 
     protected $fillable = [
         'creator_id',

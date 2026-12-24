@@ -41,28 +41,30 @@
                     <select wire:model.live="platformFilter"
                             class="rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200">
                         <option value="all">Semua Platform</option>
-                        <option value="instagram">Instagram</option>
-                        <option value="tiktok">TikTok</option>
-                        <option value="youtube">YouTube</option>
-                        <option value="threads">Threads</option>
-                        <option value="website">Website / Blog</option>
+                        @foreach(\App\Models\ContentPlan::allPlatformOptions() as $pVal => $pLabel)
+                            <option value="{{ $pVal }}">{{ $pLabel }}</option>
+                        @endforeach
                     </select>
 
                     <input type="search"
                            wire:model.live.debounce.300ms="searchQuery"
-                           placeholder="Cari judul, brief, atau PIC..."
+                           placeholder="Cari judul, brief, copywriter, PIC..."
                            class="w-56 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs text-slate-800 dark:text-white">
                 </div>
             @endif
         </div>
 
         @php
-            $platformBadge = static fn (string $platform): array => match ($platform) {
+            $platformBadge = static fn (string $platform): array => match (strtolower(trim($platform))) {
                 'instagram' => ['label' => 'Instagram', 'class' => 'bg-pink-100 text-pink-800 dark:bg-pink-500/20 dark:text-pink-200'],
                 'tiktok' => ['label' => 'TikTok', 'class' => 'bg-slate-900 text-white dark:bg-white/20 dark:text-white'],
                 'youtube' => ['label' => 'YouTube', 'class' => 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200'],
+                'facebook' => ['label' => 'Facebook', 'class' => 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200'],
                 'threads' => ['label' => 'Threads', 'class' => 'bg-zinc-200 text-zinc-800 dark:bg-zinc-600/40 dark:text-zinc-100'],
-                default => ['label' => 'Website / Blog', 'class' => 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'],
+                'linkedin' => ['label' => 'LinkedIn', 'class' => 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'],
+                'x / twitter', 'x', 'twitter' => ['label' => 'X / Twitter', 'class' => 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100'],
+                'whatsapp channel', 'whatsapp' => ['label' => 'WhatsApp Channel', 'class' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'],
+                default => ['label' => $platform !== '' ? $platform : 'Sosial Media', 'class' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200'],
             };
         @endphp
 
@@ -85,14 +87,35 @@
 
                         <div class="space-y-3 min-h-[160px]">
                             @forelse($colItems as $plan)
-                                @php $pb = $platformBadge((string) $plan->platform); @endphp
-                                <div class="rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#061E3A] p-3.5 shadow-sm hover:shadow-md transition space-y-2.5">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $pb['class'] }}">
-                                            {{ $pb['label'] }}
+                                @php
+                                    $planPlatforms = $plan->resolvedPlatforms();
+                                    $formatLbl = $plan->formatLabel();
+                                    $dl = $plan->deadlineMeta();
+                                @endphp
+                                <div class="rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#061E3A] p-3.5 shadow-sm hover:shadow-md transition space-y-2.5"
+                                     style="border-left: 4px solid {{ $dl['card_border_left'] }};">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            @foreach($planPlatforms as $plName)
+                                                @php $pb = $platformBadge($plName); @endphp
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $pb['class'] }}">
+                                                    {{ $pb['label'] }}
+                                                </span>
+                                            @endforeach
+                                            @if($formatLbl)
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                    {{ $formatLbl }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <span class="text-[10px] font-bold text-slate-400 shrink-0">
+                                            📅 {{ $plan->scheduled_date?->format('d M') ?? '-' }}
                                         </span>
-                                        <span class="text-[10px] font-bold text-slate-400">
-                                            📅 {{ $plan->scheduled_date?->format('d M') ?? 'Belum dijadwalkan' }}
+                                    </div>
+
+                                    <div>
+                                        <span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;background:{{ $dl['bg'] }};color:{{ $dl['color'] }};border:1px solid {{ $dl['border'] }};">
+                                            {{ $dl['label'] }}
                                         </span>
                                     </div>
 
@@ -101,20 +124,39 @@
                                         {{ $plan->title }}
                                     </a>
 
-                                    @if(filled($plan->brief))
+                                    @if(filled($plan->copywriting_text) || filled($plan->brief))
                                         <p class="text-[11px] text-slate-500 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                                            {{ $plan->brief }}
+                                            {{ $plan->copywriting_text ?: $plan->brief }}
                                         </p>
                                     @endif
 
                                     <div class="pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2 text-[11px]">
-                                        <span class="font-semibold text-slate-600 dark:text-slate-300 truncate">
-                                            👤 {{ $plan->pic?->name ?? 'Tanpa PIC' }}
-                                        </span>
-                                        <a href="{{ \App\Filament\Resources\ContentPlans\ContentPlanResource::getUrl('edit', ['record' => $plan]) }}"
-                                           class="font-extrabold text-[#9A7412] dark:text-[#F4D57B] hover:underline shrink-0">
-                                            Edit
-                                        </a>
+                                        <div class="min-w-0 space-y-0.5">
+                                            <div class="font-semibold text-slate-600 dark:text-slate-300 truncate">
+                                                👤 {{ $plan->pic?->name ?? 'Tanpa PIC' }}
+                                            </div>
+                                            @if($plan->copywriter)
+                                                <div class="font-semibold text-indigo-700 dark:text-indigo-300 truncate text-[10.5px]">
+                                                    ✍️ {{ $plan->copywriter->name }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button"
+                                                    wire:click="openPreview({{ $plan->id }})"
+                                                    data-testid="kanban-preview-btn-{{ $plan->id }}"
+                                                    style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:9999px;font-size:10.5px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;cursor:pointer;">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                                <span>Preview</span>
+                                            </button>
+                                            <a href="{{ \App\Filament\Resources\ContentPlans\ContentPlanResource::getUrl('edit', ['record' => $plan]) }}"
+                                               class="font-extrabold text-[#9A7412] dark:text-[#F4D57B] hover:underline">
+                                                Edit
+                                            </a>
+                                        </div>
                                     </div>
 
                                     {{-- Quick Status Move --}}
@@ -182,12 +224,23 @@
 
                             <div class="space-y-1">
                                 @foreach($cell['plans'] as $plan)
-                                    @php $pb = $platformBadge((string) $plan->platform); @endphp
-                                    <a href="{{ \App\Filament\Resources\ContentPlans\ContentPlanResource::getUrl('edit', ['record' => $plan]) }}"
-                                       class="block rounded-lg px-2 py-1 text-[10px] font-bold truncate transition hover:brightness-95 {{ $pb['class'] }}"
-                                       title="{{ $plan->title }} ({{ strtoupper($plan->status) }})">
-                                        {{ $pb['label'] }}: {{ $plan->title }}
-                                    </a>
+                                    @php
+                                        $planPlatforms = $plan->resolvedPlatforms();
+                                        $firstPlatform = $planPlatforms[0] ?? 'Instagram';
+                                        $extraCount = max(0, count($planPlatforms) - 1);
+                                        $pb = $platformBadge($firstPlatform);
+                                        $fmt = $plan->formatLabel();
+                                        $dl = $plan->deadlineMeta();
+                                    @endphp
+                                    <div class="flex items-center gap-1">
+                                        <button type="button"
+                                                wire:click="openPreview({{ $plan->id }})"
+                                                class="flex-1 text-left rounded-lg px-2 py-1 text-[10px] font-bold truncate transition hover:brightness-95 {{ $pb['class'] }}"
+                                                style="border-left: 3px solid {{ $dl['card_border_left'] }};"
+                                                title="Preview: {{ $plan->title }} | {{ $dl['label'] }} | Platform: {{ implode(', ', $planPlatforms) }}{{ $fmt ? ' | Format: ' . $fmt : '' }}{{ $plan->copywriter ? ' | Copywriter: ' . $plan->copywriter->name : '' }}">
+                                            {{ $pb['label'] }}{{ $extraCount > 0 ? ' +' . $extraCount : '' }}: {{ $plan->title }}
+                                        </button>
+                                    </div>
                                 @endforeach
                             </div>
                         </div>
@@ -202,4 +255,209 @@
             </div>
         @endif
     </div>
+
+    {{-- MODAL PREVIEW KONTEN UNTUK EDITOR & DESAINER --}}
+    @if($previewPlan)
+        @php
+            $pPlatforms = $previewPlan->resolvedPlatforms();
+            $pFormat = $previewPlan->formatLabel();
+            $pStatusLabel = \App\Models\ContentPlan::STATUS_OPTIONS[$previewPlan->status] ?? strtoupper((string) $previewPlan->status);
+            $pDeadline = $previewPlan->deadlineMeta();
+            $pAttachments = is_array($previewPlan->reference_attachments) ? $previewPlan->reference_attachments : [];
+            $pRefLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $previewPlan->reference_links))));
+        @endphp
+        <div
+            style="position: fixed; inset: 0; z-index: 99999; background: rgba(4, 20, 40, 0.65); display: flex; align-items: center; justify-content: center; padding: 16px;"
+            wire:click.self="closePreview"
+            @keydown.escape.window="$wire.closePreview()"
+        >
+            <div style="width: 92vw; max-width: 960px; max-height: 90vh; background: #ffffff; border-radius: 18px; border: 1px solid #cbd5e1; box-shadow: 0 25px 50px -12px rgba(6, 30, 58, 0.35); overflow: hidden; display: flex; flex-direction: column;">
+                {{-- Header Navy --}}
+                <div style="flex-shrink: 0; background: linear-gradient(135deg, #041428 0%, #061E3A 65%, #0b2d56 100%); color: #ffffff; padding: 20px 26px; border-bottom: 3px solid #D4AF37; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;">
+                    <div style="min-width: 0; flex: 1;">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px;">
+                            <span style="padding: 3px 10px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; background: #D4AF37; color: #041428;">
+                                {{ $pStatusLabel }}
+                            </span>
+                            <span style="padding: 3px 10px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; background: {{ $pDeadline['bg'] }}; color: {{ $pDeadline['color'] }}; border: 1px solid {{ $pDeadline['border'] }};">
+                                {{ $pDeadline['label'] }}
+                            </span>
+                            @if($pFormat)
+                                <span style="padding: 3px 10px; border-radius: 9999px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.14); color: #F4D57B; border: 1px solid rgba(212,175,55,0.4);">
+                                    {{ $pFormat }}
+                                </span>
+                            @endif
+                            @foreach($pPlatforms as $pl)
+                                <span style="padding: 3px 9px; border-radius: 9999px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.1); color: #e2e8f0;">
+                                    {{ $pl }}
+                                </span>
+                            @endforeach
+                        </div>
+
+                        <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                            {{ $previewPlan->title }}
+                        </h3>
+
+                        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: #cbd5e1;">
+                            <span>📅 Jadwal: <strong style="color: #ffffff;">{{ $previewPlan->scheduled_date?->format('d M Y') ?? 'Belum dijadwalkan' }}</strong></span>
+                            <span>👤 PIC: <strong style="color: #ffffff;">{{ $previewPlan->pic?->name ?? '-' }}</strong></span>
+                            <span>✍️ Copywriter: <strong style="color: #F4D57B;">{{ $previewPlan->copywriter?->name ?? '-' }}</strong></span>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        wire:click="closePreview"
+                        style="background: rgba(255,255,255,0.12); border: none; color: #ffffff; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-weight: 700; flex-shrink: 0;"
+                    >✕</button>
+                </div>
+
+                {{-- Body Scrollable --}}
+                <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; background: #ffffff;">
+                    {{-- Blok Naskah Copywriting --}}
+                    <div style="flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; padding: 14px 16px;">
+                        <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span style="font-size: 12.5px; font-weight: 800; color: #061E3A;">✍️ Naskah Copywriting (Hook, Script &amp; Caption)</span>
+                            @if(filled($previewPlan->copywriting_text))
+                                <button
+                                    type="button"
+                                    x-data="{ copied: false, text: @js((string) $previewPlan->copywriting_text) }"
+                                    @click="navigator.clipboard.writeText(text); copied = true; setTimeout(() => copied = false, 2000)"
+                                    style="padding: 5px 11px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 700; cursor: pointer;"
+                                    x-text="copied ? '✓ Tersalin' : '📋 Salin Teks'"
+                                ></button>
+                            @endif
+                        </div>
+                        @if(filled($previewPlan->copywriting_text))
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; min-height: 80px; white-space: pre-wrap; word-break: break-word; line-height: 1.65; color: #0f172a; font-size: 14px;">{{ $previewPlan->copywriting_text }}</div>
+                        @else
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; min-height: 80px; color: #94a3b8; font-style: italic; font-size: 13.5px;">Belum ada naskah / brief yang diisi.</div>
+                        @endif
+                    </div>
+
+                    {{-- Blok Catatan Brief Visual / Arahan Produksi --}}
+                    <div style="flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; padding: 14px 16px;">
+                        <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span style="font-size: 12.5px; font-weight: 800; color: #061E3A;">🎬 Catatan Brief Visual / Arahan Produksi</span>
+                            @if(filled($previewPlan->brief))
+                                <button
+                                    type="button"
+                                    x-data="{ copied: false, text: @js((string) $previewPlan->brief) }"
+                                    @click="navigator.clipboard.writeText(text); copied = true; setTimeout(() => copied = false, 2000)"
+                                    style="padding: 5px 11px; border-radius: 8px; border: 1px solid #fde68a; background: #fffbeb; color: #92400e; font-size: 11px; font-weight: 700; cursor: pointer;"
+                                    x-text="copied ? '✓ Tersalin' : '📋 Salin Brief'"
+                                ></button>
+                            @endif
+                        </div>
+                        @if(filled($previewPlan->brief))
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; min-height: 80px; white-space: pre-wrap; word-break: break-word; line-height: 1.65; color: #0f172a; font-size: 14px;">{{ $previewPlan->brief }}</div>
+                        @else
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; min-height: 80px; color: #94a3b8; font-style: italic; font-size: 13.5px;">Belum ada naskah / brief yang diisi.</div>
+                        @endif
+                    </div>
+
+                    {{-- Blok Aset & Referensi --}}
+                    <div style="flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
+                        <div style="font-size: 12px; font-weight: 800; color: #061E3A;">📎 Aset &amp; Referensi Inspirasi</div>
+
+                        {{-- Link Asset --}}
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+                            <div style="min-width: 0; flex: 1;">
+                                <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Link Asset Produksi</div>
+                                @if(filled($previewPlan->asset_url))
+                                    <div style="font-size: 12px; color: #1d4ed8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $previewPlan->asset_url }}</div>
+                                @else
+                                    <div style="font-size: 12px; color: #94a3b8;">Belum ada link asset</div>
+                                @endif
+                            </div>
+                            @if(filled($previewPlan->asset_url))
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <button
+                                        type="button"
+                                        x-data="{ copied: false, url: @js((string) $previewPlan->asset_url) }"
+                                        @click="navigator.clipboard.writeText(url); copied = true; setTimeout(() => copied = false, 2000)"
+                                        style="padding: 5px 9px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 11px; font-weight: 700; cursor: pointer;"
+                                        x-text="copied ? '✓ Tersalin' : 'Salin URL'"
+                                    ></button>
+                                    <a href="{{ $previewPlan->asset_url }}" target="_blank" rel="noopener noreferrer"
+                                       style="padding: 5px 10px; border-radius: 7px; background: #061E3A; color: #F4D57B; font-size: 11px; font-weight: 700; text-decoration: none;">
+                                        ↗ Buka
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
+
+                        {{-- Link Referensi --}}
+                        @if($pRefLines !== [])
+                            <div style="padding: 10px 12px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px;">
+                                <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Link Referensi</div>
+                                @foreach($pRefLines as $refLine)
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                        <span style="font-size: 12px; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $refLine }}</span>
+                                        @if(str_starts_with($refLine, 'http://') || str_starts_with($refLine, 'https://'))
+                                            <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                                                <button
+                                                    type="button"
+                                                    x-data="{ copied: false, url: @js($refLine) }"
+                                                    @click="navigator.clipboard.writeText(url); copied = true; setTimeout(() => copied = false, 2000)"
+                                                    style="padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 10.5px; font-weight: 700; cursor: pointer;"
+                                                    x-text="copied ? '✓ Tersalin' : 'Salin'"
+                                                ></button>
+                                                <a href="{{ $refLine }}" target="_blank" rel="noopener noreferrer"
+                                                   style="padding: 3px 8px; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 10.5px; font-weight: 700; text-decoration: none;">
+                                                    ↗ Buka
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        {{-- Lampiran File Referensi --}}
+                        @if($pAttachments !== [])
+                            <div>
+                                <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;">Lampiran File Referensi</div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                                    @foreach($pAttachments as $att)
+                                        @php
+                                            $attUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($att);
+                                            $ext = strtolower(pathinfo((string) $att, PATHINFO_EXTENSION));
+                                            $isImg = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+                                        @endphp
+                                        <a href="{{ $attUrl }}" target="_blank" rel="noopener noreferrer"
+                                           style="display: inline-flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; text-decoration: none; color: #061E3A; font-size: 11.5px; font-weight: 700; max-width: 180px;">
+                                            @if($isImg)
+                                                <img src="{{ $attUrl }}" alt="Referensi" style="width: 160px; height: 120px; border-radius: 8px; object-fit: cover; border: 1px solid #cbd5e1; display: block;" />
+                                            @else
+                                                <div style="width: 160px; height: 60px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; display: flex; align-items: center; justify-content: center; font-size: 22px;">📄</div>
+                                            @endif
+                                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ basename((string) $att) }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Footer --}}
+                <div style="flex-shrink: 0; padding: 14px 26px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: flex-end; gap: 8px;">
+                    <button
+                        type="button"
+                        wire:click="closePreview"
+                        style="padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 12.5px; font-weight: 700; cursor: pointer;"
+                    >
+                        Tutup
+                    </button>
+                    <a
+                        href="{{ \App\Filament\Resources\ContentPlans\ContentPlanResource::getUrl('edit', ['record' => $previewPlan]) }}"
+                        style="padding: 8px 16px; border-radius: 10px; background: #061E3A; color: #F4D57B; font-size: 12.5px; font-weight: 800; text-decoration: none;"
+                    >
+                        ✏️ Edit Konten
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
 </x-filament-panels::page>

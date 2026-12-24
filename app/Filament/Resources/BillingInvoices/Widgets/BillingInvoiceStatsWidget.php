@@ -25,12 +25,12 @@ class BillingInvoiceStatsWidget extends StatsOverviewWidget
         $waitingCount = (clone $base)->where('status', 'waiting_verification')->count();
 
         return [
-            Stat::make('Total Tagihan SPP', number_format($totalCount, 0, ',', '.'))
+            Stat::make('Total Tagihan Biaya Pendidikan', number_format($totalCount, 0, ',', '.'))
                 ->description("{$paidCount} tagihan berstatus Lunas")
                 ->color('primary'),
 
-            Stat::make('Total SPP Lunas', 'Rp ' . number_format($paidAmount, 0, ',', '.'))
-                ->description('Pemasukan SPP terverifikasi')
+            Stat::make('Total Biaya Pendidikan Lunas', 'Rp ' . number_format($paidAmount, 0, ',', '.'))
+                ->description('Pemasukan Biaya Pendidikan terverifikasi')
                 ->color('success'),
 
             Stat::make('Belum Lunas / Overdue', 'Rp ' . number_format($unpaidAmount, 0, ',', '.'))

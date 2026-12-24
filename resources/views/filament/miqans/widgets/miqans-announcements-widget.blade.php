@@ -3,7 +3,8 @@
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
             <div>
                 <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white flex items-center gap-2">
-                    <span>📢 Papan Pengumuman Resmi Akademi</span>
+                    <svg class="w-4 h-4 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                    <span>Papan Pengumuman Resmi Akademi</span>
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-300">Informasi terbaru seputar jadwal kelas, agenda komunitas, dan pengumuman akademik MIQA.</p>
             </div>
@@ -29,8 +30,9 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     @if ($item->is_pinned)
-                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#D4AF37] text-[#041428]">
-                                            📌 Disematkan
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#D4AF37] text-[#041428]">
+                                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                                            <span>Disematkan</span>
                                         </span>
                                     @endif
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border {{ $catBadge['class'] }}">

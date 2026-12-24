@@ -41,7 +41,7 @@ class BillingNotificationService
             'channel' => 'in_app',
             'type' => $type,
             'recipient' => (string) ($user->email ?: $user->id),
-            'subject' => "Pengingat Tagihan SPP — {$invoice->invoice_number}",
+            'subject' => "Pengingat Tagihan Biaya Pendidikan — {$invoice->invoice_number}",
             'status' => 'sent',
             'sent_at' => now(),
         ]);
@@ -78,20 +78,20 @@ class BillingNotificationService
                 'channel' => 'in_app',
                 'type' => $type,
                 'recipient' => (string) ($invoice->user?->email ?? 'unknown'),
-                'subject' => "Pengingat Tagihan SPP — {$invoice->invoice_number}",
+                'subject' => "Pengingat Tagihan Biaya Pendidikan — {$invoice->invoice_number}",
                 'status' => 'failed',
                 'error_message' => 'User tidak ditemukan.',
             ]);
         }
 
         $stageLabel = match ($type) {
-            'billing_reminder_h7' => 'Pengingat Tagihan SPP (H-7 Jatuh Tempo)',
-            'billing_reminder_h3' => 'Pengingat Tagihan SPP (H-3 Jatuh Tempo)',
-            'billing_reminder_h0' => 'Pengingat Tagihan SPP (Jatuh Tempo Hari Ini)',
-            'billing_reminder_hplus3' => 'Pemberitahuan Tagihan SPP Terlambat (H+3 Overdue)',
-            'billing_bulk_invoice' => 'Penerbitan Tagihan SPP Bulanan',
-            'billing_reminder_bulk' => 'Pengingat Tagihan SPP Bulanan',
-            default => 'Pengingat Tagihan SPP Bulanan',
+            'billing_reminder_h7' => 'Pengingat Tagihan Biaya Pendidikan (H-7 Jatuh Tempo)',
+            'billing_reminder_h3' => 'Pengingat Tagihan Biaya Pendidikan (H-3 Jatuh Tempo)',
+            'billing_reminder_h0' => 'Pengingat Tagihan Biaya Pendidikan (Jatuh Tempo Hari Ini)',
+            'billing_reminder_hplus3' => 'Pemberitahuan Tagihan Biaya Pendidikan Terlambat (H+3 Overdue)',
+            'billing_bulk_invoice' => 'Penerbitan Tagihan Biaya Pendidikan Bulanan',
+            'billing_reminder_bulk' => 'Pengingat Tagihan Biaya Pendidikan Bulanan',
+            default => 'Pengingat Tagihan Biaya Pendidikan Bulanan',
         };
 
         $mailable = new BillingReminderMail($invoice, $stageLabel);
@@ -124,7 +124,7 @@ class BillingNotificationService
         }
 
         $title = $payable instanceof BillingInvoice
-            ? "SPP Bulan ke-{$payable->month_number} (#{$payable->invoice_number})"
+            ? "Biaya Pendidikan Bulan ke-{$payable->month_number} (#{$payable->invoice_number})"
             : "Order #{$payable->order_number}";
 
         $subject = "[My MIQANS] Konfirmasi Pembayaran Lunas — {$title}";

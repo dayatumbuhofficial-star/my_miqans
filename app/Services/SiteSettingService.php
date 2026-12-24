@@ -28,6 +28,35 @@ class SiteSettingService
     }
 
     /**
+     * Default slides for the Admin Console split-screen login page.
+     *
+     * @return array<int, array{image: ?string, badge: string, title: string, description: string}>
+     */
+    public static function defaultAdminLoginSlides(): array
+    {
+        return [
+            [
+                'image' => null,
+                'badge' => 'MIQA INTERNAL ERP',
+                'title' => 'Executive Command Center',
+                'description' => 'Kelola operasional akademik, keuangan, pemasaran, dan ekosistem kreator My MIQANS dalam satu platform terpadu.',
+            ],
+            [
+                'image' => null,
+                'badge' => 'AKADEMIK & LMS',
+                'title' => 'Akademik & Pembinaan MIQANS',
+                'description' => 'Pantau kehadiran kelas intensif, kalender akademik, nilai tugas, dan penerbitan e-sertifikat alumni secara real-time.',
+            ],
+            [
+                'image' => null,
+                'badge' => 'FINANCE & ANALYTICS',
+                'title' => 'Keuangan & Analitik Terintegrasi',
+                'description' => 'Verifikasi pembayaran, arus kas, tagihan Biaya Pendidikan, dan pencairan kreator serta affiliate tercatat otomatis & akurat.',
+            ],
+        ];
+    }
+
+    /**
      * Default quick links for the Storefront footer.
      *
      * @return array<int, array{label: string, link_type: string, internal_url: string, external_url: ?string, url: string}>
@@ -37,6 +66,22 @@ class SiteSettingService
         return [
             ['label' => 'Katalog', 'link_type' => 'internal', 'internal_url' => '/', 'external_url' => null, 'url' => '/'],
             ['label' => 'Bergabung', 'link_type' => 'internal', 'internal_url' => '/miqans/login', 'external_url' => null, 'url' => '/miqans/login'],
+        ];
+    }
+
+    /**
+     * Default multi-stage WhatsApp Follow Up templates for Orders (Stages 1..5).
+     *
+     * @return array<int, string>
+     */
+    public static function defaultOrderFollowUpTemplates(): array
+    {
+        return [
+            1 => "Assalamu'alaikum {nama}, terima kasih telah melakukan pemesanan {program} (Order #{no_order}) senilai {total} di My MIQANS. Jika berkenan, pembayaran dapat diselesaikan melalui tautan berikut: {link_bayar}. Mohon kabari jika ada yang perlu dibantu ya.",
+            2 => "Assalamu'alaikum {nama}, kami menyapa kembali terkait pesanan #{no_order} ({program}) sebesar {total}. Apakah ada kendala teknis saat proses pembayaran melalui {link_bayar}? Tim CS MIQA siap membantu.",
+            3 => "Assalamu'alaikum {nama}, mengingatkan bahwa kuota & jadwal program {program} pada pesanan #{no_order} ({total}) segera berjalan. Silakan selesaikan pembayaran di {link_bayar} agar akses kelas/produk langsung aktif.",
+            4 => "Assalamu'alaikum {nama}, izin konfirmasi kembali untuk pesanan #{no_order} ({program}) senilai {total}. Apabila ingin mengubah metode pembayaran atau butuh panduan transfer, silakan balas pesan ini atau klik {link_bayar}.",
+            5 => "Assalamu'alaikum {nama}, ini adalah pengingat terakhir untuk pesanan #{no_order} ({program}) sebesar {total} sebelum kedaluwarsa otomatis. Selesaikan sekarang via {link_bayar}. Terima kasih.",
         ];
     }
 
@@ -106,6 +151,20 @@ class SiteSettingService
             'certificate_number_format' => 'CERT-MIQA-{BATCH}-{YEAR}-{SEQ}',
             'certificate_predicate_rules' => json_encode(\App\Services\CertificateIssuanceService::defaultPredicateRules()),
 
+            // Website Entrance Intro Settings
+            'web_intro_enabled' => '1',
+            'web_intro_duration' => '5',
+            'web_intro_subtitle' => "MUSLIM QUR'ANIC ACADEMY AQSYANNA",
+            'web_intro_images' => json_encode([]),
+
+            // Admin Console Login Settings
+            'admin_login_brand_title' => 'MIQA Internal ERP',
+            'admin_login_brand_subtitle' => 'Integrated Management Console',
+            'admin_login_form_title' => 'Panel Internal MIQA',
+            'admin_login_form_subtitle' => 'Masuk menggunakan akun staf internal yang terdaftar.',
+            'admin_login_slide_interval' => '6',
+            'admin_login_slides' => json_encode(static::defaultAdminLoginSlides()),
+
             // Legacy Tracking Pixel keys
             'gtm_enabled' => '0',
             'gtm_container_id' => '',
@@ -117,6 +176,32 @@ class SiteSettingService
             'snackvideo_pixel_id' => '',
             'custom_head_script' => '',
             'custom_body_script' => '',
+
+            // Order Follow-Up Multi-Stage Templates
+            'order_followup_stages' => '3',
+            'order_followup_template_1' => static::defaultOrderFollowUpTemplates()[1],
+            'order_followup_template_2' => static::defaultOrderFollowUpTemplates()[2],
+            'order_followup_template_3' => static::defaultOrderFollowUpTemplates()[3],
+            'order_followup_template_4' => static::defaultOrderFollowUpTemplates()[4],
+            'order_followup_template_5' => static::defaultOrderFollowUpTemplates()[5],
+
+            // RFM Segmentation Thresholds
+            'rfm_recency_active_max' => '30',
+            'rfm_recency_occasional_max' => '90',
+            'rfm_recency_passive_max' => '180',
+            'rfm_frequency_new_max' => '1',
+            'rfm_frequency_warm_max' => '3',
+            'rfm_frequency_loyal_max' => '10',
+            'rfm_monetary_silver_max' => '100000',
+            'rfm_monetary_gold_max' => '500000',
+            'rfm_monetary_platinum_max' => '1000000',
+
+            // Content Planner Custom Social Platforms
+            'custom_social_platforms' => json_encode([]),
+
+            // Affiliate Program Rules & Default Commission Rate
+            'affiliate_default_commission_rate' => '10',
+            'affiliate_rules_text' => "1. Kejujuran & Etika Promosi: Affiliate wajib menyampaikan informasi program My MIQANS secara jujur tanpa klaim berlebihan atau spam.\n2. Larangan Self-Referral: Pembelian yang dilakukan menggunakan tautan referral milik sendiri tidak berhak mendapatkan komisi.\n3. Verifikasi Identitas (KYC): Pendaftar wajib mengunggah foto KTP yang jelas serta mencantumkan minimal 1 akun media sosial aktif.\n4. Masa Atribusi Cookie 30 Hari: Kunjungan calon peserta melalui link ?ref= tercatat otomatis selama 30 hari di perangkat yang sama.\n5. Validasi & Pencairan Komisi: Komisi dicatat otomatis saat transaksi berstatus Lunas (Paid) dan dapat dicairkan setelah memenuhi batas minimal pencairan.\n6. Hak Pembatalan: Tim MIQA berhak menonaktifkan akun affiliate apabila ditemukan pelanggaran kode etik atau manipulasi transaksi.",
         ];
     }
 
@@ -328,6 +413,18 @@ class SiteSettingService
 
         if (str_starts_with($key, 'shipping_')) {
             return 'shipping';
+        }
+
+        if (str_starts_with($key, 'order_followup_')) {
+            return 'orders';
+        }
+
+        if (str_starts_with($key, 'rfm_')) {
+            return 'rfm';
+        }
+
+        if ($key === 'custom_social_platforms') {
+            return 'marketing';
         }
 
         if (str_starts_with($key, 'social_login_')) {

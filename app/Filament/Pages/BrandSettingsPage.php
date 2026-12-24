@@ -6,6 +6,7 @@ use App\Services\SiteSettingService;
 use BackedEnum;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -52,8 +53,14 @@ class BrandSettingsPage extends Page
 
     public function mount(SiteSettingService $settingService): void
     {
+        $settingService->clearCache();
         $all = $settingService->all();
         $all['creator_require_ktp'] = $settingService->bool('creator_require_ktp', false);
+        $all['web_intro_enabled'] = filter_var($all['web_intro_enabled'] ?? '1', FILTER_VALIDATE_BOOLEAN);
+        $all['web_intro_duration'] = (int) ($all['web_intro_duration'] ?? 5);
+        $all['web_intro_images'] = $settingService->array('web_intro_images', []);
+        $all['admin_login_slide_interval'] = (int) ($all['admin_login_slide_interval'] ?? 6);
+        $all['admin_login_slides'] = $settingService->array('admin_login_slides', SiteSettingService::defaultAdminLoginSlides());
 
         $this->form->fill($all);
     }
@@ -188,6 +195,120 @@ class BrandSettingsPage extends Page
                                     ])
                                     ->columns(2),
                             ]),
+
+                        Tab::make('Intro Animasi Website')
+                            ->icon(Heroicon::OutlinedFilm)
+                            ->schema([
+                                Section::make('Intro Animasi Pembuka Website (Storefront)')
+                                    ->description('Atur animasi rapid photo zoom pembuka saat pengunjung pertama kali membuka website publik.')
+                                    ->schema([
+                                        Toggle::make('web_intro_enabled')
+                                            ->label('Aktifkan Animasi Opening Saat Masuk Website')
+                                            ->helperText('Hidupkan untuk menampilkan animasi opening foto saat pengunjung pertama kali membuka website; matikan agar pengunjung langsung masuk ke beranda.')
+                                            ->default(true)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('web_intro_duration')
+                                            ->label('Durasi Total Intro (Detik)')
+                                            ->numeric()
+                                            ->minValue(2)
+                                            ->maxValue(15)
+                                            ->default(5)
+                                            ->suffix('detik')
+                                            ->required(),
+
+                                        TextInput::make('web_intro_subtitle')
+                                            ->label('Teks Subjudul di Bawah Logo')
+                                            ->placeholder("MUSLIM QUR'ANIC ACADEMY AQSYANNA")
+                                            ->maxLength(150),
+
+                                        FileUpload::make('web_intro_images')
+                                            ->label('Daftar Foto Intro Animasi')
+                                            ->helperText('Unggah beberapa foto suasana/program MIQA (bisa diurutkan). Jika kosong, sistem otomatis memakai aset banner/logo default.')
+                                            ->image()
+                                            ->multiple()
+                                            ->reorderable()
+                                            ->disk('public')
+                                            ->directory('cms/web-intro')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
+                            ]),
+
+                        Tab::make('Login Admin Console')
+                            ->icon(Heroicon::OutlinedLockClosed)
+                            ->schema([
+                                Section::make('Teks & Branding Halaman Login Admin')
+                                    ->description('Sesuaikan judul brand, keterangan, dan teks form pada halaman /miqa-console-9x72/login.')
+                                    ->schema([
+                                        TextInput::make('admin_login_brand_title')
+                                            ->label('Judul Brand Kiri Atas')
+                                            ->default('MIQA Internal ERP')
+                                            ->required()
+                                            ->maxLength(120),
+
+                                        TextInput::make('admin_login_brand_subtitle')
+                                            ->label('Subjudul Brand Kiri Atas')
+                                            ->default('Integrated Management Console')
+                                            ->maxLength(150),
+
+                                        TextInput::make('admin_login_form_title')
+                                            ->label('Judul Form Login')
+                                            ->default('Panel Internal MIQA')
+                                            ->required()
+                                            ->maxLength(120),
+
+                                        TextInput::make('admin_login_form_subtitle')
+                                            ->label('Subjudul Form Login')
+                                            ->default('Masuk menggunakan akun staf internal yang terdaftar.')
+                                            ->maxLength(200),
+
+                                        TextInput::make('admin_login_slide_interval')
+                                            ->label('Interval Ganti Slide (Detik)')
+                                            ->numeric()
+                                            ->minValue(3)
+                                            ->maxValue(15)
+                                            ->default(6)
+                                            ->suffix('detik')
+                                            ->required(),
+                                    ])
+                                    ->columns(2),
+
+                                Section::make('Slideshow Halaman Login & Daftar (Admin, MIQANS & Kreator)')
+                                    ->description('1 pengaturan foto dan teks slide ini otomatis berlaku untuk semua halaman Login & Pendaftaran (Admin Console, Portal MIQANS, dan Creator Center).')
+                                    ->schema([
+                                        Repeater::make('admin_login_slides')
+                                            ->label('Daftar Slide Login & Daftar')
+                                            ->schema([
+                                                FileUpload::make('image')
+                                                    ->label('Foto Latar Slide (Opsional)')
+                                                    ->image()
+                                                    ->disk('public')
+                                                    ->directory('cms/admin-login-slides')
+                                                    ->columnSpanFull(),
+
+                                                TextInput::make('badge')
+                                                    ->label('Label Badge Gold (Opsional)')
+                                                    ->placeholder('Contoh: AKADEMIK & LMS')
+                                                    ->maxLength(60),
+
+                                                TextInput::make('title')
+                                                    ->label('Judul Slide (Opsional)')
+                                                    ->placeholder('Contoh: Akademik & Pembinaan MIQANS')
+                                                    ->maxLength(120),
+
+                                                Textarea::make('description')
+                                                    ->label('Deskripsi Slide (Opsional)')
+                                                    ->rows(2)
+                                                    ->columnSpanFull(),
+                                            ])
+                                            ->columns(2)
+                                            ->reorderable()
+                                            ->collapsible()
+                                            ->defaultItems(3)
+                                            ->addActionLabel('+ Tambah Slide Login'),
+                                    ]),
+                            ]),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -197,7 +318,14 @@ class BrandSettingsPage extends Page
     {
         $state = $this->form->getState();
         $state['creator_require_ktp'] = ! empty($state['creator_require_ktp']) ? '1' : '0';
+        $state['web_intro_enabled'] = ! empty($state['web_intro_enabled']) ? '1' : '0';
+        $state['web_intro_duration'] = (string) max(2, min(15, (int) ($state['web_intro_duration'] ?? 5)));
+        $state['web_intro_images'] = json_encode(array_values(array_filter((array) ($state['web_intro_images'] ?? []))));
+        $state['admin_login_slide_interval'] = (string) max(3, min(15, (int) ($state['admin_login_slide_interval'] ?? 6)));
+        $state['admin_login_slides'] = json_encode(array_values((array) ($state['admin_login_slides'] ?? [])));
+
         $settingService->setMany($state);
+        $settingService->clearCache();
 
         Notification::make()
             ->title('Pengaturan Identitas Brand & Kontak berhasil disimpan!')

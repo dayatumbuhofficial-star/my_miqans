@@ -14,7 +14,7 @@
                         @if ($order)
                             Order #{{ $order->order_number }}
                         @elseif (!empty($billingInvoice))
-                            Invoice SPP #{{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
+                            Invoice Biaya Pendidikan #{{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
                         @else
                             Transaksi #{{ $transaction->reference_code }}
                         @endif
@@ -54,7 +54,7 @@
                             <p class="text-xs text-emerald-900">
                                 • Terdaftar di <strong>{{ $enrollment->product?->name }}</strong>
                                 @if ($enrollment->billingInvoices->isNotEmpty())
-                                    ({{ $enrollment->billingInvoices->count() }} jadwal tagihan SPP bulanan otomatis telah dibuat)
+                                    ({{ $enrollment->billingInvoices->count() }} jadwal tagihan Biaya Pendidikan bulanan otomatis telah dibuat)
                                 @endif
                             </p>
                         @endforeach
@@ -67,11 +67,11 @@
                         <span class="font-bold text-[#061E3A]">{{ $billingInvoice->enrollment?->product?->name }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-600">Periode SPP:</span>
+                        <span class="text-slate-600">Periode Tagihan:</span>
                         <span class="font-bold text-[#061E3A]">Bulan ke-{{ $billingInvoice->month_number }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-600">Nominal SPP:</span>
+                        <span class="text-slate-600">Nominal Biaya Pendidikan:</span>
                         <span class="font-extrabold text-[#061E3A]">Rp {{ number_format((float) $billingInvoice->amount, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between">

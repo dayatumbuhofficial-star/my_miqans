@@ -14,7 +14,7 @@ class OrderObserver
     public function created(Order $order): void
     {
         if ($order->payment_status === 'paid') {
-            app(OrderFulfillmentService::class)->fulfillOrder($order);
+            app(OrderFulfillmentService::class)->fulfillOrder($order, forceNotifyPaid: true);
         }
     }
 
@@ -26,7 +26,7 @@ class OrderObserver
     public function updated(Order $order): void
     {
         if ($order->wasChanged('payment_status') && $order->payment_status === 'paid') {
-            app(OrderFulfillmentService::class)->fulfillOrder($order);
+            app(OrderFulfillmentService::class)->fulfillOrder($order, forceNotifyPaid: true);
         }
 
         if ($order->wasChanged('tracking_number') && filled($order->tracking_number)) {

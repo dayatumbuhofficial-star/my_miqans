@@ -146,7 +146,7 @@
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <div class="xl:col-span-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-6 shadow-sm space-y-5">
                     <div>
-                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">✉️ Email Builder Visual (Promo, Umum &amp; SPP)</h3>
+                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">✉️ Email Builder Visual (Promo, Umum &amp; Biaya Pendidikan)</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-300 mt-1">
                             Placeholder didukung: <code>{nama}</code>, <code>{judul}</code>, <code>{pesan}</code>, <code>{link_cta}</code>, <code>{nama_miqans}</code>, <code>{program}</code>, <code>{nominal}</code>, <code>{jatuh_tempo}</code>, <code>{nomor_invoice}</code>, <code>{link_bayar}</code>.
                         </p>
@@ -339,7 +339,7 @@
                         <div>
                             <label class="block text-xs font-bold mb-1">Nama Blasting / Campaign *</label>
                             <input type="text" wire:model="campaignForm.title" required
-                                   placeholder="Misal: Pengingat SPP Batch 9 H-7"
+                                   placeholder="Misal: Pengingat Biaya Pendidikan Batch 9 H-7"
                                    class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs">
                         </div>
                         <div>
@@ -401,7 +401,7 @@
                         <div>
                             <label class="block text-xs font-bold mb-1">Judul Notifikasi *</label>
                             <input type="text" wire:model="campaignForm.message_title" required
-                                   placeholder="Misal: Halo {nama}, Pengingat SPP Bulan Ini"
+                                   placeholder="Misal: Halo {nama}, Pengingat Biaya Pendidikan Bulan Ini"
                                    class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs">
                         </div>
                         <div>
@@ -412,7 +412,7 @@
 
                         @if(($campaignForm['category'] ?? '') === 'spp_reminder')
                             <div>
-                                <label class="block text-xs font-bold mb-1">Nominal SPP / Harga (Rp) (Opsional)</label>
+                                <label class="block text-xs font-bold mb-1">Nominal Biaya Pendidikan / Harga (Rp) (Opsional)</label>
                                 <input type="number" min="0" step="1000" wire:model="campaignForm.spp_amount"
                                        placeholder="Misal: 250000 (Kosongkan untuk otomatis mengikuti invoice/produk peserta)"
                                        class="w-full rounded-xl border border-[#D4AF37]/40 bg-amber-50/40 dark:bg-[#041428] px-3.5 py-2 text-xs">
@@ -467,7 +467,7 @@
                                 <input type="checkbox" wire:model="campaignForm.send_admin_dm" class="rounded text-[#D4AF37]">
                                 <span class="text-[#061E3A] dark:text-[#F4D57B]">💬 Kirim juga sebagai Pesan Pribadi (DM Admin MIQA)</span>
                             </span>
-                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-300">Otomatis aktif untuk Pengingat SPP</span>
+                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-300">Otomatis aktif untuk Pengingat Biaya Pendidikan</span>
                         </label>
                     </div>
 

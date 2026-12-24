@@ -47,15 +47,15 @@ class ItemsRelationManager extends RelationManager
 
                 TextColumn::make('quantity')
                     ->label('Qty')
-                    ->numeric(),
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 0, ',', '.') : '0'),
 
                 TextColumn::make('unit_price')
                     ->label('Harga Satuan')
-                    ->money('IDR'),
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0'),
 
                 TextColumn::make('subtotal')
                     ->label('Subtotal')
-                    ->money('IDR'),
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0'),
             ]);
     }
 }

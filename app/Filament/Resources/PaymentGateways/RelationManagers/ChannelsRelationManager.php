@@ -133,7 +133,7 @@ class ChannelsRelationManager extends RelationManager
 
                 TextColumn::make('fee_flat')
                     ->label('Biaya Flat')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('fee_percent')

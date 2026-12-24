@@ -357,7 +357,7 @@ class CreatorProductResource extends Resource
 
                 TextColumn::make('price')
                     ->label('Harga')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('learning_sessions_count')

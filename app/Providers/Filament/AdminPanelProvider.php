@@ -38,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(fn (): string => app(SiteSettingService::class)->faviconUrl())
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/admin/theme.css')
-            ->login()
+            ->login(\App\Filament\Pages\Auth\AdminLogin::class)
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsibleNavigationGroups()
@@ -75,9 +75,18 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE,
-                fn (): string => Auth::check() && AdminDateFilter::shouldRenderHeaderPicker()
-                    ? Blade::render('<div class="inline-flex items-center me-1">@livewire(\'page-date-range-picker\', [\'pageKey\' => \App\Support\AdminDateFilter::resolvePageKey()])</div>')
-                    : ''
+                function (): string {
+                    if (! Auth::check() || ! AdminDateFilter::shouldRenderHeaderPicker()) {
+                        return '';
+                    }
+
+                    $pk = AdminDateFilter::resolvePageKey();
+
+                    return Blade::render(
+                        '<div wire:key="miqa-hdr-tools-{{ $pk }}" class="inline-flex items-center me-1">@livewire(\'page-date-range-picker\', [\'pageKey\' => $pk], key(\'miqa-drp-\' . $pk))</div>',
+                        ['pk' => $pk]
+                    );
+                }
             )
             ->plugins([
                 FilamentShieldPlugin::make()

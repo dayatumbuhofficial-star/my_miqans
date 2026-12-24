@@ -45,7 +45,7 @@ class MiqansBillingPageReminderWidget extends Widget
 
         if (! $enrollment) {
             Notification::make()
-                ->title('Belum ada program aktif untuk diterbitkan tagihan SPP.')
+                ->title('Belum ada program aktif untuk diterbitkan tagihan Biaya Pendidikan.')
                 ->warning()
                 ->send();
 
@@ -73,7 +73,7 @@ class MiqansBillingPageReminderWidget extends Widget
 
         if ($amount <= 0) {
             Notification::make()
-                ->title('Nominal SPP belum ditentukan untuk program ini. Hubungi Admin MIQA.')
+                ->title('Nominal Biaya Pendidikan belum ditentukan untuk program ini. Hubungi Admin MIQA.')
                 ->warning()
                 ->send();
 
@@ -150,11 +150,11 @@ class MiqansBillingPageReminderWidget extends Widget
 
         $title = $latestReminderCard['title']
             ?? ($primaryInvoice
-                ? "Tagihan SPP Bulan ke-{$primaryInvoice->month_number} — {$primaryInvoice->invoice_number}"
-                : 'Pengingat Pembayaran SPP Bulanan');
+                ? "Tagihan Biaya Pendidikan Bulan ke-{$primaryInvoice->month_number} — {$primaryInvoice->invoice_number}"
+                : 'Pengingat Pembayaran Biaya Pendidikan Bulanan');
 
         $subtitle = $latestReminderCard['body']
-            ?? 'Segera selesaikan tagihan SPP Anda agar akses belajar di kelas tetap lancar.';
+            ?? 'Segera selesaikan tagihan Biaya Pendidikan Anda agar akses belajar di kelas tetap lancar.';
 
         $programLabel = $primaryInvoice?->enrollment?->product?->name
             ?? $activeEnrollment?->product?->name

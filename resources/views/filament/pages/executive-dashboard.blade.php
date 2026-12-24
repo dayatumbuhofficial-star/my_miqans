@@ -99,7 +99,7 @@
                                 labels: this.revenueSourceData.labels,
                                 datasets: [
                                     { label: 'Omzet Order', data: this.revenueSourceData.orders, backgroundColor: '#D4AF37', borderRadius: 6 },
-                                    { label: 'Pemasukan SPP', data: this.revenueSourceData.spp, backgroundColor: '#061E3A', borderRadius: 6 }
+                                    { label: 'Pemasukan Biaya Pendidikan', data: this.revenueSourceData.spp, backgroundColor: '#061E3A', borderRadius: 6 }
                                 ]
                             },
                             options: {
@@ -289,9 +289,9 @@
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200/90 dark:border-white/10 p-4 shadow-sm">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pemasukan SPP Lunas</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Biaya Pendidikan Lunas</span>
                     <div class="mt-1.5 text-lg font-black text-sky-700 dark:text-sky-300">Rp {{ number_format($kpi['spp_revenue'], 0, ',', '.') }}</div>
-                    <div class="mt-1 text-[10px] text-slate-400">SPP bulanan terverifikasi</div>
+                    <div class="mt-1 text-[10px] text-slate-400">Biaya Pendidikan terverifikasi</div>
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200/90 dark:border-white/10 p-4 shadow-sm">
@@ -496,9 +496,9 @@
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Pemasukan SPP Lunas</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Pemasukan Biaya Pendidikan Lunas</span>
                     <div class="mt-2 text-2xl font-black text-[#061E3A] dark:text-white">Rp {{ number_format($kpi['spp_revenue'], 0, ',', '.') }}</div>
-                    <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-300">Tagihan SPP bulanan berstatus Lunas</div>
+                    <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-300">Tagihan Biaya Pendidikan bulanan berstatus Lunas</div>
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-emerald-200/80 dark:border-emerald-500/30 p-5 shadow-sm">
@@ -541,7 +541,7 @@
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-rose-200 dark:border-rose-500/30 p-5 shadow-sm">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-300">Tagihan SPP Belum Lunas</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-300">Biaya Pendidikan Belum Lunas</span>
                     <div class="mt-2 text-2xl font-black text-rose-700 dark:text-rose-300">{{ number_format($kpi['unpaid_spp_count'], 0, ',', '.') }} <span class="text-xs font-bold text-slate-400">Tagihan</span></div>
                     <div class="mt-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Nominal: Rp {{ number_format($kpi['unpaid_spp_amount'], 0, ',', '.') }}</div>
                 </div>
@@ -567,8 +567,8 @@
                 </div>
 
                 <div class="rounded-2xl bg-white dark:bg-[#061E3A] border border-slate-200/90 dark:border-white/10 p-6 shadow-sm">
-                    <h3 class="text-sm font-black text-[#061E3A] dark:text-white mb-1">📊 Grafik Sumber Pendapatan: Omzet Order vs Pemasukan SPP</h3>
-                    <p class="text-[11px] text-slate-400 mb-4">Kontribusi bulanan pembayaran order katalog vs tagihan SPP</p>
+                    <h3 class="text-sm font-black text-[#061E3A] dark:text-white mb-1">📊 Grafik Sumber Pendapatan: Omzet Order vs Biaya Pendidikan</h3>
+                    <p class="text-[11px] text-slate-400 mb-4">Kontribusi bulanan pembayaran order katalog vs Biaya Pendidikan</p>
                     <div class="h-64"><canvas x-ref="revenueSourceChart"></canvas></div>
                 </div>
             </section>
@@ -787,7 +787,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-black text-[#061E3A] dark:text-white">📅 Agenda Kalender Akademik Terdekat</h3>
-                            <p class="text-[11px] text-slate-400">3 jadwal akademik &amp; pengingat SPP mendatang</p>
+                            <p class="text-[11px] text-slate-400">3 jadwal akademik &amp; pengingat Biaya Pendidikan mendatang</p>
                         </div>
                         <a href="{{ url($adminPrefix . '/academic-calendar') }}" class="text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] hover:underline">Buka Kalender →</a>
                     </div>
@@ -814,7 +814,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-black text-[#061E3A] dark:text-white">🏆 Analitik Produk Terlaris &amp; Performa Layanan</h3>
-                        <p class="text-[11px] text-slate-400">Top 5 produk berdasarkan akumulasi omzet order &amp; pembayaran SPP</p>
+                        <p class="text-[11px] text-slate-400">Top 5 produk berdasarkan akumulasi omzet order &amp; Biaya Pendidikan</p>
                     </div>
                     <a href="{{ url($adminPrefix . '/products') }}" class="text-xs font-bold text-[#061E3A] dark:text-[#F4D57B] hover:underline">Katalog →</a>
                 </div>

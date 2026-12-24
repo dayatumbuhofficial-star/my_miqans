@@ -102,24 +102,43 @@
     display: none !important;
 }
 
+/* Compact Excel-style Inline Filter Bar (FiltersLayout::AboveContent) */
+.fi-body .fi-ta-filters-above-content-ctn {
+    background-color: #F8FAFC !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    padding: 0.75rem 1.25rem !important;
+}
+
+.fi-body .fi-ta-filters-above-content-ctn .fi-fo-field-wrp-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: #64748B !important;
+}
+
+.dark .fi-body .fi-ta-filters-above-content-ctn {
+    background-color: rgba(4, 20, 40, 0.72) !important;
+    border-bottom-color: rgba(212, 175, 55, 0.16) !important;
+}
+
 .fi-body .fi-ta-table thead,
 .fi-body .fi-ta-table thead tr {
-    background-color: #EEF2F7 !important;
-    border-bottom: 1px solid #E2E8F0 !important;
+    background-color: #f1f5f9 !important;
+    border-bottom: 1.5px solid #cbd5e1 !important;
 }
 
 .fi-body .fi-ta-header-cell {
-    background-color: #EEF2F7 !important;
-    padding-top: 0.8rem !important;
-    padding-bottom: 0.8rem !important;
+    background-color: #f1f5f9 !important;
+    padding: 0.65rem 0.85rem !important;
 }
 
 .fi-body .fi-ta-header-cell-label {
     font-size: 11px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    color: #334155 !important;
+    letter-spacing: 0.04em !important;
+    color: #061E3A !important;
 }
 
 .fi-body .fi-ta-table tbody tr,
@@ -128,14 +147,17 @@
     transition: background-color 0.16s ease !important;
 }
 
+.fi-body .fi-ta-table tbody tr:nth-child(even) {
+    background-color: #fafcff !important;
+}
+
 .fi-body .fi-ta-table tbody tr:hover,
 .fi-body .fi-ta-row:hover {
-    background-color: #F8FAFC !important;
+    background-color: #eff6ff !important;
 }
 
 .fi-body .fi-ta-cell {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
+    padding: 10px 12px !important;
     color: #0F172A !important;
 }
 
@@ -281,5 +303,28 @@
 
 .dark .fi-body .fi-ta-empty-state-icon-ctn .fi-icon {
     color: #F4D57B !important;
+}
+
+/* 6. Single Clean Chevron on Native & Filament <select> (Eliminates Double Arrow) */
+.fi-body select:not([multiple]):not([size]):not(.fi-hidden):not([hidden]),
+select.fi-select-input:not([multiple]):not([size]) {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-position: right 0.55rem center !important;
+    background-repeat: no-repeat !important;
+    background-size: 1.25rem 1.25rem !important;
+    padding-inline-end: 2.15rem !important;
+}
+
+.fi-body select::-ms-expand,
+select.fi-select-input::-ms-expand {
+    display: none !important;
+}
+
+.fi-input-wrp:has(> select),
+.fi-select-input:has(> select) {
+    background-image: none !important;
 }
 </style>

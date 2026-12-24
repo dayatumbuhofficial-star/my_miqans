@@ -1,6 +1,6 @@
 @extends('layouts.storefront')
 
-@section('title', 'Pembayaran Tagihan SPP #' . $invoice->invoice_number . ' — My MIQANS')
+@section('title', 'Pembayaran Tagihan Biaya Pendidikan #' . $invoice->invoice_number . ' — My MIQANS')
 
 @section('content')
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -14,7 +14,7 @@
             <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-200">
                 <div>
                     <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase {{ $invoice->status === 'overdue' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900' }}">
-                        Tagihan SPP Bulan ke-{{ $invoice->month_number }} ({{ strtoupper($invoice->status) }})
+                        Tagihan Biaya Pendidikan Bulan ke-{{ $invoice->month_number }} ({{ strtoupper($invoice->status) }})
                     </span>
                     <h1 class="text-2xl font-extrabold text-[#061E3A] mt-2">
                         Invoice #{{ $invoice->invoice_number }}
@@ -39,10 +39,10 @@
                 </div>
                 <div class="flex justify-between text-sm">
                     <span class="text-slate-600 font-medium">Periode Tagihan:</span>
-                    <span class="font-bold text-[#061E3A]">SPP Bulan ke-{{ $invoice->month_number }}</span>
+                    <span class="font-bold text-[#061E3A]">Biaya Pendidikan Bulan ke-{{ $invoice->month_number }}</span>
                 </div>
                 <div class="flex justify-between items-center pt-3 border-t border-slate-200">
-                    <span class="text-sm font-bold text-[#061E3A]">Total Nominal SPP:</span>
+                    <span class="text-sm font-bold text-[#061E3A]">Total Nominal Biaya Pendidikan:</span>
                     <span class="text-2xl font-extrabold text-[#061E3A]">
                         Rp {{ number_format((float) $invoice->amount, 0, ',', '.') }}
                     </span>
@@ -110,7 +110,7 @@
 
                 <button type="submit"
                         class="w-full py-4 px-6 rounded-2xl bg-miqa-gold-gradient text-[#041428] font-extrabold text-base shadow-lg hover:brightness-105 transition">
-                    Lanjutkan Pembayaran SPP →
+                    Lanjutkan Pembayaran Biaya Pendidikan →
                 </button>
             </form>
         </div>

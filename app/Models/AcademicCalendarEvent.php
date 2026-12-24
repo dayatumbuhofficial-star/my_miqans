@@ -12,7 +12,7 @@ class AcademicCalendarEvent extends Model
     use HasFactory;
 
     public const EVENT_TYPES = [
-        'spp_reminder' => 'Pengingat & Jatuh Tempo SPP (Otomatis In-App)',
+        'spp_reminder' => 'Pengingat & Jatuh Tempo Biaya Pendidikan (In-App)',
         'exam_uas' => 'Jadwal Ujian / UAS',
         'learning_session_extra' => 'Sesi Tambahan / Orientasi',
         'academic_holiday' => 'Hari Libur Akademik',

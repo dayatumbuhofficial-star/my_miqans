@@ -129,6 +129,21 @@ class MiqansNotificationService
     }
 
     /**
+     * Synchronously write a Filament Notification directly to the `notifications` table
+     * without queueing (instant bell notification in localhost & shared hosting).
+     */
+    protected function dispatchInstantDatabaseNotification(User $user, FilamentNotification $notification): bool
+    {
+        if (! Schema::hasTable('notifications')) {
+            return false;
+        }
+
+        $user->notifyNow($notification->toDatabase(), ['database']);
+
+        return true;
+    }
+
+    /**
      * Post a private DM message from Admin MIQA into a MIQANS user's personal DM room.
      *
      * @param  array<string, mixed>|null  $cardPayload
@@ -229,42 +244,44 @@ class MiqansNotificationService
             $batchName = $invoice->enrollment?->batch?->name ? " ({$invoice->enrollment->batch->name})" : '';
             $payUrl = $actionUrl ?: route('billing.pay', $invoice);
 
-            $title = $cleanCustomTitle ?: "Pengingat Tagihan SPP — {$invoice->invoice_number}";
-            $notifBody = $cleanCustomBody ?: "Tagihan SPP Bulan ke-{$invoice->month_number} ({$program}{$batchName}) sebesar {$nominal} jatuh tempo pada {$dueDate}.";
+            $title = $cleanCustomTitle ?: "Pengingat Tagihan Biaya Pendidikan — {$invoice->invoice_number}";
+            $notifBody = $cleanCustomBody ?: "Tagihan Biaya Pendidikan Bulan ke-{$invoice->month_number} ({$program}{$batchName}) sebesar {$nominal} jatuh tempo pada {$dueDate}.";
 
-            $dmText = "{$title}\n{$notifBody}\nProgram: {$program}{$batchName} • SPP Bulan ke-{$invoice->month_number} • {$nominal} • Jatuh Tempo: {$dueDate} • {$billingListUrl}";
+            $dmText = "{$title}\n{$notifBody}\nProgram: {$program}{$batchName} • Biaya Pendidikan Bulan ke-{$invoice->month_number} • {$nominal} • Jatuh Tempo: {$dueDate} • {$billingListUrl}";
 
             $cardPayload = [
                 'type' => 'spp_reminder',
-                'badge' => 'PENGINGAT SPP',
+                'badge' => 'PENGINGAT BIAYA PENDIDIKAN',
                 'title' => $title,
                 'body' => $notifBody,
                 'program' => "{$program}{$batchName}",
                 'month_number' => $invoice->month_number,
                 'invoice_number' => $invoice->invoice_number,
                 'amount' => $resolvedAmount > 0 ? $resolvedAmount : null,
+                'amount_label' => 'Nominal Biaya Pendidikan',
                 'due_date' => $dueDate,
-                'cta_label' => '💳 Bayar SPP Sekarang',
+                'cta_label' => 'Bayar Biaya Pendidikan',
                 'cta_url' => $payUrl,
                 'campaign_recipient_id' => $campaignRecipientId,
             ];
         } else {
             $payUrl = $actionUrl ?: $billingListUrl;
-            $title = $cleanCustomTitle ?: 'Pengingat Tagihan SPP Bulanan';
-            $notifBody = $cleanCustomBody ?: "Assalamu'alaikum {$miqansUser->name}, mohon cek dan selesaikan tagihan SPP Anda agar akses belajar tetap lancar.";
+            $title = $cleanCustomTitle ?: 'Pengingat Tagihan Biaya Pendidikan Bulanan';
+            $notifBody = $cleanCustomBody ?: "Assalamu'alaikum {$miqansUser->name}, mohon cek dan selesaikan tagihan Biaya Pendidikan Anda agar akses belajar tetap lancar.";
             $dmText = "{$title}\n{$notifBody}\n{$billingListUrl}";
 
             $cardPayload = [
                 'type' => 'spp_reminder',
-                'badge' => 'PENGINGAT SPP',
+                'badge' => 'PENGINGAT BIAYA PENDIDIKAN',
                 'title' => $title,
                 'body' => $notifBody,
                 'program' => null,
                 'month_number' => null,
                 'invoice_number' => null,
                 'amount' => $resolvedAmount > 0 ? $resolvedAmount : null,
+                'amount_label' => 'Nominal Biaya Pendidikan',
                 'due_date' => null,
-                'cta_label' => '💳 Bayar SPP Sekarang',
+                'cta_label' => 'Bayar Biaya Pendidikan',
                 'cta_url' => $payUrl,
                 'campaign_recipient_id' => $campaignRecipientId,
             ];
@@ -273,8 +290,8 @@ class MiqansNotificationService
         $dmMessage = $this->sendAdminDmMessage($miqansUser, $dmText, $sender, $cardPayload);
         $dmGroup = $dmMessage->group;
 
-        $databaseSent = false;
-        if (Schema::hasTable('notifications')) {
+        $databaseSent = $this->dispatchInstantDatabaseNotification(
+            $miqansUser,
             FilamentNotification::make()
                 ->title($title)
                 ->body($notifBody)
@@ -285,10 +302,7 @@ class MiqansNotificationService
                         ->url($payUrl)
                         ->markAsRead(),
                 ])
-                ->sendToDatabase($miqansUser);
-
-            $databaseSent = true;
-        }
+        );
 
         return [
             'dm_group' => $dmGroup,
@@ -302,10 +316,6 @@ class MiqansNotificationService
      */
     public function notifyOrderCreated(Order $order): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $order->loadMissing(['user', 'items.product', 'latestPaymentTransaction']);
         $user = $order->user;
         if (! $user) {
@@ -316,19 +326,40 @@ class MiqansNotificationService
         $productNames = $order->items->map(fn ($i) => $i->product?->name)->filter()->implode(', ') ?: 'Produk MIQA';
         $payUrl = $order->latestPaymentTransaction?->payment_url ?: url('/miqans/orders');
 
-        FilamentNotification::make()
-            ->title("Pesanan #{$order->order_number} Berhasil Dibuat")
-            ->body("Total tagihan {$nominal} untuk {$productNames}. Segera selesaikan pembayaran Anda.")
-            ->info()
-            ->actions([
-                FilamentNotificationAction::make('complete_payment')
-                    ->label('Selesaikan Pembayaran')
-                    ->url($payUrl)
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
+        $title = "Pesanan #{$order->order_number} Berhasil Dibuat";
+        $dmBody = "Produk: {$productNames}\nTotal Tagihan: {$nominal}\nStatus: Menunggu Pembayaran\nSilakan selesaikan pembayaran melalui tautan resmi berikut: {$payUrl}";
 
-        return true;
+        if (Schema::hasTable('community_groups') && Schema::hasColumn('community_groups', 'direct_user_id')) {
+            $this->sendAdminDmMessage(
+                miqansUser: $user,
+                body: "{$title}\n{$dmBody}",
+                cardPayload: [
+                    'type' => 'order_created',
+                    'badge' => 'PESANAN BARU',
+                    'invoice_number' => $order->order_number,
+                    'title' => $title,
+                    'body' => "Produk: {$productNames}\nStatus: Menunggu Pembayaran\nSegera selesaikan pembayaran agar pesanan Anda langsung diproses.",
+                    'amount' => (float) $order->grand_total,
+                    'amount_label' => 'Total Tagihan',
+                    'cta_label' => 'Selesaikan Pembayaran',
+                    'cta_url' => $payUrl,
+                ]
+            );
+        }
+
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title($title)
+                ->body("Total tagihan {$nominal} untuk {$productNames}. Segera selesaikan pembayaran Anda.")
+                ->info()
+                ->actions([
+                    FilamentNotificationAction::make('complete_payment')
+                        ->label('Selesaikan Pembayaran')
+                        ->url($payUrl)
+                        ->markAsRead(),
+                ])
+        );
     }
 
     /**
@@ -336,59 +367,75 @@ class MiqansNotificationService
      */
     public function notifyPaymentProofUploaded(Order $order): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
-        $order->loadMissing('user');
+        $order->loadMissing(['user', 'items.product']);
         $user = $order->user;
         if (! $user) {
             return false;
         }
 
-        FilamentNotification::make()
-            ->title("Bukti Pembayaran #{$order->order_number} Diterima")
-            ->body('Bukti transfer Anda telah diterima — Menunggu Verifikasi Finance MIQA.')
-            ->warning()
-            ->actions([
-                FilamentNotificationAction::make('view_order')
-                    ->label('Lihat Status Pesanan')
-                    ->url(url('/miqans/orders'))
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
+        $nominal = 'Rp ' . number_format((float) $order->grand_total, 0, ',', '.');
+        $productNames = $order->items->map(fn ($i) => $i->product?->name)->filter()->implode(', ') ?: 'Produk MIQA';
+        $ordersUrl = url('/miqans/orders');
+        $title = "Bukti Pembayaran #{$order->order_number} Diterima";
+        $dmBody = "Produk: {$productNames}\nNominal: {$nominal}\nStatus: Menunggu Verifikasi Tim Finance MIQA\nPantau status pesanan Anda di: {$ordersUrl}";
 
-        return true;
+        if (Schema::hasTable('community_groups') && Schema::hasColumn('community_groups', 'direct_user_id')) {
+            $this->sendAdminDmMessage(
+                miqansUser: $user,
+                body: "{$title}\n{$dmBody}",
+                cardPayload: [
+                    'type' => 'payment_proof_uploaded',
+                    'badge' => 'MENUNGGU VERIFIKASI',
+                    'invoice_number' => $order->order_number,
+                    'title' => $title,
+                    'body' => "Produk: {$productNames}\nStatus: Menunggu Verifikasi Tim Finance MIQA\nBukti transfer Anda telah kami terima dan sedang diverifikasi.",
+                    'amount' => (float) $order->grand_total,
+                    'amount_label' => 'Nominal Pembayaran',
+                    'cta_label' => 'Lihat Status Pesanan',
+                    'cta_url' => $ordersUrl,
+                ]
+            );
+        }
+
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title($title)
+                ->body('Bukti transfer Anda telah diterima — Menunggu Verifikasi Finance MIQA.')
+                ->warning()
+                ->actions([
+                    FilamentNotificationAction::make('view_order')
+                        ->label('Lihat Status Pesanan')
+                        ->url($ordersUrl)
+                        ->markAsRead(),
+                ])
+        );
     }
 
     /**
-     * Event 2b: Manual / QRIS Payment Proof Uploaded for a BillingInvoice (SPP).
+     * Event 2b: Manual / QRIS Payment Proof Uploaded for a BillingInvoice (Biaya Pendidikan).
      */
     public function notifyBillingProofUploaded(BillingInvoice $invoice): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $invoice->loadMissing('user');
         $user = $invoice->user;
         if (! $user) {
             return false;
         }
 
-        FilamentNotification::make()
-            ->title("Bukti Pembayaran SPP #{$invoice->invoice_number} Diterima")
-            ->body("Bukti pembayaran SPP Bulan ke-{$invoice->month_number} Anda sedang menunggu verifikasi Tim Finance MIQA.")
-            ->warning()
-            ->actions([
-                FilamentNotificationAction::make('view_spp')
-                    ->label('Lihat Tagihan SPP')
-                    ->url(url('/miqans/billing-invoices'))
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
-
-        return true;
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title("Bukti Pembayaran Biaya Pendidikan #{$invoice->invoice_number} Diterima")
+                ->body("Bukti pembayaran Biaya Pendidikan Bulan ke-{$invoice->month_number} Anda sedang menunggu verifikasi Tim Finance MIQA.")
+                ->warning()
+                ->actions([
+                    FilamentNotificationAction::make('view_spp')
+                        ->label('Lihat Tagihan Biaya Pendidikan')
+                        ->url(url('/miqans/billing-invoices'))
+                        ->markAsRead(),
+                ])
+        );
     }
 
     /**
@@ -396,46 +443,71 @@ class MiqansNotificationService
      */
     public function notifyOrderPaid(Order $order): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $order->loadMissing(['user', 'items.product']);
         $user = $order->user;
         if (! $user) {
             return false;
         }
 
+        $nominal = 'Rp ' . number_format((float) $order->grand_total, 0, ',', '.');
         $productNames = $order->items->map(fn ($i) => $i->product?->name)->filter()->implode(', ') ?: 'Program MIQA';
-        $invoiceUrl = route('orders.invoice', $order);
+        $hasLearningItem = $order->items->contains(fn ($i) => in_array($i->product?->type, ['batch_class', 'short_class', 'digital_product'], true));
+        $accessUrl = $hasLearningItem ? url('/miqans/enrollments') : url('/miqans/orders');
+        $accessLabel = $hasLearningItem ? 'Buka Kelas & Materi' : 'Lihat Pesanan Saya';
+        $invoiceViewUrl = route('orders.invoice.view', $order);
+        $invoicePdfUrl = route('orders.invoice', $order);
 
-        FilamentNotification::make()
-            ->title("Pembayaran #{$order->order_number} LUNAS!")
-            ->body("Pembayaran untuk {$productNames} telah terverifikasi lunas. Akses kelas dan Invoice Digital kini tersedia.")
-            ->success()
-            ->actions([
-                FilamentNotificationAction::make('open_classes')
-                    ->label('Buka Kelas')
-                    ->url(url('/miqans/enrollments'))
-                    ->markAsRead(),
-                FilamentNotificationAction::make('view_invoice')
-                    ->label('Lihat Invoice Digital')
-                    ->url($invoiceUrl),
-            ])
-            ->sendToDatabase($user);
+        $title = "Pembayaran #{$order->order_number} LUNAS";
 
-        return true;
+        if (Schema::hasTable('community_groups') && Schema::hasColumn('community_groups', 'direct_user_id')) {
+            $dmGroup = $this->getOrCreateAdminDmGroup($user);
+            $alreadySentPaidDm = CommunityMessage::where('community_group_id', $dmGroup->id)
+                ->where('body', 'like', "%Pembayaran #{$order->order_number} LUNAS%")
+                ->exists();
+
+            if (! $alreadySentPaidDm) {
+                $dmBody = "Produk: {$productNames}\nTotal Lunas: {$nominal}\nStatus: Lunas (Paid)\nAkses Portal: {$accessUrl}\nInvoice Digital: {$invoiceViewUrl}";
+                $this->sendAdminDmMessage(
+                    miqansUser: $user,
+                    body: "{$title}\n{$dmBody}",
+                    cardPayload: [
+                        'type' => 'order_paid',
+                        'badge' => 'PEMBAYARAN LUNAS',
+                        'invoice_number' => $order->order_number,
+                        'title' => $title,
+                        'body' => "Produk: {$productNames}\nStatus: Terverifikasi Lunas\nInvoice Digital resmi telah terbit ({$invoiceViewUrl}) dan akses Anda kini telah aktif.",
+                        'amount' => (float) $order->grand_total,
+                        'amount_label' => 'Total Lunas',
+                        'cta_label' => $accessLabel,
+                        'cta_url' => $accessUrl,
+                    ]
+                );
+            }
+        }
+
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title($title)
+                ->body("Pembayaran untuk {$productNames} ({$nominal}) telah terverifikasi lunas. Akses kelas dan Invoice Digital kini tersedia.")
+                ->success()
+                ->actions([
+                    FilamentNotificationAction::make('open_classes')
+                        ->label($accessLabel)
+                        ->url($accessUrl)
+                        ->markAsRead(),
+                    FilamentNotificationAction::make('view_invoice')
+                        ->label('Lihat Invoice Digital')
+                        ->url($invoicePdfUrl),
+                ])
+        );
     }
 
     /**
-     * Event 4: New SPP BillingInvoice Issued.
+     * Event 4: New Biaya Pendidikan BillingInvoice Issued.
      */
     public function notifyBillingInvoiceCreated(BillingInvoice $invoice): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $invoice->loadMissing(['user', 'enrollment.product']);
         $user = $invoice->user;
         if (! $user) {
@@ -446,30 +518,26 @@ class MiqansNotificationService
         $dueDate = $invoice->due_date?->format('d M Y') ?? '-';
         $program = $invoice->enrollment?->product?->name ?? 'Program Intensive MIQA';
 
-        FilamentNotification::make()
-            ->title("Tagihan SPP Bulan ke-{$invoice->month_number} Terbit")
-            ->body("Tagihan SPP {$program} sebesar {$nominal} jatuh tempo pada {$dueDate} (Invoice #{$invoice->invoice_number}).")
-            ->warning()
-            ->actions([
-                FilamentNotificationAction::make('pay_spp')
-                    ->label('Bayar SPP')
-                    ->url(route('billing.pay', $invoice))
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
-
-        return true;
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title("Tagihan Biaya Pendidikan Bulan ke-{$invoice->month_number} Terbit")
+                ->body("Tagihan Biaya Pendidikan {$program} sebesar {$nominal} jatuh tempo pada {$dueDate} (Invoice #{$invoice->invoice_number}).")
+                ->warning()
+                ->actions([
+                    FilamentNotificationAction::make('pay_spp')
+                        ->label('Bayar Biaya Pendidikan')
+                        ->url(route('billing.pay', $invoice))
+                        ->markAsRead(),
+                ])
+        );
     }
 
     /**
-     * Event 5: SPP BillingInvoice Paid / Verified.
+     * Event 5: Biaya Pendidikan BillingInvoice Paid / Verified.
      */
     public function notifyBillingInvoicePaid(BillingInvoice $invoice): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $invoice->loadMissing(['user', 'enrollment.product']);
         $user = $invoice->user;
         if (! $user) {
@@ -479,19 +547,19 @@ class MiqansNotificationService
         $nominal = 'Rp ' . number_format((float) $invoice->amount, 0, ',', '.');
         $program = $invoice->enrollment?->product?->name ?? 'Program Intensive MIQA';
 
-        FilamentNotification::make()
-            ->title("Pembayaran SPP Bulan ke-{$invoice->month_number} Lunas — Terima Kasih!")
-            ->body("Pembayaran SPP {$program} sebesar {$nominal} (Invoice #{$invoice->invoice_number}) telah terverifikasi LUNAS.")
-            ->success()
-            ->actions([
-                FilamentNotificationAction::make('view_spp_history')
-                    ->label('Lihat Riwayat SPP')
-                    ->url(url('/miqans/billing-invoices'))
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
-
-        return true;
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title("Pembayaran Biaya Pendidikan Bulan ke-{$invoice->month_number} Lunas — Terima Kasih!")
+                ->body("Pembayaran Biaya Pendidikan {$program} sebesar {$nominal} (Invoice #{$invoice->invoice_number}) telah terverifikasi LUNAS.")
+                ->success()
+                ->actions([
+                    FilamentNotificationAction::make('view_spp_history')
+                        ->label('Lihat Riwayat Biaya Pendidikan')
+                        ->url(url('/miqans/billing-invoices'))
+                        ->markAsRead(),
+                ])
+        );
     }
 
     /**
@@ -499,10 +567,6 @@ class MiqansNotificationService
      */
     public function notifyOrderShipped(Order $order): bool
     {
-        if (! Schema::hasTable('notifications')) {
-            return false;
-        }
-
         $order->loadMissing('user');
         $user = $order->user;
         if (! $user) {
@@ -512,18 +576,18 @@ class MiqansNotificationService
         $courier = filled($order->courier) ? $order->courier : 'Ekspedisi MIQA';
         $resi = filled($order->tracking_number) ? $order->tracking_number : '-';
 
-        FilamentNotification::make()
-            ->title("Pesanan #{$order->order_number} Sedang Dikirim")
-            ->body("Pesanan merchandise Anda telah dikirim via {$courier}. Nomor Resi: {$resi}.")
-            ->info()
-            ->actions([
-                FilamentNotificationAction::make('track_order')
-                    ->label('Lihat Detail Pengiriman')
-                    ->url(url('/miqans/orders'))
-                    ->markAsRead(),
-            ])
-            ->sendToDatabase($user);
-
-        return true;
+        return $this->dispatchInstantDatabaseNotification(
+            $user,
+            FilamentNotification::make()
+                ->title("Pesanan #{$order->order_number} Sedang Dikirim")
+                ->body("Pesanan merchandise Anda telah dikirim via {$courier}. Nomor Resi: {$resi}.")
+                ->info()
+                ->actions([
+                    FilamentNotificationAction::make('track_order')
+                        ->label('Lihat Detail Pengiriman')
+                        ->url(url('/miqans/orders'))
+                        ->markAsRead(),
+                ])
+        );
     }
 }

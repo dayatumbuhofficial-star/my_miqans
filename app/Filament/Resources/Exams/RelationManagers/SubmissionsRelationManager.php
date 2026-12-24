@@ -71,7 +71,7 @@ class SubmissionsRelationManager extends RelationManager
 
                 TextColumn::make('auto_score')
                     ->label('Skor Kuis Otomatis')
-                    ->numeric(decimalPlaces: 2)
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 2, ',', '.') : '-')
                     ->placeholder('-')
                     ->badge()
                     ->color('primary'),

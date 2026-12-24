@@ -221,7 +221,7 @@ class PushCampaignService
                                     ->markAsRead(),
                             ]);
 
-                            $notif->sendToDatabase($target['user']);
+                            $target['user']->notifyNow($notif->toDatabase(), ['database']);
 
                             if ($sendAdminDm) {
                                 $cleanTitle = trim(str_replace('*', '', $personalizedTitle));
@@ -273,7 +273,7 @@ class PushCampaignService
                     $cleanBody = trim(str_replace('*', '', $personalizedBody));
                     $cardPayload = [
                         'type' => $campaign->category,
-                        'badge' => $campaign->category === 'spp_reminder' ? 'PENGINGAT SPP' : 'INFO RESMI MIQA',
+                        'badge' => $campaign->category === 'spp_reminder' ? 'PENGINGAT BIAYA PENDIDIKAN' : 'INFO RESMI MIQA',
                         'title' => $cleanTitle,
                         'body' => $cleanBody,
                         'amount' => $overrideSppAmount && $overrideSppAmount > 0 ? $overrideSppAmount : null,

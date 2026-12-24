@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\AcademicCalendarEvent;
 use App\Models\AffiliateCommission;
 use App\Models\AffiliatePayout;
+use App\Models\AffiliateProfile;
 use App\Models\AlumniProfile;
 use App\Models\Attendance;
 use App\Models\BillingInvoice;
@@ -271,11 +272,13 @@ class Dashboard extends BaseDashboard
                 ->sum('commission_amount')
             : 0.0;
 
-        $totalLeads = Schema::hasTable('leads')
+        $formLeadsTotal = Schema::hasTable('leads')
             ? Lead::when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
                 ->count()
             : 0;
+
+        $totalLeads = $formLeadsTotal + $totalOrdersCreated;
 
         $newLeadsCount = Schema::hasTable('leads')
             ? Lead::where('status', 'new')
@@ -419,36 +422,90 @@ class Dashboard extends BaseDashboard
         // ANALITIK BARU A: PERFORMA CHANNEL MARKETING (TOP -> TERENDAH)
         // =====================================================================
         $channelMap = [];
-        $normalizeChannel = static function (?string $raw): string {
-            $val = trim((string) $raw);
-            if ($val === '') {
-                return 'Direct / Organik';
+        $profileChannelById = [];
+        $profileChannelByCode = [];
+        if (Schema::hasTable('affiliate_profiles')) {
+            foreach (AffiliateProfile::all(['id', 'referral_code', 'channel_type']) as $ap) {
+                $profileChannelById[(int) $ap->id] = (string) $ap->channel_type;
+                if (filled($ap->referral_code)) {
+                    $profileChannelByCode[strtoupper(trim((string) $ap->referral_code))] = (string) $ap->channel_type;
+                }
             }
+        }
 
-            $lower = strtolower($val);
-            $aliases = [
-                'ig' => 'Instagram',
-                'instagram' => 'Instagram',
-                'tiktok' => 'TikTok',
-                'tt' => 'TikTok',
-                'meta' => 'Meta Ads',
+        $mapChannelTypeToLabel = static function (string $channelType): string {
+            return match ($channelType) {
                 'meta_ads' => 'Meta Ads',
-                'fb' => 'Facebook',
-                'facebook' => 'Facebook',
-                'wa' => 'WhatsApp',
-                'whatsapp' => 'WhatsApp',
-                'google' => 'Google',
-                'youtube' => 'YouTube',
-                'yt' => 'YouTube',
-                'affiliate' => 'Affiliate',
-                'direct' => 'Direct / Organik',
-            ];
+                'google_ads' => 'Google Ads',
+                'tiktok_ads' => 'TikTok Ads',
+                'snackvideo_ads' => 'SnackVideo Ads',
+                'seo' => 'SEO / Organik Web',
+                'sosmed' => 'Sosial Media Organik',
+                'crm_blasting' => 'CRM Blasting',
+                'email_marketing' => 'Email Marketing',
+                'user_affiliate', 'kol_manual' => 'Affiliate Publik / KOL',
+                default => ucwords(str_replace(['_', '-'], ' ', $channelType)),
+            };
+        };
 
-            if (isset($aliases[$lower])) {
-                return $aliases[$lower];
+        $resolveChannelName = static function (
+            ?int $affiliateProfileId,
+            ?string $referralCode,
+            ?int $referredByUserId,
+            ?string $utmSource,
+            ?string $utmMedium = null
+        ) use ($profileChannelById, $profileChannelByCode, $mapChannelTypeToLabel): string {
+            if ($affiliateProfileId && isset($profileChannelById[$affiliateProfileId])) {
+                return $mapChannelTypeToLabel($profileChannelById[$affiliateProfileId]);
             }
 
-            return ucwords(str_replace(['_', '-'], ' ', $val));
+            if (filled($referralCode)) {
+                $upperCode = strtoupper(trim((string) $referralCode));
+                if (isset($profileChannelByCode[$upperCode])) {
+                    return $mapChannelTypeToLabel($profileChannelByCode[$upperCode]);
+                }
+            }
+
+            $src = strtolower(trim((string) $utmSource));
+            $med = strtolower(trim((string) $utmMedium));
+
+            if ($src !== '') {
+                if (in_array($src, ['meta', 'meta_ads', 'fb', 'facebook', 'ig', 'instagram'], true)) {
+                    return in_array($med, ['organic', 'social'], true) ? 'Sosial Media Organik' : 'Meta Ads';
+                }
+                if (in_array($src, ['google', 'google_ads', 'adwords', 'gads'], true)) {
+                    return $med === 'organic' ? 'SEO / Organik Web' : 'Google Ads';
+                }
+                if (in_array($src, ['tiktok', 'tiktok_ads', 'tt'], true)) {
+                    return 'TikTok Ads';
+                }
+                if (in_array($src, ['snackvideo', 'snackvideo_ads', 'snack'], true)) {
+                    return 'SnackVideo Ads';
+                }
+                if (in_array($src, ['seo', 'organic'], true)) {
+                    return 'SEO / Organik Web';
+                }
+                if (in_array($src, ['sosmed', 'social'], true)) {
+                    return 'Sosial Media Organik';
+                }
+                if (in_array($src, ['crm', 'crm_blasting', 'crm_wa', 'wa', 'whatsapp'], true)) {
+                    return 'CRM Blasting';
+                }
+                if (in_array($src, ['email', 'email_marketing', 'newsletter'], true)) {
+                    return 'Email Marketing';
+                }
+                if (in_array($src, ['affiliate', 'kol', 'kol_manual', 'influencer'], true)) {
+                    return 'Affiliate Publik / KOL';
+                }
+
+                return ucwords(str_replace(['_', '-'], ' ', trim((string) $utmSource)));
+            }
+
+            if ($referredByUserId || filled($referralCode)) {
+                return 'Affiliate Publik / KOL';
+            }
+
+            return 'Direct / Tanpa Channel';
         };
 
         $ensureChannel = static function (string $name) use (&$channelMap): void {
@@ -463,30 +520,77 @@ class Dashboard extends BaseDashboard
             }
         };
 
-        $paidOrdersForChannel = (clone $paidOrdersQuery)->get(['id', 'utm_source', 'referred_by_user_id', 'referral_code', 'grand_total']);
+        $hasOrderProfileCol = Schema::hasColumn('orders', 'affiliate_profile_id');
+        $orderCols = array_values(array_filter([
+            'id',
+            'utm_source',
+            'utm_medium',
+            'referred_by_user_id',
+            'referral_code',
+            'grand_total',
+            $hasOrderProfileCol ? 'affiliate_profile_id' : null,
+        ]));
+
+        // Seluruh Order dibuat pada periode dihitung sebagai Leads Masuk per channel
+        $createdOrdersForChannel = Order::query()
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->get($orderCols);
+
+        foreach ($createdOrdersForChannel as $ord) {
+            $ch = $resolveChannelName(
+                $hasOrderProfileCol ? ($ord->affiliate_profile_id ? (int) $ord->affiliate_profile_id : null) : null,
+                $ord->referral_code,
+                $ord->referred_by_user_id ? (int) $ord->referred_by_user_id : null,
+                $ord->utm_source,
+                $ord->utm_medium ?? null
+            );
+            $ensureChannel($ch);
+            $channelMap[$ch]['leads']++;
+        }
+
+        // Order Lunas pada periode dihitung ke Jumlah Order Lunas & Omzet Lunas (Rp)
+        $paidOrdersForChannel = (clone $paidOrdersQuery)->get($orderCols);
         foreach ($paidOrdersForChannel as $ord) {
-            if (filled($ord->utm_source)) {
-                $ch = $normalizeChannel($ord->utm_source);
-            } elseif (filled($ord->referred_by_user_id) || filled($ord->referral_code)) {
-                $ch = 'Affiliate';
-            } else {
-                $ch = 'Direct / Organik';
-            }
+            $ch = $resolveChannelName(
+                $hasOrderProfileCol ? ($ord->affiliate_profile_id ? (int) $ord->affiliate_profile_id : null) : null,
+                $ord->referral_code,
+                $ord->referred_by_user_id ? (int) $ord->referred_by_user_id : null,
+                $ord->utm_source,
+                $ord->utm_medium ?? null
+            );
             $ensureChannel($ch);
             $channelMap[$ch]['orders']++;
             $channelMap[$ch]['revenue'] += (float) $ord->grand_total;
         }
 
+        // Tabel leads digabungkan ke Leads Masuk per channel
         if (Schema::hasTable('leads')) {
+            $hasLeadProfileCol = Schema::hasColumn('leads', 'affiliate_profile_id');
+            $hasLeadRefCol = Schema::hasColumn('leads', 'referral_code');
+            $hasLeadMediumCol = Schema::hasColumn('leads', 'utm_medium');
+
+            $leadCols = array_values(array_filter([
+                'id',
+                'utm_source',
+                $hasLeadMediumCol ? 'utm_medium' : null,
+                $hasLeadProfileCol ? 'affiliate_profile_id' : null,
+                $hasLeadRefCol ? 'referral_code' : null,
+            ]));
+
             $leadsForChannel = Lead::query()
                 ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
                 ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
-                ->get(['id', 'utm_source', 'source_page_title']);
+                ->get($leadCols);
 
             foreach ($leadsForChannel as $ld) {
-                $ch = filled($ld->utm_source)
-                    ? $normalizeChannel($ld->utm_source)
-                    : (filled($ld->source_page_title) ? trim((string) $ld->source_page_title) : 'Direct / Organik');
+                $ch = $resolveChannelName(
+                    $hasLeadProfileCol && $ld->affiliate_profile_id ? (int) $ld->affiliate_profile_id : null,
+                    $hasLeadRefCol ? $ld->referral_code : null,
+                    null,
+                    $ld->utm_source,
+                    $hasLeadMediumCol ? $ld->utm_medium : null
+                );
                 $ensureChannel($ch);
                 $channelMap[$ch]['leads']++;
             }
@@ -496,6 +600,7 @@ class Dashboard extends BaseDashboard
         $totalChannelActivity = collect($channelMap)->sum(fn (array $c): int => $c['orders'] + $c['leads']);
 
         $marketingChannels = collect($channelMap)
+            ->filter(fn (array $c): bool => ($c['leads'] + $c['orders']) >= 1)
             ->map(function (array $c) use ($totalChannelRevenue, $totalChannelActivity): array {
                 $c['share_pct'] = $totalChannelRevenue > 0
                     ? round(($c['revenue'] / $totalChannelRevenue) * 100, 1)

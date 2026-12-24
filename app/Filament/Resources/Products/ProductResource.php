@@ -7,7 +7,6 @@ use App\Filament\Concerns\AppliesGlobalDateFilter;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Resources\Products\RelationManagers\BatchesRelationManager;
 use App\Filament\Resources\Products\RelationManagers\ExamsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\LearningSessionsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\VariantsRelationManager;
@@ -39,13 +38,23 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use UnitEnum;
 
 class ProductResource extends Resource
 {
-    use AppliesGlobalDateFilter;
+    use AppliesGlobalDateFilter {
+        getEloquentQuery as protected applyDateFilterEloquentQuery;
+    }
+
     protected static ?string $model = Product::class;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return static::applyDateFilterEloquentQuery()
+            ->where('type', '!=', 'batch_class');
+    }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 
@@ -66,7 +75,7 @@ class ProductResource extends Resource
         return $schema
             ->components([
                 Section::make('Informasi Utama Produk')
-                    ->description('Kelola 4 Induk Produk MIQANS: Kelas Full Stack, Short Class, Produk Digital, dan Produk Fisik.')
+                    ->description('Kelola Produk Retail MIQANS: Short Class, Produk Digital, dan Produk Fisik. (Program Intensive Class dikelola terpusat di Akademik & LMS → Intensive Class).')
                     ->schema([
                         TextInput::make('name')
                             ->label('Nama Produk')
@@ -83,8 +92,8 @@ class ProductResource extends Resource
 
                         Select::make('type')
                             ->label('Induk Produk')
-                            ->options(Product::parentTypeOptions())
-                            ->default('batch_class')
+                            ->options(Product::retailTypeOptions())
+                            ->default('short_class')
                             ->required()
                             ->live()
                             ->afterStateUpdated(fn (Set $set): mixed => $set('product_category_id', null)),
@@ -165,8 +174,8 @@ class ProductResource extends Resource
                     ->columns(2)
                     ->columnSpanFull(),
 
-                Section::make('Durasi Program & Opsi Pembayaran (Lunas / Cicilan SPP)')
-                    ->description('Atur durasi program (bulan) serta fleksibilitas pembayaran Lunas Sekaligus dan/atau Cicilan SPP Bulanan untuk Kelas Full Stack maupun Short Class.')
+                Section::make('Durasi Program & Opsi Pembayaran (Lunas / Biaya Pendidikan)')
+                    ->description('Atur durasi program (bulan) serta fleksibilitas pembayaran Lunas Sekaligus dan/atau Biaya Pendidikan Bulanan.')
                     ->visible(fn (Get $get): bool => in_array($get('type'), ['batch_class', 'short_class'], true))
                     ->schema([
                         TextInput::make('duration_months')
@@ -182,7 +191,7 @@ class ProductResource extends Resource
                             ->default(true),
 
                         Toggle::make('allow_installment')
-                            ->label('Izinkan Opsi Cicilan / SPP Bulanan')
+                            ->label('Izinkan Opsi Cicilan / Biaya Pendidikan Bulanan')
                             ->default(false)
                             ->live()
                             ->afterStateUpdated(function (Set $set, $state): void {
@@ -190,7 +199,7 @@ class ProductResource extends Resource
                             }),
 
                         Toggle::make('has_monthly_billing')
-                            ->label('Aktifkan Jadwal Tagihan SPP Bulanan')
+                            ->label('Aktifkan Jadwal Tagihan Biaya Pendidikan Bulanan')
                             ->default(false)
                             ->live()
                             ->afterStateUpdated(function (Set $set, $state): void {
@@ -200,14 +209,14 @@ class ProductResource extends Resource
                             }),
 
                         TextInput::make('monthly_fee')
-                            ->label('Nominal Cicilan / SPP per Bulan (Rp)')
+                            ->label('Nominal Cicilan / Biaya Pendidikan per Bulan (Rp)')
                             ->numeric()
                             ->prefix('Rp')
                             ->visible(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing'))
                             ->required(fn (Get $get): bool => (bool) $get('allow_installment') || (bool) $get('has_monthly_billing')),
 
                         TextInput::make('billing_months')
-                            ->label('Jumlah Bulan Tagihan (Cicilan/SPP)')
+                            ->label('Jumlah Bulan Tagihan')
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(36)
@@ -337,7 +346,7 @@ class ProductResource extends Resource
 
                 TextColumn::make('price')
                     ->label('Harga')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('billing_or_stock_info')
@@ -347,7 +356,7 @@ class ProductResource extends Resource
                             $dur = $record->duration_months ? "{$record->duration_months} bln" : null;
                             if ($record->supportsInstallment()) {
                                 $months = $record->effectiveBillingMonths();
-                                $prefix = $record->allow_full_payment ? 'Lunas / Cicilan' : 'SPP';
+                                $prefix = $record->allow_full_payment ? 'Lunas / Cicilan' : 'Biaya Pendidikan';
 
                                 return "{$prefix}: Rp " . number_format((float) $record->monthly_fee, 0, ',', '.') . " × {$months} bln";
                             }
@@ -403,7 +412,7 @@ class ProductResource extends Resource
                 TextColumn::make('platform_fee_percent')
                     ->label('Platform Fee')
                     ->suffix('%')
-                    ->numeric(decimalPlaces: 0)
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 0, ',', '.') : '0')
                     ->toggleable(isToggledHiddenByDefault: false)
                     ->sortable(),
 
@@ -422,7 +431,7 @@ class ProductResource extends Resource
             ->filters([
                 SelectFilter::make('type')
                     ->label('Filter Induk Produk')
-                    ->options(Product::parentTypeOptions()),
+                    ->options(Product::retailTypeOptions()),
                 SelectFilter::make('product_category_id')
                     ->label('Filter Sub-Kategori')
                     ->relationship('category', 'name'),
@@ -494,7 +503,6 @@ class ProductResource extends Resource
     public static function getRelations(): array
     {
         return [
-            BatchesRelationManager::class,
             LearningSessionsRelationManager::class,
             ExamsRelationManager::class,
             VariantsRelationManager::class,

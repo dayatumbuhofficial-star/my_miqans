@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Lead extends Model
 {
@@ -19,6 +20,8 @@ class Lead extends Model
     ];
 
     protected $fillable = [
+        'affiliate_profile_id',
+        'referral_code',
         'source_page_slug',
         'source_page_title',
         'form_name',
@@ -29,14 +32,32 @@ class Lead extends Model
         'status',
         'notes',
         'utm_source',
+        'utm_medium',
         'utm_campaign',
+        'utm_content',
+        'utm_term',
+        'crm_pic_id',
+        'crm_source',
+        'crm_quality',
+        'crm_assigned_at',
     ];
 
     protected function casts(): array
     {
         return [
             'payload' => 'array',
+            'crm_assigned_at' => 'datetime',
         ];
+    }
+
+    public function crmPic(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'crm_pic_id');
+    }
+
+    public function affiliateProfile(): BelongsTo
+    {
+        return $this->belongsTo(AffiliateProfile::class, 'affiliate_profile_id');
     }
 
     public function whatsappFollowUpUrl(): ?string

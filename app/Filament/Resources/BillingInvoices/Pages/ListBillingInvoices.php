@@ -21,7 +21,7 @@ class ListBillingInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Buat Tagihan SPP'),
+            CreateAction::make()->label('Buat Tagihan Biaya Pendidikan'),
         ];
     }
 }

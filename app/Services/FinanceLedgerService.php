@@ -128,7 +128,7 @@ class FinanceLedgerService
 
         $invoice->loadMissing(['user', 'enrollment.product', 'enrollment.batch']);
 
-        $category = $this->resolveCategory('pembayaran-spp-bulanan', 'Pembayaran SPP Bulanan', 'income');
+        $category = $this->resolveCategory('pembayaran-spp-bulanan', 'Pembayaran Biaya Pendidikan', 'income');
         $account = $cashAccountId ? CashAccount::find($cashAccountId) : null;
         $account ??= $this->defaultCashAccount();
 
@@ -143,7 +143,7 @@ class FinanceLedgerService
             'financial_category_id' => $category->id,
             'type' => 'income',
             'amount' => (float) $invoice->amount,
-            'description' => "Pembayaran SPP Bulan ke-{$invoice->month_number} #{$invoice->invoice_number} — {$studentName} ({$programName})",
+            'description' => "Pembayaran Biaya Pendidikan Bulan ke-{$invoice->month_number} #{$invoice->invoice_number} — {$studentName} ({$programName})",
             'reference_type' => BillingInvoice::class,
             'reference_id' => $invoice->id,
         ]);

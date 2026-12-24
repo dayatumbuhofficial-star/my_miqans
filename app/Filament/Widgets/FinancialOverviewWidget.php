@@ -35,15 +35,15 @@ class FinancialOverviewWidget extends StatsOverviewWidget
         $overdueSppCount = BillingInvoice::where('status', 'overdue')->count();
 
         return [
-            Stat::make('Total Pemasukan Lunas (Order + SPP)', 'Rp ' . number_format($totalRevenue, 0, ',', '.'))
-                ->description('Order: Rp ' . number_format($paidOrdersTotal, 0, ',', '.') . ' • SPP: Rp ' . number_format($paidSppTotal, 0, ',', '.'))
+            Stat::make('Total Pemasukan Lunas (Order + Biaya Pendidikan)', 'Rp ' . number_format($totalRevenue, 0, ',', '.'))
+                ->description('Order: Rp ' . number_format($paidOrdersTotal, 0, ',', '.') . ' • Biaya Pendidikan: Rp ' . number_format($paidSppTotal, 0, ',', '.'))
                 ->color('success'),
 
             Stat::make('Menunggu Verifikasi Manual', $totalWaitingVerification . ' Transaksi')
-                ->description("Order: {$waitingOrdersCount} • Tagihan SPP: {$waitingSppCount}")
+                ->description("Order: {$waitingOrdersCount} • Tagihan Biaya Pendidikan: {$waitingSppCount}")
                 ->color($totalWaitingVerification > 0 ? 'warning' : 'gray'),
 
-            Stat::make('Tagihan SPP Belum Lunas / Overdue', 'Rp ' . number_format($unpaidSppTotal, 0, ',', '.'))
+            Stat::make('Tagihan Biaya Pendidikan Belum Lunas', 'Rp ' . number_format($unpaidSppTotal, 0, ',', '.'))
                 ->description("{$overdueSppCount} tagihan berstatus Overdue")
                 ->color($overdueSppCount > 0 ? 'danger' : 'info'),
         ];

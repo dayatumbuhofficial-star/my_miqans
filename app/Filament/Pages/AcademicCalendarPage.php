@@ -26,7 +26,7 @@ class AcademicCalendarPage extends Page
 
     protected static ?string $navigationLabel = 'Kalender Akademik';
 
-    protected static ?string $title = 'Kalender Akademik & Otomasi Pengingat SPP In-App';
+    protected static ?string $title = 'Kalender Akademik & Otomasi Pengingat Biaya Pendidikan';
 
     protected static ?int $navigationSort = 0;
 
@@ -261,14 +261,17 @@ class AcademicCalendarPage extends Page
                 ->get();
 
             foreach ($sessions as $s) {
+                $isDone = (bool) ($s->is_completed ?? false);
                 $pushItem($s->scheduled_at->format('Y-m-d'), [
                     'source' => 'learning_session',
                     'id' => $s->id,
-                    'title' => $s->title,
+                    'title' => $s->title . ($isDone ? ' (Selesai)' : ''),
                     'time' => $s->scheduled_at->format('H:i'),
                     'batch' => $s->batch?->name ?? 'Intensive',
-                    'badge_class' => 'bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200 border border-sky-200/80',
-                    'prefix' => '📘',
+                    'badge_class' => $isDone
+                        ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200 border border-emerald-300/80'
+                        : 'bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200 border border-sky-200/80',
+                    'prefix' => $isDone ? '✅' : '📘',
                     'editable' => false,
                 ]);
             }

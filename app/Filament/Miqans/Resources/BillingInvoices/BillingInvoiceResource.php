@@ -27,11 +27,11 @@ class BillingInvoiceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    protected static ?string $navigationLabel = 'Tagihan SPP';
+    protected static ?string $navigationLabel = 'Tagihan Biaya Pendidikan';
 
-    protected static ?string $modelLabel = 'Tagihan SPP';
+    protected static ?string $modelLabel = 'Tagihan Biaya Pendidikan';
 
-    protected static ?string $pluralModelLabel = 'Tagihan SPP Bulanan Saya';
+    protected static ?string $pluralModelLabel = 'Tagihan Biaya Pendidikan Bulanan';
 
     protected static ?int $navigationSort = 1;
 
@@ -97,14 +97,14 @@ class BillingInvoiceResource extends Resource
                     ->description(fn (BillingInvoice $record): ?string => $record->enrollment?->batch?->name),
 
                 TextColumn::make('month_number')
-                    ->label('Periode SPP')
-                    ->formatStateUsing(fn (int $state): string => "SPP Bulan ke-{$state}")
+                    ->label('Periode Tagihan')
+                    ->formatStateUsing(fn (int $state): string => "Biaya Pendidikan Bulan ke-{$state}")
                     ->badge()
                     ->color('primary'),
 
                 TextColumn::make('amount')
                     ->label('Nominal Tagihan')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('due_date')

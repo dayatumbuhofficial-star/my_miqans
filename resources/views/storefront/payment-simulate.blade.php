@@ -18,7 +18,7 @@
                         @if ($order)
                             • Order: {{ $order->order_number }}
                         @elseif (!empty($billingInvoice))
-                            • SPP Invoice: {{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
+                            • Tagihan Biaya Pendidikan: {{ $billingInvoice->invoice_number }} (Bulan ke-{{ $billingInvoice->month_number }})
                         @endif
                     </p>
                 </div>
@@ -42,8 +42,8 @@
                     </div>
                 @elseif (!empty($billingInvoice))
                     <div class="text-xs text-slate-600 space-y-1">
-                        <p class="font-bold text-[#061E3A]">Rincian Tagihan SPP:</p>
-                        <p>• {{ $billingInvoice->enrollment?->product?->name }} — SPP Bulan ke-{{ $billingInvoice->month_number }} ({{ $billingInvoice->invoice_number }})</p>
+                        <p class="font-bold text-[#061E3A]">Rincian Tagihan Biaya Pendidikan:</p>
+                        <p>• {{ $billingInvoice->enrollment?->product?->name }} — Biaya Pendidikan Bulan ke-{{ $billingInvoice->month_number }} ({{ $billingInvoice->invoice_number }})</p>
                     </div>
                 @endif
             </div>

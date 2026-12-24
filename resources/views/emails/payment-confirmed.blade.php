@@ -41,7 +41,7 @@
                                     <td style="padding:6px 0;font-size:13px;color:#64748B;">Jenis Pembayaran</td>
                                     <td align="right" style="padding:6px 0;font-size:13px;font-weight:700;color:#061E3A;">
                                         @if ($isBillingInvoice)
-                                            Tagihan SPP Bulan ke-{{ $payable->month_number }} ({{ $payable->invoice_number }})
+                                            Tagihan Biaya Pendidikan Bulan ke-{{ $payable->month_number }} ({{ $payable->invoice_number }})
                                         @else
                                             Pesanan #{{ $payable->order_number }}
                                         @endif

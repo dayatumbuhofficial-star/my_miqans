@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\AffiliatePayout;
+use App\Models\AffiliateProfile;
+use App\Models\AffiliateVisit;
 use App\Models\AlumniProfile;
 use App\Models\Announcement;
 use App\Models\Attendance;
@@ -64,6 +66,8 @@ class AdminPageExportRegistry
             'batches' => self::batches($key),
             'orders' => self::orders($key),
             'miqans-crms' => self::miqansCrm($key),
+            'team-distribution' => self::teamDistribution($key),
+            'customer-segmentation' => self::customerSegmentation($key),
             'users' => self::users($key),
             'affiliates' => self::affiliates($key),
             'creators' => self::creators($key),
@@ -74,6 +78,7 @@ class AdminPageExportRegistry
             'cash-transactions' => self::cashTransactions($key),
             'financial-report' => self::financialReport($key),
             'content-plans' => self::contentPlans($key),
+            'intensive-class' => self::intensiveClass($key),
             'billing-countdown' => self::pushCampaigns($key),
             'mentors' => self::mentors($key),
             'enrollments' => self::enrollments($key),
@@ -102,6 +107,41 @@ class AdminPageExportRegistry
         $s = strtolower(trim((string) $val));
 
         return in_array($s, ['1', 'true', 'ya', 'yes', 'aktif', 'on'], true);
+    }
+
+    protected static function intensiveClass(string $key): array
+    {
+        return [
+            'title' => 'Intensive Class — Daftar Batch',
+            'filename' => 'intensive-class-batches',
+            'headers' => ['Kode Batch', 'Nama Batch', 'Status', 'Buka di Beranda', 'Durasi (Bulan)', 'Biaya Daftar (Rp)', 'Biaya Pendidikan/Bln (Rp)', 'Peserta Aktif', 'Sesi Selesai'],
+            'sample' => ['MIQA-INT-10', 'Intensive Class Batch 10', 'open', 'Ya', '6', '250000', '150000', '45', '8'],
+            'export' => fn (): array => AdminDateFilter::applyCurrentToQuery(
+                Batch::query()
+                    ->with('product')
+                    ->withCount([
+                        'enrollments as active_students_count' => fn ($q) => $q->where('status', 'active'),
+                        'learningSessions as completed_sessions_count' => fn ($q) => $q->where('is_completed', true),
+                    ])
+                    ->orderByDesc('id'),
+                'created_at',
+                false,
+                $key
+            )->get()->map(fn (Batch $b): array => [
+                $b->code,
+                $b->name,
+                $b->status,
+                $b->is_open_registration ? 'Ya' : 'Tidak',
+                $b->effectiveDurationMonths(),
+                (string) $b->effectiveRegistrationFee(),
+                (string) $b->effectiveMonthlyTuitionFee(),
+                (int) ($b->active_students_count ?? 0),
+                (int) ($b->completed_sessions_count ?? 0),
+            ])->all(),
+            'import' => function (array $row): bool {
+                throw new \InvalidArgumentException('Gunakan tombol + Tambah Batch Intensive Class untuk menambahkan batch baru.');
+            },
+        ];
     }
 
     protected static function dashboard(string $key): array
@@ -444,12 +484,12 @@ class AdminPageExportRegistry
     protected static function miqansCrm(string $key): array
     {
         return [
-            'title' => 'CRM Database MIQANS',
-            'filename' => 'crm-miqans',
-            'headers' => ['NIM', 'Nama Lengkap', 'Email', 'No WhatsApp', 'Tanggal Daftar'],
-            'sample' => ['MIQA-2026-9001', 'Siti Aminah', 'siti.aminah@example.com', '081298765432', now()->format('Y-m-d H:i:s')],
+            'title' => 'Customer Master Data',
+            'filename' => 'customer-master-data',
+            'headers' => ['NIM', 'Nama Lengkap', 'Email', 'No WhatsApp', 'PIC / CS', 'Sumber', 'Kualitas', 'Tanggal Daftar'],
+            'sample' => ['MIQA-2026-9001', 'Siti Aminah', 'siti.aminah@example.com', '081298765432', 'Winda', 'Meta Ads', 'Hot', now()->format('Y-m-d H:i:s')],
             'export' => fn (): array => AdminDateFilter::applyCurrentToQuery(
-                User::query()->whereHas('roles', fn ($q) => $q->where('name', 'miqans'))->orderByDesc('id'),
+                \App\Filament\Resources\MiqansCrm\MiqansCrmResource::customerBaseQuery()->with('crmPic')->orderByDesc('id'),
                 'created_at',
                 false,
                 $key
@@ -458,6 +498,9 @@ class AdminPageExportRegistry
                 $u->name,
                 $u->email,
                 $u->phone,
+                $u->crmPic?->name ?? 'Belum Ada PIC',
+                $u->crm_source ?: '-',
+                $u->crm_quality ? ucfirst($u->crm_quality) : '-',
                 $u->created_at?->format('Y-m-d H:i:s'),
             ])->all(),
             'import' => function (array $row): bool {
@@ -467,16 +510,114 @@ class AdminPageExportRegistry
                     throw new \InvalidArgumentException('Nama Lengkap dan Email valid wajib diisi.');
                 }
                 Role::firstOrCreate(['name' => 'miqans', 'guard_name' => 'web']);
-                $user = User::updateOrCreate(['email' => $email], [
+                $source = trim((string) ($row['Sumber'] ?? ''));
+                $quality = strtolower(trim((string) ($row['Kualitas'] ?? '')));
+
+                $payload = [
                     'name' => $name,
                     'phone' => filled($row['No WhatsApp'] ?? null) ? trim($row['No WhatsApp']) : null,
                     'password' => Hash::make('password123'),
-                ]);
+                ];
+                if ($source !== '' && $source !== '-') {
+                    $payload['crm_source'] = $source;
+                }
+                if (in_array($quality, ['hot', 'warm', 'cold'], true)) {
+                    $payload['crm_quality'] = $quality;
+                }
+
+                $user = User::updateOrCreate(['email' => $email], $payload);
                 if (! $user->hasRole('miqans')) {
                     $user->assignRole('miqans');
                 }
 
                 return true;
+            },
+        ];
+    }
+
+    protected static function teamDistribution(string $key): array
+    {
+        return [
+            'title' => 'Tim & Distribusi Data',
+            'filename' => 'performa-tim-distribusi-crm',
+            'headers' => ['Nama Staf', 'Email', 'Role / Jabatan', 'Total Data Dipegang', 'Hot', 'Warm', 'Cold', 'Transaksi Lunas', 'Total Omset (Rp)'],
+            'sample' => ['Winda CS', 'winda@miqa.web.id', 'Marketing', 45, 12, 20, 13, 18, 25000000],
+            'export' => function () use ($key): array {
+                [$start, $end] = AdminDateFilter::currentRange(null, $key);
+                $summary = app(\App\Services\CrmDistributionService::class)->dashboardSummary($start, $end);
+
+                return collect($summary['team_rows'])->map(fn (array $row): array => [
+                    $row['name'],
+                    $row['email'],
+                    $row['roles_label'],
+                    $row['total_data'],
+                    $row['hot_count'],
+                    $row['warm_count'],
+                    $row['cold_count'],
+                    $row['paid_orders_count'],
+                    $row['paid_revenue'],
+                ])->all();
+            },
+            'import' => function (array $row): bool {
+                throw new \InvalidArgumentException('Halaman Tim & Distribusi Data hanya mendukung Export laporan performa. Tambah anggota tim melalui menu Manajemen Pengguna.');
+            },
+        ];
+    }
+
+    protected static function customerSegmentation(string $key): array
+    {
+        return [
+            'title' => 'Segmentasi Customer (RFM)',
+            'filename' => 'segmentasi-customer-rfm',
+            'headers' => [
+                'NIM',
+                'Nama Customer',
+                'No WhatsApp',
+                'Email',
+                'PIC / CS',
+                'Terakhir Belanja (Hari)',
+                'Order Terakhir',
+                'Jml Order Lunas',
+                'Total LTV (Rp)',
+                'Segmen Recency',
+                'Segmen Frequency',
+                'Segmen Monetary',
+            ],
+            'sample' => [
+                'MIQA-2026-0001',
+                'Ahmad Fauzi',
+                '081234567890',
+                'ahmad@example.com',
+                'Winda CS',
+                12,
+                now()->subDays(12)->format('Y-m-d H:i:s'),
+                4,
+                1500000,
+                'Aktif 0–30 Hari',
+                'Loyal 4–10x',
+                'Diamond > 1Jt',
+            ],
+            'export' => function () use ($key): array {
+                [$start, $end] = AdminDateFilter::currentRange(null, $key);
+                $analysis = app(\App\Services\CustomerRfmService::class)->analyze($start, $end);
+
+                return collect($analysis['customers'])->map(fn (array $row): array => [
+                    $row['nim'] ?: '-',
+                    $row['name'],
+                    $row['phone'] ?: '-',
+                    $row['email'],
+                    $row['pic_name'] ?: 'Belum Ada PIC',
+                    $row['recency_days'],
+                    $row['last_paid_at'] ? $row['last_paid_at']->format('Y-m-d H:i:s') : '-',
+                    $row['order_count'],
+                    $row['total_ltv'],
+                    $row['recency_meta']['label'] ?? '-',
+                    $row['frequency_meta']['label'] ?? '-',
+                    $row['monetary_meta']['label'] ?? '-',
+                ])->all();
+            },
+            'import' => function (array $row): bool {
+                throw new \InvalidArgumentException('Halaman Segmentasi Customer (RFM) hanya mendukung Export hasil segmentasi. Kelola data customer di menu Customer Master Data.');
             },
         ];
     }
@@ -530,43 +671,74 @@ class AdminPageExportRegistry
     protected static function affiliates(string $key): array
     {
         return [
-            'title' => 'Daftar Affiliate',
-            'filename' => 'daftar-affiliate',
-            'headers' => ['Nama', 'Email', 'No WhatsApp', 'Kode Affiliate', 'Status Affiliate'],
-            'sample' => ['Rizky Affiliate', 'rizky.aff@example.com', '081277889900', 'RIZKYMIQA', 'active'],
-            'export' => fn (): array => AdminDateFilter::applyCurrentToQuery(
-                User::query()->where(fn ($q) => $q->whereNotNull('affiliate_code')->orWhereNotNull('affiliate_status'))->orderByDesc('id'),
-                'created_at',
-                false,
-                $key
-            )->get()->map(fn (User $u): array => [
-                $u->name,
-                $u->email,
-                $u->phone,
-                $u->affiliate_code,
-                $u->affiliate_status ?: 'active',
-            ])->all(),
+            'title' => 'Affiliate & Channel Tracking',
+            'filename' => 'affiliate-channel-tracking',
+            'headers' => ['Nama', 'Tipe Channel', 'Kode Referral', 'Status', 'Komisi (%)', 'Email', 'No WhatsApp', 'Total Kunjungan', 'Order Lunas'],
+            'sample' => ['Meta Ads Batch 10', 'Meta Ads', 'META-ADS-10', 'active', '0', 'ads@miqa.web.id', '081277889900', '120', '18'],
+            'export' => function () use ($key): array {
+                [$start, $end] = AdminDateFilter::currentRange(null, $key);
+
+                $visitsMap = AffiliateVisit::query()
+                    ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                    ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                    ->selectRaw('affiliate_profile_id, COUNT(*) as cnt')
+                    ->groupBy('affiliate_profile_id')
+                    ->pluck('cnt', 'affiliate_profile_id');
+
+                $ordersMap = Order::query()
+                    ->whereNotNull('affiliate_profile_id')
+                    ->where('payment_status', 'paid')
+                    ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                    ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+                    ->selectRaw('affiliate_profile_id, COUNT(*) as cnt')
+                    ->groupBy('affiliate_profile_id')
+                    ->pluck('cnt', 'affiliate_profile_id');
+
+                return AffiliateProfile::query()
+                    ->orderByDesc('id')
+                    ->get()
+                    ->map(fn (AffiliateProfile $p): array => [
+                        $p->name,
+                        $p->channelLabel(),
+                        $p->referral_code,
+                        $p->status,
+                        $p->commission_rate !== null ? (string) $p->commission_rate : 'Default',
+                        $p->email,
+                        $p->phone,
+                        (int) ($visitsMap[$p->id] ?? 0),
+                        (int) ($ordersMap[$p->id] ?? 0),
+                    ])->all();
+            },
             'import' => function (array $row): bool {
                 $name = trim($row['Nama'] ?? '');
-                $email = trim($row['Email'] ?? '');
-                if ($name === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                    throw new \InvalidArgumentException('Nama dan Email valid wajib diisi.');
+                if ($name === '') {
+                    throw new \InvalidArgumentException('Nama channel/affiliate wajib diisi.');
                 }
-                Role::firstOrCreate(['name' => 'miqans', 'guard_name' => 'web']);
-                $code = strtoupper(trim($row['Kode Affiliate'] ?? ('AFF' . strtoupper(Str::random(5)))));
-                $status = in_array($row['Status Affiliate'] ?? '', ['pending', 'active', 'inactive'], true) ? $row['Status Affiliate'] : 'active';
-                $user = User::firstOrNew(['email' => $email]);
-                $user->name = $name;
-                $user->phone = filled($row['No WhatsApp'] ?? null) ? trim($row['No WhatsApp']) : $user->phone;
-                $user->affiliate_code = $code;
-                $user->affiliate_status = $status;
-                if (! $user->exists) {
-                    $user->password = Hash::make('password123');
-                }
-                $user->save();
-                if (! $user->hasRole('miqans')) {
-                    $user->assignRole('miqans');
-                }
+                $code = strtoupper(trim($row['Kode Referral'] ?? AffiliateProfile::generateUniqueCode($name)));
+                $rawType = trim($row['Tipe Channel'] ?? 'meta_ads');
+                $channelType = array_key_exists($rawType, AffiliateProfile::CHANNEL_TYPES)
+                    ? $rawType
+                    : (array_search($rawType, AffiliateProfile::CHANNEL_TYPES, true) ?: 'kol_manual');
+                $status = in_array($row['Status'] ?? '', ['pending', 'active', 'inactive', 'rejected'], true)
+                    ? $row['Status']
+                    : 'active';
+                $rawRate = trim((string) ($row['Komisi (%)'] ?? '0'));
+                $rate = is_numeric($rawRate) ? (float) $rawRate : null;
+
+                AffiliateProfile::updateOrCreate(
+                    ['referral_code' => $code],
+                    [
+                        'name' => $name,
+                        'channel_type' => $channelType,
+                        'is_manual' => $channelType !== 'user_affiliate',
+                        'status' => $status,
+                        'commission_rate' => $rate,
+                        'email' => filled($row['Email'] ?? null) ? trim((string) $row['Email']) : null,
+                        'phone' => filled($row['No WhatsApp'] ?? null) ? trim((string) $row['No WhatsApp']) : null,
+                        'approved_by' => $status === 'active' ? Auth::id() : null,
+                        'approved_at' => $status === 'active' ? now() : null,
+                    ]
+                );
 
                 return true;
             },
@@ -707,8 +879,8 @@ class AdminPageExportRegistry
     protected static function billingInvoices(string $key): array
     {
         return [
-            'title' => 'Tagihan SPP Bulanan',
-            'filename' => 'tagihan-spp',
+            'title' => 'Tagihan Biaya Pendidikan Bulanan',
+            'filename' => 'tagihan-biaya-pendidikan',
             'headers' => ['Nomor Invoice', 'Email Peserta', 'Bulan Ke', 'Nominal', 'Jatuh Tempo', 'Status'],
             'sample' => ['INV-SPP-202612-0001', 'miqans@miqa.web.id', 2, 350000, now()->addDays(7)->toDateString(), 'unpaid'],
             'export' => fn (): array => AdminDateFilter::applyCurrentToQuery(BillingInvoice::with('user')->orderByDesc('id'), 'due_date', true, $key)
@@ -1367,7 +1539,7 @@ class AdminPageExportRegistry
             'title' => 'Log Notifikasi Sistem',
             'filename' => 'log-notifikasi',
             'headers' => ['Email Penerima', 'Channel', 'Subjek', 'Status', 'Waktu'],
-            'sample' => ['miqans@miqa.web.id', 'email', 'Pengingat Tagihan SPP', 'sent', now()->format('Y-m-d H:i:s')],
+            'sample' => ['miqans@miqa.web.id', 'email', 'Pengingat Tagihan Biaya Pendidikan', 'sent', now()->format('Y-m-d H:i:s')],
             'export' => fn (): array => AdminDateFilter::applyCurrentToQuery(NotificationLog::with('user')->orderByDesc('id'), 'created_at', false, $key)
                 ->get()
                 ->map(fn (NotificationLog $n): array => [

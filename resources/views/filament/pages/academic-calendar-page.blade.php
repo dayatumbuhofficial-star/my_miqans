@@ -16,7 +16,7 @@
                     <option value="all">Semua Sumber &amp; Jenis Jadwal</option>
                     <option value="learning_session">📘 Sesi Pertemuan Belajar</option>
                     <option value="exam">📝 Jadwal Ujian / Tugas</option>
-                    <option value="spp_reminder">🔔 Pengingat SPP Otomatis (In-App)</option>
+                    <option value="spp_reminder">🔔 Pengingat Biaya Pendidikan (In-App)</option>
                     <option value="exam_uas">🎓 Jadwal Ujian / UAS</option>
                     <option value="graduation">🏆 Wisuda &amp; Kelulusan</option>
                     <option value="academic_holiday">🌴 Hari Libur Akademik</option>
@@ -27,7 +27,7 @@
             <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
                 <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900">📘 Sesi Belajar</span>
                 <span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-900">📝 Ujian / Tugas</span>
-                <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-900">🔔 Pengingat SPP In-App</span>
+                <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-900">🔔 Biaya Pendidikan</span>
                 <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">🎓 UAS / Agenda</span>
             </div>
         </div>
@@ -37,7 +37,7 @@
             <div class="px-5 py-4 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">📅 {{ $calendarTitle }}</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-300">Klik tanggal mana pun untuk menambah jadwal UAS, Pengingat SPP Otomatis, atau Agenda Akademik.</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-300">Klik tanggal mana pun untuk menambah jadwal UAS, Pengingat Biaya Pendidikan, atau Agenda Akademik.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="previousMonth"
@@ -101,7 +101,7 @@
         {{-- Automated In-App SPP Reminder Schedule Table --}}
         <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-white/10">
-                <h3 class="text-sm font-extrabold text-[#061E3A] dark:text-white">🔔 Daftar Jadwal Otomasi Pengingat SPP In-App</h3>
+                <h3 class="text-sm font-extrabold text-[#061E3A] dark:text-white">🔔 Daftar Jadwal Otomasi Pengingat Biaya Pendidikan In-App</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-300">Notifikasi dikirim otomatis setiap hari ke aplikasi /miqans (murni In-App, bukan email blasting). Anda juga dapat menjalankannya langsung untuk uji coba.</p>
             </div>
 
@@ -109,7 +109,7 @@
                 <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 dark:bg-[#041428] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-300 border-b border-slate-100 dark:border-white/10">
                         <tr>
-                            <th class="px-5 py-3 font-extrabold">Judul Jadwal SPP</th>
+                            <th class="px-5 py-3 font-extrabold">Judul Jadwal Biaya Pendidikan</th>
                             <th class="px-4 py-3 font-extrabold">Batch</th>
                             <th class="px-4 py-3 font-extrabold">Tanggal Agenda &amp; Trigger</th>
                             <th class="px-4 py-3 font-extrabold">Status Otomasi</th>
@@ -167,7 +167,7 @@
                         @empty
                             <tr>
                                 <td colspan="5" class="px-6 py-10 text-center text-slate-400">
-                                    Belum ada jadwal pengingat SPP otomatis di kalender akademik.
+                                    Belum ada jadwal pengingat Biaya Pendidikan otomatis di kalender akademik.
                                 </td>
                             </tr>
                         @endforelse
@@ -215,7 +215,7 @@
                     <div>
                         <label class="block text-xs font-bold mb-1">Judul Agenda *</label>
                         <input type="text" wire:model="eventForm.title" required
-                               placeholder="Misal: Pengingat Pembayaran SPP Bulan ke-3 / UAS Semester 1 Batch 9"
+                               placeholder="Misal: Pengingat Biaya Pendidikan Bulan ke-3 / UAS Semester 1 Batch 9"
                                class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#041428] px-3.5 py-2 text-xs">
                     </div>
 
@@ -239,10 +239,10 @@
 
                     @if(($eventForm['event_type'] ?? '') === 'spp_reminder')
                         <div class="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/70 dark:bg-rose-950/30 p-4 space-y-3">
-                            <div class="text-xs font-extrabold text-rose-800 dark:text-rose-200">🔔 Pengaturan Otomasi Pengingat SPP In-App</div>
+                            <div class="text-xs font-extrabold text-rose-800 dark:text-rose-200">🔔 Pengaturan Otomasi Pengingat Biaya Pendidikan In-App</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-bold mb-1">SPP Bulan ke- (Opsional)</label>
+                                    <label class="block text-xs font-bold mb-1">Bulan ke- (Opsional)</label>
                                     <input type="number" wire:model="eventForm.spp_month_number" min="1" max="36" placeholder="Misal: 3"
                                            class="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#041428] px-3 py-2 text-xs">
                                 </div>

@@ -123,6 +123,33 @@ class AdminDateFilter
     }
 
     /**
+     * Resolve effective admin request path, safely handling Livewire AJAX updates via Referer header.
+     */
+    protected static function resolveRequestPath(): string
+    {
+        if (! app()->bound('request')) {
+            return '';
+        }
+
+        $adminPrefix = trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
+        $path = trim(request()->path(), '/');
+
+        if ($path !== '' && ($path === $adminPrefix || str_starts_with($path, $adminPrefix . '/'))) {
+            return $path;
+        }
+
+        $referer = (string) request()->header('Referer', '');
+        if ($referer !== '') {
+            $refPath = trim((string) parse_url($referer, PHP_URL_PATH), '/');
+            if ($refPath !== '' && ($refPath === $adminPrefix || str_starts_with($refPath, $adminPrefix . '/'))) {
+                return $refPath;
+            }
+        }
+
+        return $path;
+    }
+
+    /**
      * Resolve deterministic page_key from current admin URL or explicit override.
      */
     public static function resolvePageKey(?string $explicitKey = null): string
@@ -136,7 +163,7 @@ class AdminDateFilter
         }
 
         $adminPrefix = trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
-        $path = trim(request()->path(), '/');
+        $path = self::resolveRequestPath();
 
         if ($path === $adminPrefix || $path === '') {
             return 'dashboard';
@@ -304,9 +331,22 @@ class AdminDateFilter
             return true;
         }
 
-        $path = trim($request->path(), '/');
+        $path = self::resolveRequestPath();
 
-        return (bool) preg_match('#/(edit|view|create)$#', $path);
+        if (preg_match('#/(edit|view|create)$#', $path)) {
+            return true;
+        }
+
+        $adminPrefix = trim((string) config('app.admin_panel_path', 'miqa-console-9x72'), '/');
+        if (str_starts_with($path, $adminPrefix . '/')) {
+            $segments = array_values(array_filter(explode('/', substr($path, strlen($adminPrefix) + 1))));
+            // e.g. miqans-crms/12 (ViewRecord route without /view suffix)
+            if (count($segments) >= 2 && is_numeric($segments[1])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

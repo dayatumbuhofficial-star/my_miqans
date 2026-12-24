@@ -95,12 +95,12 @@ class VariantsRelationManager extends RelationManager
 
                 TextColumn::make('price_adjustment')
                     ->label('Selisih Harga')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('stock')
                     ->label('Stok')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 0, ',', '.') : '0')
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'success' : 'danger')
                     ->sortable(),

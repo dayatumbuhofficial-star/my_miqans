@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Auth;
 
 class MiqansWebPushPromptWidget extends Widget
 {
+    protected static bool $isLazy = false;
+
     protected string $view = 'filament.miqans.widgets.miqans-web-push-prompt-widget';
 
     protected int|string|array $columnSpan = 'full';

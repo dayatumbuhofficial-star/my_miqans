@@ -32,11 +32,6 @@ class NimGeneratorService
             $dirty = true;
         }
 
-        if (Schema::hasColumn('users', 'affiliate_code') && blank($user->affiliate_code)) {
-            $user->affiliate_code = $this->generateUniqueAffiliateCode();
-            $dirty = true;
-        }
-
         if ($dirty && $user->exists) {
             $user->saveQuietly();
         }
@@ -112,10 +107,6 @@ class NimGeneratorService
             ->where(function ($q) {
                 $q->whereNull('nim')
                     ->orWhereNull('member_qr_token');
-
-                if (Schema::hasColumn('users', 'affiliate_code')) {
-                    $q->orWhereNull('affiliate_code');
-                }
             })
             ->orderBy('id')
             ->get();

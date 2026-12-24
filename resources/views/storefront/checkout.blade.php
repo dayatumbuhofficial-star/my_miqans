@@ -69,8 +69,11 @@
                         </button>
                     </form>
                     @if ($appliedCoupon)
-                        <p class="mt-2 text-xs font-bold text-emerald-700">
-                            ✓ Kupon {{ $appliedCoupon->code }} aktif (Hemat Rp {{ number_format($discountAmount, 0, ',', '.') }})
+                        <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Kupon {{ $appliedCoupon->code }} aktif (Hemat Rp {{ number_format($discountAmount, 0, ',', '.') }})</span>
                         </p>
                     @endif
                 </div>
@@ -94,12 +97,38 @@
                         </div>
 
                         @auth
-                            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between">
-                                <div>
-                                    <p class="text-sm font-extrabold text-[#061E3A]">{{ auth()->user()->name }}</p>
-                                    <p class="text-xs text-slate-600">{{ auth()->user()->email }}</p>
+                            <div class="space-y-4">
+                                <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-extrabold text-[#061E3A] truncate">{{ auth()->user()->name }}</p>
+                                        <p class="text-xs text-slate-600 truncate">{{ auth()->user()->email }}</p>
+                                        @if (filled(auth()->user()->phone))
+                                            <p class="text-xs font-semibold text-emerald-700 mt-0.5">WhatsApp: {{ auth()->user()->phone }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0">Terautentikasi</span>
                                 </div>
-                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Terautentikasi</span>
+
+                                @if (blank(auth()->user()->phone))
+                                    <div class="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-2">
+                                        <label for="checkout-auth-phone" class="block text-xs font-extrabold text-[#061E3A]">
+                                            Nomor WhatsApp Aktif <span class="text-rose-600">*</span>
+                                        </label>
+                                        <input id="checkout-auth-phone"
+                                               type="tel"
+                                               name="phone"
+                                               value="{{ old('phone') }}"
+                                               required
+                                               placeholder="Contoh: 081234567890"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#061E3A] focus:border-[#D4AF37] focus:outline-none">
+                                        <p class="text-[11px] text-slate-600">
+                                            Wajib diisi satu kali untuk konfirmasi pembayaran, pengingat kelas, dan layanan bantuan resmi Admin MIQA.
+                                        </p>
+                                        @error('phone')
+                                            <p class="text-xs font-bold text-rose-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                @endif
                             </div>
                         @else
                             @php
@@ -329,10 +358,15 @@
                                     @endif
                                     @if (($item['payment_scheme'] ?? 'full') === 'installment' && ! empty($item['monthly_fee']))
                                         <p class="text-xs text-amber-800 font-semibold">
-                                            Skema Cicilan/SPP: Rp {{ number_format((float) $item['monthly_fee'], 0, ',', '.') }} × {{ $item['billing_months'] }} bln
+                                            Skema Cicilan/Biaya Pendidikan: Rp {{ number_format((float) $item['monthly_fee'], 0, ',', '.') }} × {{ $item['billing_months'] }} bln
                                         </p>
                                     @elseif (($item['product_type'] ?? '') === 'digital_product')
-                                        <p class="text-xs text-sky-700 font-semibold">⚡ Produk Digital (Akses Instan)</p>
+                                        <p class="inline-flex items-center gap-1 text-xs text-sky-700 font-semibold">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                            </svg>
+                                            <span>Produk Digital (Akses Instan)</span>
+                                        </p>
                                     @endif
                                 </div>
                                 <span class="text-sm font-extrabold text-[#061E3A] shrink-0">

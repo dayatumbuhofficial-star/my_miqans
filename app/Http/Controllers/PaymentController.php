@@ -28,7 +28,7 @@ class PaymentController extends Controller
             if ($tx) {
                 return redirect()
                     ->route('payment.status', ['reference_code' => $tx->reference_code])
-                    ->with('success', 'Tagihan SPP ini sudah lunas.');
+                    ->with('success', 'Tagihan Biaya Pendidikan ini sudah lunas.');
             }
         }
 

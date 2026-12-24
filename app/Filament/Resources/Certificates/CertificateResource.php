@@ -171,14 +171,14 @@ class CertificateResource extends Resource
 
                 TextColumn::make('final_score')
                     ->label('Nilai Akhir')
-                    ->numeric(decimalPlaces: 2)
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 2, ',', '.') : '0')
                     ->badge()
                     ->color('primary')
                     ->sortable(),
 
                 TextColumn::make('attendance_rate')
                     ->label('Kehadiran')
-                    ->numeric(decimalPlaces: 1)
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 1, ',', '.') : '0')
                     ->suffix('%')
                     ->sortable(),
 

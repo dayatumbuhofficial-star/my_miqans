@@ -31,10 +31,17 @@
     background: linear-gradient(90deg, #041428 0%, #061E3A 50%, #08264A 100%) !important;
     border-bottom: 2px solid rgba(212, 175, 55, 0.45);
     box-shadow: 0 6px 24px -4px rgba(4, 20, 40, 0.25) !important;
-    min-height: 4.25rem;
+    min-height: 4.1rem;
+    padding-inline: 0.75rem !important;
+}
+
+.fi-topbar-start {
+    margin-inline-end: 0.5rem !important;
+    flex-shrink: 0 !important;
 }
 
 .fi-topbar-start .fi-logo {
+    margin-inline-start: 0.25rem !important;
     filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
     transition: transform 0.2s ease;
 }
@@ -43,27 +50,58 @@
     transform: scale(1.04);
 }
 
-/* Topbar Menu Item — Default */
+/* Topbar Menu Item — Compact Responsive Fit for 1280px Desktop */
 .fi-topbar-nav-groups {
     flex-wrap: nowrap !important;
-    gap: 0.35rem !important;
+    gap: 0.2rem !important;
+    margin-inline: 0.25rem !important;
+    min-width: 0;
+}
+
+.fi-topbar-end {
+    flex-shrink: 0 !important;
+    gap: 0.4rem !important;
 }
 
 .fi-topbar-item-btn {
-    border-radius: 0.75rem !important;
-    padding: 0.45rem 0.85rem !important;
+    border-radius: 0.7rem !important;
+    padding: 0.38rem 0.55rem !important;
+    gap: 0.32rem !important;
     background: transparent !important;
     white-space: nowrap !important;
     transition: all 0.2s ease !important;
 }
 
+@media (min-width: 1440px) {
+    .fi-topbar {
+        padding-inline: 1rem !important;
+    }
+    .fi-topbar-nav-groups {
+        gap: 0.35rem !important;
+        margin-inline: 0.5rem !important;
+    }
+    .fi-topbar-item-btn {
+        padding: 0.45rem 0.8rem !important;
+        gap: 0.45rem !important;
+    }
+}
+
 .fi-topbar-item-label {
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: rgba(255, 255, 255, 0.88) !important;
     font-weight: 500 !important;
+    font-size: 0.79rem !important;
+}
+
+@media (min-width: 1440px) {
+    .fi-topbar-item-label {
+        font-size: 0.85rem !important;
+    }
 }
 
 .fi-topbar-item-btn > .fi-icon {
-    color: rgba(244, 213, 123, 0.8) !important;
+    color: rgba(244, 213, 123, 0.85) !important;
+    width: 1.05rem !important;
+    height: 1.05rem !important;
 }
 
 /* Topbar Menu Item — Hover */
@@ -312,4 +350,27 @@
 .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button > .fi-icon {
     color: #061E3A !important;
     font-weight: 700 !important;
+}
+
+/* Single Clean Chevron on Native & Filament <select> (Eliminates Double Arrow) */
+.fi-body select:not([multiple]):not([size]):not(.fi-hidden):not([hidden]),
+select.fi-select-input:not([multiple]):not([size]) {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-position: right 0.55rem center !important;
+    background-repeat: no-repeat !important;
+    background-size: 1.25rem 1.25rem !important;
+    padding-inline-end: 2.15rem !important;
+}
+
+.fi-body select::-ms-expand,
+select.fi-select-input::-ms-expand {
+    display: none !important;
+}
+
+.fi-input-wrp:has(> select),
+.fi-select-input:has(> select) {
+    background-image: none !important;
 }

@@ -111,25 +111,25 @@ class CashAccountResource extends Resource
 
                 TextColumn::make('opening_balance')
                     ->label('Saldo Awal')
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->sortable(),
 
                 TextColumn::make('total_income')
                     ->label('Total Masuk')
                     ->state(fn (CashAccount $record): float => $record->totalIncome())
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->color('success'),
 
                 TextColumn::make('total_expense')
                     ->label('Total Keluar')
                     ->state(fn (CashAccount $record): float => $record->totalExpense())
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->color('danger'),
 
                 TextColumn::make('current_balance')
                     ->label('Saldo Berjalan (Real-Time)')
                     ->state(fn (CashAccount $record): float => $record->current_balance)
-                    ->money('IDR')
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? 'Rp ' . number_format((float) $state, 0, ',', '.') : 'Rp 0')
                     ->weight('bold')
                     ->color(fn (CashAccount $record): string => $record->current_balance >= 0 ? 'success' : 'danger'),
 

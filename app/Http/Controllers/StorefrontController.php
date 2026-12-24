@@ -17,9 +17,10 @@ class StorefrontController extends Controller
         $cart->captureUtm($request);
 
         $activeType = $request->query('type');
+        $isProductsCatalogRoute = $request->routeIs('storefront.products') || trim($request->path(), '/') === 'products';
 
-        // If there is an active homepage created via CMS Page Builder and no specific category filter, render CMS Homepage!
-        if (! $activeType && ! $request->has('search')) {
+        // If there is an active homepage created via CMS Page Builder on '/' and no specific category/search filter, render CMS Homepage!
+        if (! $isProductsCatalogRoute && ! $activeType && ! $request->has('search')) {
             $homePage = \App\Models\Page::where('is_homepage', true)
                 ->where('is_published', true)
                 ->with(['visibleSections.visibleWidgets'])
@@ -37,15 +38,21 @@ class StorefrontController extends Controller
             'creator',
             'category',
             'variants' => fn ($q) => $q->where('is_active', true),
-            'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']),
+            'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->where('is_open_registration', true),
         ])
             ->withCount('learningSessions')
             ->where('is_active', true)
             ->where('approval_status', 'approved')
             ->latest();
 
-        if (in_array($activeType, ['batch_class', 'short_class', 'digital_product', 'merchandise'], true)) {
+        if ($activeType === 'batch_class') {
+            $productsQuery->where('type', 'batch_class')
+                ->whereHas('batches', fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->where('is_open_registration', true));
+        } elseif (in_array($activeType, ['short_class', 'digital_product', 'merchandise'], true)) {
             $productsQuery->where('type', $activeType);
+        } else {
+            // Intensive Class is rendered in the dedicated top showcase; keep retail grid focused or open batches only
+            $productsQuery->where('type', '!=', 'batch_class');
         }
 
         $products = $productsQuery->get();

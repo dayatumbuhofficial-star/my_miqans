@@ -16,6 +16,15 @@ class MiqansSppReminderWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    public static function canView(): bool
+    {
+        $userId = Auth::id();
+
+        return $userId !== null && BillingInvoice::where('user_id', $userId)
+            ->whereIn('status', ['unpaid', 'overdue'])
+            ->exists();
+    }
+
     /**
      * @return array<string, mixed>
      */

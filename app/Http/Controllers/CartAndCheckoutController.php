@@ -234,11 +234,15 @@ class CartAndCheckoutController extends Controller
 
         $hasMerchandise = $cart->hasMerchandise();
         $isGuest = ! Auth::check();
+        $authUser = Auth::user();
+        $mustRequirePhone = $isGuest || blank($authUser?->phone);
 
         $rules = [
             'payment_channel_id' => ['required', 'integer', 'exists:payment_channels,id'],
             'coupon_code' => ['nullable', 'string'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => $mustRequirePhone
+                ? ['required', 'string', 'min:8', 'max:30']
+                : ['nullable', 'string', 'max:30'],
         ];
 
         if ($isGuest) {
@@ -265,6 +269,11 @@ class CartAndCheckoutController extends Controller
         $coupon = $cart->findValidCoupon($couponCode);
 
         $normalizedPhone = PhoneNormalizer::normalize($validated['phone'] ?? null);
+        if ($mustRequirePhone && blank($normalizedPhone)) {
+            return redirect()->route('checkout.index')
+                ->withInput()
+                ->withErrors(['phone' => 'Masukkan nomor WhatsApp aktif yang valid (contoh: 081234567890).']);
+        }
 
         $buyerCandidate = $isGuest
             ? (
@@ -346,13 +355,14 @@ class CartAndCheckoutController extends Controller
                 }
             }
 
-            $referralData = app(AffiliateCommissionService::class)->resolveReferrerFromRequest($request, $user);
+            $attribution = app(AffiliateCommissionService::class)->resolveAttributionFromRequest($request, $user);
 
             $order = Order::create([
                 'order_number' => 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
                 'user_id' => $user->id,
-                'referred_by_user_id' => $referralData['referrer']?->id,
-                'referral_code' => $referralData['referral_code'],
+                'referred_by_user_id' => $attribution['referrer']?->id,
+                'affiliate_profile_id' => $attribution['affiliate_profile_id'],
+                'referral_code' => $attribution['referral_code'],
                 'coupon_id' => $coupon?->id,
                 'subtotal' => $subtotal,
                 'discount_amount' => $discountAmount,
@@ -362,8 +372,11 @@ class CartAndCheckoutController extends Controller
                 'fulfillment_status' => $hasMerchandise ? 'unfulfilled' : 'not_required',
                 'shipping_address' => $hasMerchandise ? $validated['shipping_address'] : null,
                 'courier' => $selectedCourier,
-                'utm_source' => session(HybridCartService::SESSION_UTM_SOURCE_KEY),
-                'utm_campaign' => session(HybridCartService::SESSION_UTM_CAMPAIGN_KEY),
+                'utm_source' => $attribution['utm_source'],
+                'utm_medium' => $attribution['utm_medium'],
+                'utm_campaign' => $attribution['utm_campaign'],
+                'utm_content' => $attribution['utm_content'],
+                'utm_term' => $attribution['utm_term'],
             ]);
 
             foreach ($items as $item) {

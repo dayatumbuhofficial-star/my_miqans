@@ -46,6 +46,8 @@ class BatchResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Produk & Program';
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $navigationLabel = 'Batch Kelas';
 
     protected static ?string $modelLabel = 'Batch Kelas';
@@ -193,7 +195,7 @@ class BatchResource extends Resource
 
                 TextColumn::make('quota')
                     ->label('Kuota')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 0, ',', '.') : '0')
                     ->sortable(),
 
                 TextColumn::make('status')

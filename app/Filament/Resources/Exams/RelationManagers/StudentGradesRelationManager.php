@@ -97,7 +97,7 @@ class StudentGradesRelationManager extends RelationManager
 
                 TextColumn::make('score')
                     ->label('Nilai (Score)')
-                    ->numeric(decimalPlaces: 2)
+                    ->formatStateUsing(fn ($state): string => $state !== null && $state !== '' ? number_format((float) $state, 2, ',', '.') : '0')
                     ->badge()
                     ->color(fn (float $state): string => $state >= 80 ? 'success' : ($state >= 60 ? 'warning' : 'danger'))
                     ->sortable(),

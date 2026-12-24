@@ -95,7 +95,7 @@ class MiqansStatsOverviewWidget extends StatsOverviewWidget
                 ->color($pendingExamsCount > 0 ? 'warning' : 'success')
                 ->url($enrollmentUrl),
 
-            Stat::make('Tagihan SPP Belum Lunas', $unpaidCount . ' Tagihan')
+            Stat::make('Tagihan Biaya Pendidikan Belum Lunas', $unpaidCount . ' Tagihan')
                 ->description('Total: Rp ' . number_format($unpaidTotal, 0, ',', '.'))
                 ->color($unpaidCount > 0 ? 'danger' : 'success')
                 ->url(url('/miqans/billing-invoices')),

@@ -2,7 +2,10 @@
     <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#061E3A] p-6 shadow-sm space-y-4 h-full">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
             <div>
-                <h3 class="text-base font-extrabold text-[#061E3A] dark:text-white">📅 Jadwal Sesi & Absen Cepat</h3>
+                <h3 class="inline-flex items-center gap-2 text-base font-extrabold text-[#061E3A] dark:text-white">
+                    <svg class="w-4 h-4 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Jadwal Sesi &amp; Absen Cepat</span>
+                </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-300">Jadwal pertemuan kelas dan status kehadiran Anda.</p>
             </div>
             <a href="{{ url('/miqans/enrollments') }}" class="text-xs font-bold text-[#C89B2B] hover:underline">
@@ -44,8 +47,9 @@
 
                         <div class="flex items-center gap-2 shrink-0">
                             @if ($myAtt)
-                                <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900">
-                                    ✓ {{ strtoupper($myAtt->status) }}
+                                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900">
+                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <span>{{ strtoupper($myAtt->status) }}</span>
                                 </span>
                             @elseif ($session->is_attendance_open)
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40">

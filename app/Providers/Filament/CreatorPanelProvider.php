@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Creator\Pages\Auth\Login;
 use App\Filament\Creator\Pages\Auth\Register;
 use App\Filament\Creator\Widgets\CreatorProductPerformanceWidget;
 use App\Filament\Creator\Widgets\CreatorStatsOverviewWidget;
@@ -36,7 +37,7 @@ class CreatorPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/miqans/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->globalSearch(false)
-            ->login()
+            ->login(Login::class)
             ->registration(Register::class)
             ->colors([
                 'primary' => Color::hex('#D4AF37'),

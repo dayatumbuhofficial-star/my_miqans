@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ContentPlans\Pages;
 use App\Filament\Concerns\HasAdminDateFilter;
 use App\Filament\Resources\ContentPlans\ContentPlanResource;
 use App\Models\ContentPlan;
+use App\Services\AdminPageActivityLogger;
 use Carbon\Carbon;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
@@ -27,6 +28,27 @@ class ListContentPlans extends ListRecords
     public int $calendarYear;
 
     public int $calendarMonth;
+
+    public ?int $previewPlanId = null;
+
+    public function openPreview(int $planId): void
+    {
+        $this->previewPlanId = $planId;
+
+        if ($plan = ContentPlan::find($planId)) {
+            app(AdminPageActivityLogger::class)->log(
+                pageKey: 'content-plans',
+                action: 'view_preview',
+                description: "Membuka preview konten \"{$plan->title}\".",
+                meta: ['content_plan_id' => $plan->id, 'title' => $plan->title],
+            );
+        }
+    }
+
+    public function closePreview(): void
+    {
+        $this->previewPlanId = null;
+    }
 
     public function mount(): void
     {
@@ -83,18 +105,24 @@ class ListContentPlans extends ListRecords
             return;
         }
 
+        $oldStatus = (string) $plan->status;
         $plan->update(['status' => $newStatus]);
 
-        $labels = [
-            'draft' => 'Draft / Ide',
-            'in_production' => 'Produksi',
-            'review' => 'Review',
-            'approved' => 'Approved',
-            'published' => 'Published',
-        ];
+        $labels = ContentPlan::STATUS_OPTIONS;
+        $oldLabel = $labels[$oldStatus] ?? $oldStatus;
+        $newLabel = $labels[$newStatus] ?? $newStatus;
+
+        if ($oldStatus !== $newStatus) {
+            app(AdminPageActivityLogger::class)->log(
+                pageKey: 'content-plans',
+                action: 'status_change',
+                description: "Memindahkan status \"{$plan->title}\": {$oldLabel} → {$newLabel}.",
+                meta: ['content_plan_id' => $plan->id, 'from' => $oldStatus, 'to' => $newStatus],
+            );
+        }
 
         Notification::make()
-            ->title("Status \"{$plan->title}\" dipindahkan ke {$labels[$newStatus]}.")
+            ->title("Status \"{$plan->title}\" dipindahkan ke {$newLabel}.")
             ->success()
             ->send();
     }
@@ -106,7 +134,7 @@ class ListContentPlans extends ListRecords
     {
         [$start, $end] = $this->resolveDateRange();
 
-        $allPlans = ContentPlan::with('pic')
+        $allPlans = ContentPlan::with(['pic', 'copywriter'])
             ->when($start, fn ($q) => $q->whereDate('scheduled_date', '>=', $start->toDateString()))
             ->when($end, fn ($q) => $q->whereDate('scheduled_date', '<=', $end->toDateString()))
             ->orderBy('scheduled_date', 'asc')
@@ -122,15 +150,25 @@ class ListContentPlans extends ListRecords
 
         $q = strtolower(trim($this->searchQuery));
         $filteredPlans = $allPlans->filter(function (ContentPlan $plan) use ($q): bool {
-            if ($this->platformFilter !== 'all' && $plan->platform !== $this->platformFilter) {
-                return false;
+            $planPlatforms = $plan->resolvedPlatforms();
+
+            if ($this->platformFilter !== 'all') {
+                $targetNorm = strtolower(ContentPlan::normalizePlatformName($this->platformFilter));
+                $matched = collect($planPlatforms)->contains(fn (string $p): bool => strtolower($p) === $targetNorm);
+                if (! $matched) {
+                    return false;
+                }
             }
+
             if ($q !== '') {
                 $haystack = strtolower(
                     ($plan->title ?? '') . ' ' .
                     ($plan->brief ?? '') . ' ' .
-                    ($plan->platform ?? '') . ' ' .
-                    ($plan->pic?->name ?? '')
+                    ($plan->copywriting_text ?? '') . ' ' .
+                    implode(' ', $planPlatforms) . ' ' .
+                    ($plan->formatLabel() ?? '') . ' ' .
+                    ($plan->pic?->name ?? '') . ' ' .
+                    ($plan->copywriter?->name ?? '')
                 );
 
                 return str_contains($haystack, $q);
@@ -141,9 +179,9 @@ class ListContentPlans extends ListRecords
 
         $kanbanColumns = [
             'draft' => ['label' => 'Draft / Ide', 'accent' => 'border-slate-300 dark:border-slate-600', 'badge' => 'bg-slate-100 text-slate-700'],
-            'in_production' => ['label' => 'Produksi', 'accent' => 'border-indigo-400', 'badge' => 'bg-indigo-100 text-indigo-800'],
+            'in_production' => ['label' => 'In Progress', 'accent' => 'border-indigo-400', 'badge' => 'bg-indigo-100 text-indigo-800'],
             'review' => ['label' => 'Review', 'accent' => 'border-amber-400', 'badge' => 'bg-amber-100 text-amber-800'],
-            'approved' => ['label' => 'Approved', 'accent' => 'border-sky-400', 'badge' => 'bg-sky-100 text-sky-800'],
+            'approved' => ['label' => 'Scheduled', 'accent' => 'border-sky-400', 'badge' => 'bg-sky-100 text-sky-800'],
             'published' => ['label' => 'Published', 'accent' => 'border-emerald-400', 'badge' => 'bg-emerald-100 text-emerald-800'],
         ];
 
@@ -170,6 +208,10 @@ class ListContentPlans extends ListRecords
             $cursor->addDay();
         }
 
+        $previewPlan = $this->previewPlanId
+            ? ContentPlan::with(['pic', 'copywriter'])->find($this->previewPlanId)
+            : null;
+
         return [
             'kpi' => $kpi,
             'filteredPlans' => $filteredPlans,
@@ -177,6 +219,7 @@ class ListContentPlans extends ListRecords
             'calendarTitle' => $firstOfMonth->translatedFormat('F Y'),
             'calendarDays' => $calendarDays,
             'activeDateLabel' => $this->activeDateFilterLabel(),
+            'previewPlan' => $previewPlan,
         ];
     }
 }

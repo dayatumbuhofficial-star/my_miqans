@@ -4,15 +4,16 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-base font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
-                            🔔 Pengingat Tagihan SPP Belum Lunas
+                        <h3 class="inline-flex items-center gap-2 text-base font-extrabold text-[#061E3A] dark:text-[#F4D57B]">
+                            <svg class="w-4 h-4 shrink-0 text-[#D4AF37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span>Pengingat Tagihan Biaya Pendidikan Belum Lunas</span>
                         </h3>
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-600 text-white shadow-sm">
                             {{ $invoices->count() }} Menunggu Pembayaran
                         </span>
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-300">
-                        Segera selesaikan tagihan SPP berikut agar akses belajar tetap lancar.
+                        Segera selesaikan tagihan Biaya Pendidikan berikut agar akses belajar tetap lancar.
                     </p>
                 </div>
                 <a href="{{ url('/miqans/billing-invoices') }}"
@@ -33,7 +34,7 @@
                                 <span class="text-[11px] font-mono text-slate-400">{{ $invoice->invoice_number }}</span>
                             </div>
                             <p class="text-sm font-extrabold text-[#061E3A] dark:text-white">
-                                {{ $invoice->enrollment?->product?->name ?? 'Tagihan SPP' }} — Bulan ke-{{ $invoice->month_number }}
+                                {{ $invoice->enrollment?->product?->name ?? 'Tagihan Biaya Pendidikan' }} — Bulan ke-{{ $invoice->month_number }}
                             </p>
                             <p class="text-xs text-slate-500 dark:text-slate-300">
                                 Nominal: <strong class="text-[#061E3A] dark:text-[#F4D57B]">Rp {{ number_format((float) $invoice->amount, 0, ',', '.') }}</strong>

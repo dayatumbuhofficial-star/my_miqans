@@ -648,3 +648,27 @@
 .dark .fi-ta-empty-state-description {
     color: #CBD5E1 !important;
 }
+
+/* Fix double dropdown chevron on native <select> elements */
+select.fi-select-input,
+.fi-input-wrp select,
+.fi-pagination-records-per-page-select select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='M6 8l4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-position: right 0.65rem center !important;
+    background-repeat: no-repeat !important;
+    background-size: 1.15rem 1.15rem !important;
+    padding-right: 2.25rem !important;
+}
+
+select.fi-select-input::-ms-expand,
+.fi-input-wrp select::-ms-expand {
+    display: none !important;
+}
+
+.fi-input-wrp:has(> select),
+.fi-select-input-ctn {
+    background-image: none !important;
+}

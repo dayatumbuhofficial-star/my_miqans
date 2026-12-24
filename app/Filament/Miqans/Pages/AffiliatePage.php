@@ -4,19 +4,25 @@ namespace App\Filament\Miqans\Pages;
 
 use App\Models\AffiliateCommission;
 use App\Models\AffiliatePayout;
+use App\Models\AffiliateProfile;
+use App\Models\AffiliateVisit;
 use App\Models\Product;
 use App\Services\AffiliateCommissionService;
-use App\Services\NimGeneratorService;
+use App\Services\SiteSettingService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Livewire\WithFileUploads;
 use UnitEnum;
 
 class AffiliatePage extends Page
 {
+    use WithFileUploads;
+
     protected static ?string $slug = 'affiliate';
 
     protected static string|UnitEnum|null $navigationGroup = 'Transaksi';
@@ -37,6 +43,25 @@ class AffiliatePage extends Page
 
     public string $bank_account_name = '';
 
+    // Affiliate Registration Form Fields
+    public mixed $ktp_file = null;
+
+    public string $nik = '';
+
+    public string $social_instagram = '';
+
+    public string $social_tiktok = '';
+
+    public string $social_youtube = '';
+
+    public string $social_other = '';
+
+    public bool $agree_rules = false;
+
+    public bool $agree_commission = false;
+
+    public bool $reapplyMode = false;
+
     public static function canAccess(): bool
     {
         return Auth::check();
@@ -49,11 +74,119 @@ class AffiliatePage extends Page
             return;
         }
 
-        app(NimGeneratorService::class)->ensureAssigned($user);
-
         $this->bank_name = (string) ($user->bank_name ?? '');
         $this->bank_account_number = (string) ($user->bank_account_number ?? '');
         $this->bank_account_name = (string) ($user->bank_account_name ?? '');
+
+        if (Schema::hasTable('affiliate_profiles')) {
+            $profile = AffiliateProfile::where('user_id', $user->id)->first();
+            if ($profile) {
+                $socials = (array) ($profile->social_media_accounts ?? []);
+                $this->nik = (string) ($profile->nik ?? '');
+                $this->social_instagram = (string) ($socials['instagram'] ?? '');
+                $this->social_tiktok = (string) ($socials['tiktok'] ?? '');
+                $this->social_youtube = (string) ($socials['youtube'] ?? '');
+                $this->social_other = (string) ($socials['other'] ?? '');
+            }
+        }
+    }
+
+    public function submitAffiliateRegistration(): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $existing = Schema::hasTable('affiliate_profiles')
+            ? AffiliateProfile::where('user_id', $user->id)->first()
+            : null;
+
+        if ($existing && in_array($existing->status, ['active', 'pending'], true)) {
+            Notification::make()
+                ->title('Pendaftaran Sudah Tercatat')
+                ->body('Status affiliate Anda saat ini adalah ' . ($existing->status === 'active' ? 'Aktif' : 'Menunggu Verifikasi Admin') . '.')
+                ->info()
+                ->send();
+
+            return;
+        }
+
+        $ktpRules = ($existing && filled($existing->ktp_path))
+            ? ['nullable', 'image', 'max:4096']
+            : ['required', 'image', 'max:4096'];
+
+        $validated = $this->validate([
+            'ktp_file' => $ktpRules,
+            'nik' => ['nullable', 'string', 'max:32'],
+            'social_instagram' => ['nullable', 'string', 'max:255'],
+            'social_tiktok' => ['nullable', 'string', 'max:255'],
+            'social_youtube' => ['nullable', 'string', 'max:255'],
+            'social_other' => ['nullable', 'string', 'max:255'],
+            'agree_rules' => ['accepted'],
+            'agree_commission' => ['accepted'],
+        ], [
+            'ktp_file.required' => 'Foto KTP wajib diunggah untuk verifikasi identitas.',
+            'ktp_file.image' => 'File KTP harus berupa gambar (JPG, PNG, atau WebP).',
+            'ktp_file.max' => 'Ukuran maksimal foto KTP adalah 4 MB.',
+            'agree_rules.accepted' => 'Anda wajib menyetujui Peraturan Program Affiliate MIQANS.',
+            'agree_commission.accepted' => 'Anda wajib menyetujui skema perhitungan & pencairan komisi.',
+        ]);
+
+        $socials = array_filter([
+            'instagram' => trim((string) ($validated['social_instagram'] ?? '')),
+            'tiktok' => trim((string) ($validated['social_tiktok'] ?? '')),
+            'youtube' => trim((string) ($validated['social_youtube'] ?? '')),
+            'other' => trim((string) ($validated['social_other'] ?? '')),
+        ], fn (string $val): bool => $val !== '');
+
+        if ($socials === []) {
+            $this->addError('social_instagram', 'Minimal cantumkan 1 akun media sosial aktif (Instagram, TikTok, YouTube, atau lainnya).');
+
+            return;
+        }
+
+        $ktpPath = $existing?->ktp_path;
+        if ($this->ktp_file) {
+            $ktpPath = $this->ktp_file->store('affiliate-ktp', 'public');
+        }
+
+        $code = $existing?->referral_code ?: AffiliateProfile::generateUniqueCode($user->name);
+
+        AffiliateProfile::updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'channel_type' => 'user_affiliate',
+                'is_manual' => false,
+                'referral_code' => $code,
+                'status' => 'pending',
+                'ktp_path' => $ktpPath,
+                'nik' => filled($validated['nik'] ?? null) ? trim((string) $validated['nik']) : null,
+                'social_media_accounts' => $socials,
+                'agreed_rules_at' => now(),
+                'agreed_commission_at' => now(),
+                'notes' => null,
+            ]
+        );
+
+        // Keep user table columns synchronized for compatibility
+        $userUpdates = ['affiliate_status' => 'pending'];
+        if (blank($user->affiliate_code)) {
+            $userUpdates['affiliate_code'] = $code;
+        }
+        $user->update($userUpdates);
+
+        $this->reapplyMode = false;
+        $this->ktp_file = null;
+
+        Notification::make()
+            ->title('Pendaftaran Affiliate Terkirim')
+            ->body('Data verifikasi KTP & media sosial Anda telah diterima dan sedang menunggu persetujuan Tim Admin MIQA.')
+            ->success()
+            ->send();
     }
 
     public function saveBankAccount(): void
@@ -129,8 +262,22 @@ class AffiliatePage extends Page
             return [];
         }
 
-        app(NimGeneratorService::class)->ensureAssigned($user);
-        $user->refresh();
+        $settings = app(SiteSettingService::class);
+        $rulesText = (string) $settings->get('affiliate_rules_text', '');
+        $defaultCommissionRate = (float) $settings->get('affiliate_default_commission_rate', 10);
+
+        $profile = Schema::hasTable('affiliate_profiles')
+            ? AffiliateProfile::with('products')->where('user_id', $user->id)->first()
+            : null;
+
+        if (! $profile || $profile->status !== 'active') {
+            return [
+                'profile' => $profile,
+                'rulesText' => $rulesText,
+                'defaultCommissionRate' => $defaultCommissionRate,
+                'minPayout' => AffiliateCommissionService::MINIMUM_PAYOUT_AMOUNT,
+            ];
+        }
 
         $service = app(AffiliateCommissionService::class);
 
@@ -149,6 +296,10 @@ class AffiliatePage extends Page
 
         $availableBalance = $service->getAvailableBalance($user);
 
+        $totalClicks = Schema::hasTable('affiliate_visits')
+            ? AffiliateVisit::where('affiliate_profile_id', $profile->id)->count()
+            : 0;
+
         $totalBuyers = $commissions
             ->whereIn('status', ['approved', 'paid'])
             ->pluck('buyer_user_id')
@@ -164,15 +315,23 @@ class AffiliatePage extends Page
             ->where('status', 'paid')
             ->sum('amount');
 
-        $products = Product::where('is_active', true)
-            ->where('affiliate_commission_value', '>', 0)
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get();
+        $assignedProducts = $profile->products->where('is_active', true)->values();
+        if ($assignedProducts->isNotEmpty()) {
+            $products = $assignedProducts;
+        } else {
+            $products = Product::where('is_active', true)
+                ->orderBy('type')
+                ->orderBy('name')
+                ->get();
+        }
 
         return [
-            'affiliateCode' => (string) $user->affiliate_code,
-            'mainReferralLink' => url('/?ref=' . $user->affiliate_code),
+            'profile' => $profile,
+            'rulesText' => $rulesText,
+            'defaultCommissionRate' => $defaultCommissionRate,
+            'affiliateCode' => (string) $profile->referral_code,
+            'mainReferralLink' => url('/?ref=' . $profile->referral_code),
+            'totalClicks' => $totalClicks,
             'totalEarned' => $totalEarned,
             'availableBalance' => $availableBalance,
             'totalBuyers' => $totalBuyers,

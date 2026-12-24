@@ -3,16 +3,16 @@
 @php
     $settings = $widget->settings ?? [];
     $mode = $settings['mode'] ?? 'both';
-    $title = $settings['title'] ?? 'Layanan Bayar SPP & Pendaftaran Ulang MIQANS';
-    $subtitle = $settings['subtitle'] ?? 'Cek tagihan SPP bulanan secara instan menggunakan NIM, No. WhatsApp, atau Email, atau lakukan pendaftaran ulang program lanjutan.';
-    $sppButtonText = $settings['spp_button_text'] ?? 'Cek Tagihan SPP';
+    $title = $settings['title'] ?? 'Layanan Biaya Pendidikan & Pendaftaran Ulang MIQANS';
+    $subtitle = $settings['subtitle'] ?? 'Cek tagihan Biaya Pendidikan bulanan secara instan menggunakan NIM, No. WhatsApp, atau Email, atau lakukan pendaftaran ulang program lanjutan.';
+    $sppButtonText = $settings['spp_button_text'] ?? 'Cek Tagihan Biaya Pendidikan';
     $reregButtonText = $settings['rereg_button_text'] ?? 'Kirim Pendaftaran Ulang';
     $paymentInstructions = $settings['payment_instructions'] ?? null;
     $targetBatchId = filled($settings['target_batch_id'] ?? null) ? (int) $settings['target_batch_id'] : null;
     $targetProductId = filled($settings['target_product_id'] ?? null) ? (int) $settings['target_product_id'] : null;
 
     $sourceSlug = $page?->slug ?? request()->route('slug') ?? 'homepage';
-    $sourceTitle = $page?->title ?? 'Layanan SPP & Daftar Ulang';
+    $sourceTitle = $page?->title ?? 'Layanan Biaya Pendidikan & Daftar Ulang';
 
     $authUser = auth()->user();
     $initialInvoices = [];
@@ -105,7 +105,7 @@
                             @click="activeTab = 'spp'"
                             :class="activeTab === 'spp' ? 'bg-[#D4AF37] text-[#041428] shadow' : 'text-white/85 hover:text-white'"
                             class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
-                        💳 Bayar SPP Bulanan
+                        💳 Bayar Biaya Pendidikan
                     </button>
                     <button type="button"
                             @click="activeTab = 'rereg'"
@@ -149,7 +149,7 @@
                     <template x-if="found && invoices.length > 0">
                         <div class="space-y-3">
                             <div class="text-xs font-bold text-slate-500 dark:text-slate-300">
-                                Tagihan SPP atas nama <strong class="text-[#061E3A] dark:text-[#F4D57B]" x-text="studentName"></strong>
+                                Tagihan Biaya Pendidikan atas nama <strong class="text-[#061E3A] dark:text-[#F4D57B]" x-text="studentName"></strong>
                                 <span x-show="studentNim" x-text="'(' + studentNim + ')'"></span>:
                             </div>
 

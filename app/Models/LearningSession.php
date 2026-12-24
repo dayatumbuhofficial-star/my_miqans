@@ -19,9 +19,12 @@ class LearningSession extends Model
         'meeting_number',
         'month_number',
         'description',
+        'zoom_url',
         'scheduled_at',
         'attendance_token',
         'is_attendance_open',
+        'is_completed',
+        'completed_at',
         'attendance_mode',
         'duty_roster',
     ];
@@ -33,6 +36,8 @@ class LearningSession extends Model
             'month_number' => 'integer',
             'scheduled_at' => 'datetime',
             'is_attendance_open' => 'boolean',
+            'is_completed' => 'boolean',
+            'completed_at' => 'datetime',
             'duty_roster' => 'array',
         ];
     }
@@ -50,6 +55,13 @@ class LearningSession extends Model
     public function mentor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'mentor_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(LearningSessionItem::class)
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     public function materials(): HasMany

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Miqans\Pages\Auth\EditProfile;
+use App\Filament\Miqans\Pages\Auth\Login;
 use App\Filament\Miqans\Pages\Auth\Register;
 use App\Services\SiteSettingService;
 use Filament\Http\Middleware\Authenticate;
@@ -35,7 +36,7 @@ class MiqansPanelProvider extends PanelProvider
             ->path('miqans')
             ->brandName(fn (): string => (string) app(SiteSettingService::class)->get('brand_name', 'My MIQANS'))
             ->brandLogo(fn (): string => app(SiteSettingService::class)->logoUrl())
-            ->brandLogoHeight('2.5rem')
+            ->brandLogoHeight('2.15rem')
             ->favicon(fn (): string => app(SiteSettingService::class)->faviconUrl())
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/miqans/theme.css')
@@ -61,7 +62,7 @@ class MiqansPanelProvider extends PanelProvider
                     ->icon(Heroicon::OutlinedGlobeAlt)
                     ->sort(-10),
             ])
-            ->login()
+            ->login(Login::class)
             ->registration(Register::class)
             ->profile(EditProfile::class, isSimple: false)
             ->colors([

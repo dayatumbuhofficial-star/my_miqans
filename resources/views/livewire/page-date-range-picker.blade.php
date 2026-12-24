@@ -6,6 +6,14 @@
     $templateCsvUrl = route('admin.data-tools.template', ['pageKey' => $pageKey, 'format' => 'csv']);
     $templateXlsxUrl = route('admin.data-tools.template', ['pageKey' => $pageKey, 'format' => 'xlsx']);
     $importPostUrl = route('admin.data-tools.import', ['pageKey' => $pageKey]);
+    $activityQuery = array_filter([
+        'start_date' => ($activityStartDate ?? null) ?: null,
+        'end_date' => ($activityEndDate ?? null) ?: null,
+        'user_id' => ($activityUserId ?? null) ?: null,
+    ]);
+    $activityExportCsvUrl = route('admin.data-tools.activity-logs.export', array_merge(['pageKey' => $pageKey, 'format' => 'csv'], $activityQuery));
+    $activityExportXlsxUrl = route('admin.data-tools.activity-logs.export', array_merge(['pageKey' => $pageKey, 'format' => 'xlsx'], $activityQuery));
+    $hideDataTransfer = in_array(trim((string) $pageKey, '/'), ['content-plans', 'affiliates'], true);
 @endphp
 
 <div
@@ -16,6 +24,7 @@
         exportOpen: false,
         exportAlignRight: true,
         importOpen: false,
+        activityOpen: false,
         importing: false,
         importFileName: '',
         importResult: null,
@@ -219,7 +228,7 @@
             $wire.applyRange(this.selectedPreset, this.startDate, finalEnd, window.location.href);
         }
     }"
-    @keydown.escape.window="open = false; exportOpen = false; importOpen = false"
+    @keydown.escape.window="open = false; exportOpen = false; importOpen = false; activityOpen = false"
 >
     @once
         <style>
@@ -706,6 +715,7 @@
         </div>
     </div>
 
+    @if (! $hideDataTransfer)
     {{-- 2. EXPORT BUTTON + DROPDOWN (.CSV & .XLSX) --}}
     <div class="miqa-dt-dropdown-wrap">
         <button
@@ -755,6 +765,26 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" />
         </svg>
         <span>Import</span>
+    </button>
+    @endif
+
+    {{-- 4. ACTIVITY LOG BUTTON + MODAL (REUSABLE PER-PAGE LOG) --}}
+    <button
+        type="button"
+        @click="open = false; exportOpen = false; importOpen = false; activityOpen = true"
+        data-testid="page-activity-log-trigger"
+        class="miqa-dt-btn"
+        title="Riwayat Log Aktivitas Halaman Ini"
+    >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="flex-shrink: 0; color: #b45309;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Log Aktivitas</span>
+        @if(($activityTotalCount ?? 0) > 0)
+            <span style="background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 9999px;">
+                {{ number_format($activityTotalCount, 0, ',', '.') }}
+            </span>
+        @endif
     </button>
 
     <template x-teleport="body">
@@ -841,6 +871,199 @@
                         <span x-show="!importing">🚀 Import Sekarang</span>
                         <span x-show="importing">⏳ Memproses Import Data...</span>
                     </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    {{-- ACTIVITY LOG MODAL (PERMANENT AUDIT TRAIL, TELEPORTED TO BODY) --}}
+    <template x-teleport="body">
+        <div
+            x-show="activityOpen"
+            x-cloak
+            class="miqa-dt-modal-backdrop"
+            @click.self="activityOpen = false"
+        >
+            <div class="miqa-dt-modal" style="max-width: 720px; width: 100%;">
+                <div class="miqa-dt-modal-header">
+                    <div>
+                        <div style="font-size: 14px; font-weight: 800;">🕒 Audit Trail Aktivitas — {{ $pageTitle }}</div>
+                        <div style="font-size: 11px; color: #cbd5e1; margin-top: 2px;">
+                            Riwayat permanen seluruh aktivitas staf pada halaman ini • Total tercatat:
+                            <strong style="color: #f4d57b;">{{ number_format($activityTotalCount ?? 0, 0, ',', '.') }}</strong> log
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="activityOpen = false"
+                        style="background: rgba(255,255,255,0.12); border: none; color: #ffffff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-weight: 700;"
+                    >✕</button>
+                </div>
+
+                {{-- FILTER & DOWNLOAD BAR --}}
+                <div style="padding: 12px 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            @php
+                                $actPresets = [
+                                    'all' => 'Semua Waktu',
+                                    'today' => 'Hari Ini',
+                                    '7_days' => '7 Hari',
+                                    'this_month' => 'Bulan Ini',
+                                ];
+                            @endphp
+                            @foreach($actPresets as $pKey => $pLabel)
+                                @php $isActPreset = ($activityPreset ?? 'all') === $pKey; @endphp
+                                <button
+                                    type="button"
+                                    @click="$wire.setActivityPreset('{{ $pKey }}')"
+                                    style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid {{ $isActPreset ? '#061e3a' : '#cbd5e1' }}; background: {{ $isActPreset ? '#061e3a' : '#ffffff' }}; color: {{ $isActPreset ? '#ffffff' : '#334155' }};"
+                                >
+                                    {{ $pLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <a
+                                href="{{ $activityExportCsvUrl }}"
+                                data-testid="activity-log-download-csv"
+                                style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; background: #ffffff; border: 1px solid #cbd5e1; color: #065f46; font-size: 11px; font-weight: 700; text-decoration: none;"
+                                title="Download Audit Trail CSV sesuai filter aktif"
+                            >
+                                📄 Download CSV
+                            </a>
+                            <a
+                                href="{{ $activityExportXlsxUrl }}"
+                                data-testid="activity-log-download-xlsx"
+                                style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; background: #061e3a; border: 1px solid #061e3a; color: #f4d57b; font-size: 11px; font-weight: 700; text-decoration: none;"
+                                title="Download Audit Trail Excel (.xlsx) sesuai filter aktif"
+                            >
+                                📊 Download Excel (.xlsx)
+                            </a>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end;">
+                        <div>
+                            <label style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 3px;">Dari Tanggal</label>
+                            <input
+                                type="date"
+                                value="{{ $activityStartDate ?? '' }}"
+                                @change="$wire.set('activityStartDate', $event.target.value || null)"
+                                style="width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 12px; color: #0f172a;"
+                            />
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 3px;">Sampai Tanggal</label>
+                            <input
+                                type="date"
+                                value="{{ $activityEndDate ?? '' }}"
+                                @change="$wire.set('activityEndDate', $event.target.value || null)"
+                                style="width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 12px; color: #0f172a;"
+                            />
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 3px;">Akun Staf</label>
+                            <select
+                                @change="$wire.set('activityUserId', $event.target.value)"
+                                style="width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 12px; color: #0f172a;"
+                            >
+                                <option value="" @selected(empty($activityUserId))>Semua Akun</option>
+                                @foreach(($activityActors ?? collect()) as $actor)
+                                    <option value="{{ $actor->id }}" @selected((string) ($activityUserId ?? '') === (string) $actor->id)>
+                                        {{ $actor->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if(filled($activityStartDate ?? null) || filled($activityEndDate ?? null) || filled($activityUserId ?? null))
+                            <div>
+                                <button
+                                    type="button"
+                                    @click="$wire.resetActivityFilters()"
+                                    style="width: 100%; padding: 6px 10px; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11.5px; font-weight: 700; cursor: pointer;"
+                                >
+                                    Reset Filter
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- LOG LIST --}}
+                <div class="miqa-dt-modal-body" style="max-height: 52vh; overflow-y: auto; gap: 10px;">
+                    @forelse(($activityLogs ?? collect()) as $log)
+                        @php
+                            $actorRoles = $log->user?->roles
+                                ? $log->user->roles->pluck('name')->map(fn (string $r): string => ucwords(str_replace('_', ' ', $r)))->implode(', ')
+                                : '';
+                            $badgeStyle = match ($log->action) {
+                                'export' => 'background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;',
+                                'import' => 'background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;',
+                                'update' => 'background: #fffbeb; color: #b45309; border: 1px solid #fde68a;',
+                                'view_detail' => 'background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;',
+                                default => 'background: #061e3a; color: #f4d57b; border: 1px solid #061e3a;',
+                            };
+                        @endphp
+                        <div wire:key="activity-log-{{ $log->id }}" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; background: #ffffff;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span style="{{ $badgeStyle }} font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase;">
+                                        {{ $log->actionLabel() }}
+                                    </span>
+                                    <span style="font-size: 12px; font-weight: 700; color: #0f172a;">
+                                        {{ $log->user?->name ?? 'Sistem' }}
+                                    </span>
+                                    @if($actorRoles !== '')
+                                        <span style="font-size: 10.5px; font-weight: 600; color: #475569; background: #f1f5f9; padding: 1px 7px; border-radius: 9999px;">
+                                            {{ $actorRoles }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #64748b;">
+                                    @if(filled($log->ip_address))
+                                        <span style="font-family: ui-monospace, monospace; font-size: 10.5px; color: #94a3b8;">IP: {{ $log->ip_address }}</span>
+                                    @endif
+                                    <span>{{ $log->created_at?->format('d M Y, H:i:s') }}</span>
+                                </div>
+                            </div>
+                            <div style="font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.45;">
+                                {{ $log->description }}
+                            </div>
+                        </div>
+                    @empty
+                        <div style="text-align: center; padding: 28px 16px; color: #64748b; font-size: 12.5px;">
+                            Tidak ada catatan aktivitas yang cocok dengan filter saat ini. Aktivitas seperti membuka detail, export, atau import akan tercatat otomatis dan permanen di sini.
+                        </div>
+                    @endforelse
+                </div>
+
+                {{-- PAGINATION FOOTER --}}
+                <div style="padding: 10px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                    <div style="font-size: 11.5px; color: #475569;">
+                        Menampilkan <strong>{{ ($activityLogs ?? collect())->count() }}</strong> dari
+                        <strong>{{ number_format($activityFilteredCount ?? 0, 0, ',', '.') }}</strong> log
+                        (Halaman <strong>{{ $activityCurrentPage ?? 1 }}</strong> / <strong>{{ $activityLastPage ?? 1 }}</strong>)
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <button
+                            type="button"
+                            @click="$wire.prevActivityPage()"
+                            @disabled(($activityCurrentPage ?? 1) <= 1)
+                            style="padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 11.5px; font-weight: 700; color: #0f172a; cursor: pointer; opacity: {{ ($activityCurrentPage ?? 1) <= 1 ? '0.45' : '1' }};"
+                        >
+                            ← Sebelumnya
+                        </button>
+                        <button
+                            type="button"
+                            @click="$wire.nextActivityPage()"
+                            @disabled(($activityCurrentPage ?? 1) >= ($activityLastPage ?? 1))
+                            style="padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 11.5px; font-weight: 700; color: #0f172a; cursor: pointer; opacity: {{ ($activityCurrentPage ?? 1) >= ($activityLastPage ?? 1) ? '0.45' : '1' }};"
+                        >
+                            Berikutnya →
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

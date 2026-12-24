@@ -3,8 +3,9 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#061E3A] text-[#F4D57B] border border-[#D4AF37]/50">
-                        🎬 E-Learning & Short Class Saya
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#061E3A] text-[#F4D57B] border border-[#D4AF37]/50">
+                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <span>E-Learning &amp; Short Class Saya</span>
                     </span>
                 </div>
                 <h3 class="mt-1 text-lg sm:text-xl font-extrabold text-[#061E3A] dark:text-white">
@@ -52,8 +53,9 @@
                                     </span>
 
                                     @if ($item['has_certificate'])
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white shadow">
-                                            🏆 E-Sertifikat Tersedia
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white shadow">
+                                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                                            <span>E-Sertifikat Tersedia</span>
                                         </span>
                                     @endif
                                 </div>

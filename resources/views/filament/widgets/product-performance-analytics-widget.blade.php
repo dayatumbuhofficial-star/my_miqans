@@ -8,7 +8,7 @@
                     <span>Analitik Produk Terlaris &amp; Performa Layanan</span>
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
-                    Perbandingan omzet lunas (Order + SPP), jumlah pembeli unik, dan peserta aktif dari seluruh katalog produk.
+                    Perbandingan omzet lunas (Order + Biaya Pendidikan), jumlah pembeli unik, dan peserta aktif dari seluruh katalog produk.
                 </p>
             </div>
 
@@ -144,7 +144,7 @@
                                     </div>
                                     @if ($row['spp_revenue'] > 0)
                                         <div class="text-[11px] text-slate-400">
-                                            Order: Rp {{ number_format($row['order_revenue'], 0, ',', '.') }} • SPP: Rp {{ number_format($row['spp_revenue'], 0, ',', '.') }}
+                                            Order: Rp {{ number_format($row['order_revenue'], 0, ',', '.') }} • Biaya Pendidikan: Rp {{ number_format($row['spp_revenue'], 0, ',', '.') }}
                                         </div>
                                     @endif
                                 </td>

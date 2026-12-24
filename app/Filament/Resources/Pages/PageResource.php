@@ -179,7 +179,7 @@ class PageResource extends Resource
                                         'cta_button' => '🔘 Tombol CTA',
                                         'lead_form' => '📩 Form / Lead Capture',
                                         'affiliate_registration_form' => '🤝 Form Pendaftaran Affiliate',
-                                        'spp_reregistration' => '💳 Bayar SPP & Pendaftaran Ulang',
+                                        'spp_reregistration' => '💳 Bayar Biaya Pendidikan & Daftar Ulang',
                                         'pricing_table' => '💳 Tabel Harga / Paket',
                                         'countdown_timer' => '⏳ Countdown Promo',
                                         'mentor_showcase' => '👨‍🏫 Showcase Mentor & Kreator',
@@ -207,7 +207,7 @@ class PageResource extends Resource
                                                         'cta_button' => 'Tombol CTA (Smart Link)',
                                                         'lead_form' => 'Form / Lead Capture (Leads Umum)',
                                                         'affiliate_registration_form' => 'Form Pendaftaran Affiliate',
-                                                        'spp_reregistration' => 'Bayar SPP & Pendaftaran Ulang',
+                                                        'spp_reregistration' => 'Bayar Biaya Pendidikan & Pendaftaran Ulang',
                                                         'pricing_table' => 'Tabel Harga / Paket',
                                                         'countdown_timer' => 'Countdown Promo (Real-Time)',
                                                         'mentor_showcase' => 'Showcase Mentor & Kreator',
@@ -501,8 +501,8 @@ class PageResource extends Resource
                                                     Select::make('settings.mode')
                                                         ->label('Mode Widget')
                                                         ->options([
-                                                            'both' => 'Bayar SPP & Daftar Ulang (Keduanya)',
-                                                            'spp_only' => 'Khusus Bayar SPP Bulanan',
+                                                            'both' => 'Bayar Biaya Pendidikan & Daftar Ulang',
+                                                            'spp_only' => 'Khusus Bayar Biaya Pendidikan Bulanan',
                                                             'reregistration_only' => 'Khusus Pendaftaran Ulang',
                                                         ])
                                                         ->default('both')
@@ -510,16 +510,16 @@ class PageResource extends Resource
                                                         ->required(),
                                                     TextInput::make('settings.title')
                                                         ->label('Judul Section')
-                                                        ->default('Layanan Bayar SPP & Pendaftaran Ulang MIQANS')
+                                                        ->default('Layanan Biaya Pendidikan & Pendaftaran Ulang MIQANS')
                                                         ->required(),
                                                     Textarea::make('settings.subtitle')
                                                         ->label('Subjudul / Keterangan')
                                                         ->rows(2)
-                                                        ->default('Cek tagihan SPP bulanan secara instan menggunakan NIM, No. WhatsApp, atau Email, atau lakukan pendaftaran ulang program lanjutan.'),
+                                                        ->default('Cek tagihan Biaya Pendidikan bulanan secara instan menggunakan NIM, No. WhatsApp, atau Email, atau lakukan pendaftaran ulang program lanjutan.'),
                                                     Grid::make(2)->schema([
                                                         TextInput::make('settings.spp_button_text')
-                                                            ->label('Teks Tombol Cek SPP')
-                                                            ->default('Cek Tagihan SPP'),
+                                                            ->label('Teks Tombol Cek Tagihan')
+                                                            ->default('Cek Tagihan Biaya Pendidikan'),
                                                         TextInput::make('settings.rereg_button_text')
                                                             ->label('Teks Tombol Daftar Ulang')
                                                             ->default('Kirim Pendaftaran Ulang'),

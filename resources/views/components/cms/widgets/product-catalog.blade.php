@@ -15,7 +15,11 @@
 
     $query = \App\Models\Product::where('is_active', true)
         ->where('approval_status', 'approved')
-        ->with(['creator', 'category', 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing']), 'variants'])
+        ->where(function ($q): void {
+            $q->where('type', '!=', 'batch_class')
+                ->orWhereHas('batches', fn ($bq) => $bq->whereIn('status', ['open', 'ongoing'])->where('is_open_registration', true));
+        })
+        ->with(['creator', 'category', 'batches' => fn ($q) => $q->whereIn('status', ['open', 'ongoing'])->where('is_open_registration', true), 'variants'])
         ->withCount('learningSessions');
 
     if ($sourceMode === 'parent_types') {
@@ -105,8 +109,10 @@
                 @php
                     $cardTabKey = $product->category ? 'cat_' . $product->category->id : 'type_' . $product->type;
                     $activeVariants = $product->variants->where('is_active', true);
-                    $displayPrice = $activeVariants->isNotEmpty() ? (float) $activeVariants->min('price') : (float) $product->price;
                     $hasVariants = $activeVariants->isNotEmpty();
+                    $displayPrice = $hasVariants
+                        ? (float) $activeVariants->map(fn (\App\Models\ProductVariant $v): float => $v->effectivePrice($product))->min()
+                        : (float) $product->price;
                 @endphp
                 <div x-show="activeTab === 'all' || activeTab === '{{ $cardTabKey }}'"
                      x-transition.opacity.duration.200ms
@@ -146,7 +152,12 @@
                                     </span>
                                 </div>
                                 @if($product->learning_sessions_count > 0)
-                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-300">📑 {{ $product->learning_sessions_count }} Modul Pembelajaran</p>
+                                    <p class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-300">
+                                        <svg class="w-3.5 h-3.5 shrink-0 text-[#C89B2B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                        </svg>
+                                        <span>{{ $product->learning_sessions_count }} Modul Pembelajaran</span>
+                                    </p>
                                 @endif
                             @endif
                             <div class="mt-2 text-lg font-extrabold text-[#D4AF37]">

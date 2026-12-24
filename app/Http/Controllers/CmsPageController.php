@@ -23,6 +23,11 @@ class CmsPageController extends Controller
                 'utm_campaign' => $request->query('utm_campaign'),
                 'utm_term' => $request->query('utm_term'),
                 'utm_content' => $request->query('utm_content'),
+                'miqa_utm_source' => $request->query('utm_source'),
+                'miqa_utm_medium' => $request->query('utm_medium'),
+                'miqa_utm_campaign' => $request->query('utm_campaign'),
+                'miqa_utm_term' => $request->query('utm_term'),
+                'miqa_utm_content' => $request->query('utm_content'),
             ]);
         }
 

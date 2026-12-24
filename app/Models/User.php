@@ -11,6 +11,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -18,7 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'affiliate_status', 'bank_name', 'bank_account_number', 'bank_account_name', 'ktp_number', 'ktp_image_path', 'creator_bio', 'creator_specialty', 'creator_status', 'avatar_path', 'social_hub_last_seen_at', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'nim', 'member_qr_token', 'affiliate_code', 'affiliate_status', 'bank_name', 'bank_account_number', 'bank_account_name', 'ktp_number', 'ktp_image_path', 'creator_bio', 'creator_specialty', 'creator_status', 'avatar_path', 'social_hub_last_seen_at', 'phone', 'crm_pic_id', 'crm_source', 'crm_quality', 'crm_assigned_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar
 {
@@ -65,6 +66,51 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'super_admin',
     ];
 
+    public const CRM_SOURCE_OPTIONS = [
+        'Meta Ads' => 'Meta Ads',
+        'Google Ads' => 'Google Ads',
+        'SEO' => 'SEO',
+        'Affiliate' => 'Affiliate',
+        'Direct Web' => 'Direct Web',
+        'Organik' => 'Organik',
+        'Manual CS' => 'Manual CS',
+    ];
+
+    public const CRM_QUALITY_OPTIONS = [
+        'hot' => 'Hot',
+        'warm' => 'Warm',
+        'cold' => 'Cold',
+    ];
+
+    public const CRM_LEADER_ROLES = [
+        'super_admin',
+        'admin_internal',
+        'admin',
+        'manager',
+        'tim_leader',
+        'team_leader',
+        'ketua_protokoler',
+    ];
+
+    public const CRM_PIC_ROLES = [
+        'super_admin',
+        'admin_internal',
+        'admin',
+        'manager',
+        'tim_leader',
+        'team_leader',
+        'ketua_protokoler',
+        'marketing',
+        'cs',
+        'crm',
+        'sales',
+    ];
+
+    public function isCrmLeader(): bool
+    {
+        return $this->hasAnyRole(self::CRM_LEADER_ROLES);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -75,6 +121,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return [
             'email_verified_at' => 'datetime',
             'social_hub_last_seen_at' => 'datetime',
+            'crm_assigned_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -118,11 +165,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
      */
     public function ensureNimAndQrToken(): self
     {
-        if (blank($this->nim) || blank($this->member_qr_token) || blank($this->affiliate_code)) {
+        if (blank($this->nim) || blank($this->member_qr_token)) {
             app(NimGeneratorService::class)->ensureAssigned($this);
         }
 
         return $this;
+    }
+
+    public function affiliateProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(AffiliateProfile::class, 'user_id');
     }
 
     /**
@@ -357,5 +409,20 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function creatorPixels(): HasMany
     {
         return $this->hasMany(CreatorPixel::class);
+    }
+
+    public function crmPic(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'crm_pic_id');
+    }
+
+    public function assignedCustomers(): HasMany
+    {
+        return $this->hasMany(User::class, 'crm_pic_id');
+    }
+
+    public function assignedLeads(): HasMany
+    {
+        return $this->hasMany(Lead::class, 'crm_pic_id');
     }
 }
